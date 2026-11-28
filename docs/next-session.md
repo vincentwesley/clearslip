@@ -35,7 +35,8 @@ Continue work on **Clearslip** (folder `C:\Coding Projects\clearslip`; public re
 2. Empty right-hand ad columns on CNA and Mothership stay as white space: hiding them does not reclaim space (CNA) or would hide real content and reflow the page (Mothership). Checked 2026-11-14.
 
 ## Owner steps
-1. Upload `extension.zip` at https://chrome.google.com/webstore/devconsole, paste `docs/STORE-LISTING.md`, add `docs/store/*.png`.
+1. Done: v1.0.1 is live on the Chrome Web Store (confirmed 2026-11-28).
+2. To close the project: check v1.1.0's YouTube ad blocking in your own Chrome (load `dist/` unpacked), then run `npm run zip` and upload the new `extension.zip` as an update at https://chrome.google.com/webstore/devconsole (normal review).
 - 2026-11-17: logo spec waits for the --logo-x transition before measuring (15s polls).
 - 2026-11-17: re-copied kit tokens.css per UPGRADING.md (credits.css still older kit; needs markup change).
 - 2026-11-18: credits.css upgraded per UPGRADING.md step 6 (fireflies styled in CSS, inline styles removed).
