@@ -26,6 +26,15 @@
 @@||paypal.com^$popup
 @@||checkout.stripe.com^$popup
 @@||js.stripe.com^$popup
+! Popular link destinations people click normally (npm run audit:popup, Tranco 2026-11-28 ranks: bit.ly 116, t.co 251,
+! aliexpress.com 414, temu.com 424, binance.com 695, bitchute.com 7476, t.ly 7672). Not ad networks.
+@@||bit.ly^$popup
+@@||t.co^$popup
+@@||t.ly^$popup
+@@||short.bitchute.com^$popup
+@@||s.click.aliexpress.com^$popup
+@@||temu.com^$popup
+@@||binance.com^$popup
 @@||auth0.com^$popup
 @@||facebook.com/dialog^$popup
 @@||github.com/login^$popup
