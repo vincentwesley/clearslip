@@ -104,13 +104,13 @@ describe("clearslip-sg list", () => {
   it("compiles its three blocks and the YouTube probe exception, in detail and compact", () => {
     const text = readFileSync(new URL("../../lists/clearslip-sg.txt", import.meta.url), "utf8");
     const r = compile([{ id: "clearslip-sg", text }], gen);
-    expect(r.rulesets["detail-clearslip-sg"].map((x) => [x.action.type, x.condition.urlFilter, x.condition.domainType])).toEqual([
+    expect(r.rulesets["detail-clearslip-sg"].filter((x) => x.condition.resourceTypes?.[0] !== "main_frame").map((x) => [x.action.type, x.condition.urlFilter, x.condition.domainType])).toEqual([
       ["block", "||segmento.sphdigital.com.sg^", undefined],
       ["block", "||copper6.com^", "thirdParty"],
       ["block", "||bid-openpath.ttdcdn.org^", "thirdParty"],
       ["allow", "||static.doubleclick.net/instream/ad_status.js", undefined],
     ]);
-    expect(r.rulesets.compact.filter((x) => x.action.type !== "block").map((x) => x.condition)).toEqual([
+    expect(r.rulesets.compact.filter((x) => x.action.type !== "block" && x.condition.resourceTypes?.[0] !== "main_frame").map((x) => x.condition)).toEqual([
       { urlFilter: "||static.doubleclick.net/instream/ad_status.js", isUrlFilterCaseSensitive: false, resourceTypes: ["script"], initiatorDomains: ["youtube.com", "youtube-nocookie.com"] },
     ]);
     expect(r.rulesets.compact.flatMap((x) => x.condition.requestDomains ?? [])).toEqual(

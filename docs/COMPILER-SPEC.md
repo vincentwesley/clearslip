@@ -104,3 +104,13 @@ Code: `src/picker.ts` (injected UI), `src/lib/selector.ts` (generator), `src/lib
 - Save: picker sends `{ type: "zap", selector }`. The worker accepts only `sender.tab` set, `sender.frameId === 0`, `sender.id` ours; site = `hostFromUrl(sender.tab.url)`; re-validates with `validSelector`; `addZap` stores `chrome.storage.local.zaps = { [host]: string[] }` (de-duplicated, 100 per host, 500 hosts; at a cap it refuses with `limit-selectors` / `limit-hosts` and the toolbar says so), then `insertCSS({ target: { tabId, allFrames: true }, origin: "USER" })`.
 - Apply: `injectCosmetic` adds `zapCss(zaps, site)` for every frame on later loads. Exact host only, no inheritance from parent domains. Applies even where a list says `noCosmetic` (it is the user's own rule); a paused site (site or parent in `off`) gets nothing.
 - Manage (extension pages only, fields validated): `getZaps { host }`, `removeZap { host, selector }`, `clearZaps { host }`. The side panel lists them under "Hidden by you on this site" and reloads the tab after a change. Stored data is re-cleaned by `cleanZaps` on every read; lookups use `Object.hasOwn`.
+
+## Generic cosmetic CSS cost (measured 2026-11-28, v1.2.0)
+`npm run build && node scripts/measure-cosmetic.ts`: headless Chromium, synthetic page of 5,000 elements, `rulesets/cosmetic-generic.css` (522 KiB, ~13.6k selectors) injected as one `<style>`, median of 7 loads, style-recalc time from CDP `Performance.getMetrics` (`RecalcStyleDuration`):
+
+| | recalc |
+|---|---|
+| trivial one-rule sheet (baseline) | ~1.4 ms |
+| generic sheet | ~33-43 ms (two runs) |
+
+So roughly 30-40 ms of extra style recalc per page load on a 5k-element page, above the ~15 ms threshold. Not implemented; proposal for a later release: split the sheet into (a) cheap selectors (plain `.class`/`#id`/tag) kept as is and (b) the attribute and descendant-combinator selectors, injected only on hosts the specific list or a user setting marks as heavy, or looked up by the background from the page's class/id tokens. The lookup needs a DOM read in the content script, which today never touches the DOM (CLAUDE.md), so it needs an owner decision first. Parse cost of the 522 KiB sheet is not included in the numbers.

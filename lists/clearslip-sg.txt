@@ -16,3 +16,17 @@
 ! through ||static.doubleclick.net^. User report 2026-11-28 (Indonesia): ad-blocker wall, videos
 ! would not play.
 @@||static.doubleclick.net/instream/ad_status.js$script,domain=youtube.com|youtube-nocookie.com
+!
+! Legitimate pop-up hosts (sign-in, payments). $popup blocks become main_frame rules, so an ad list
+! entry must never catch these. Allow rules (priority 2) beat block rules (priority 1).
+@@||accounts.google.com^$popup
+@@||appleid.apple.com^$popup
+@@||login.microsoftonline.com^$popup
+@@||login.live.com^$popup
+@@||paypal.com^$popup
+@@||checkout.stripe.com^$popup
+@@||js.stripe.com^$popup
+@@||auth0.com^$popup
+@@||facebook.com/dialog^$popup
+@@||github.com/login^$popup
+@@||discord.com/oauth2^$popup
