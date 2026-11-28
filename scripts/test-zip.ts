@@ -1,0 +1,32 @@
+// Unpacks extension.zip into a temp dir, checks the manifest's files are all there, then runs the smoke e2e against it.
+import { unzipSync } from "fflate";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+
+const dir = mkdtempSync(join(tmpdir(), "clearslip-zip-"));
+try {
+  const files = unzipSync(readFileSync("extension.zip"));
+  for (const [name, data] of Object.entries(files)) {
+    mkdirSync(dirname(join(dir, name)), { recursive: true });
+    writeFileSync(join(dir, name), data);
+  }
+  const m = JSON.parse(new TextDecoder().decode(files["manifest.json"]));
+  const refs = new Set<string>([
+    ...Object.values<string>(m.icons ?? {}),
+    ...Object.values<string>(m.action?.default_icon ?? {}),
+    m.action?.default_popup, m.side_panel?.default_path, m.background?.service_worker,
+    ...(m.content_scripts ?? []).flatMap((c: { js?: string[] }) => c.js ?? []),
+    ...m.declarative_net_request.rule_resources.map((r: { path: string }) => r.path),
+  ].filter(Boolean));
+  const missing = [...refs].filter((p) => !(p in files));
+  if (missing.length) throw new Error(`zip is missing files named in manifest.json: ${missing.join(", ")}`);
+  console.log(`zip ok: ${Object.keys(files).length} files, ${refs.size} manifest refs present`);
+  const r = spawnSync("npx", ["playwright", "test", "smoke.spec.ts"], {
+    stdio: "inherit", shell: true, env: { ...process.env, CLEARSLIP_DIST: dir },
+  });
+  if (r.status !== 0) throw new Error(`smoke e2e against the zip failed (${r.status})`);
+} finally {
+  rmSync(dir, { recursive: true, force: true });
+}

@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.0 (Unreleased → 1.2.0)
+- TODO (workstream D): release notes.
+
 ## 1.1.1 (2026-11-28)
 - YouTube: the "Ad blockers are not allowed" warning is removed under every name YouTube uses for it (any `...EnforcementMessageViewModel`), also when sent as a pop-up command.
 - YouTube: YouTube's ad-blocker test script (`static.doubleclick.net/instream/ad_status.js`) is no longer blocked on youtube.com, so the test passes. It only sets a flag.

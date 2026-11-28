@@ -5,7 +5,7 @@ Every release ends with the same owner step: in the Chrome Web Store dashboard, 
 ## 1. Filter list refresh (the common release: monthly, or when ads slip through)
 1. Run `npm run lists:update` and review the printed diff.
 2. Bump the patch version (for example 1.0.1 to 1.0.2) in `static/manifest.json` and `package.json`. For `package.json`, run `npm version <x.y.z> --no-git-tag-version --ignore-scripts`.
-3. Run `npm run check`, `npm run test:e2e` and `npm run test:real`, then `npm run zip`.
+3. Run `npm run check`, `npm run test:e2e` and `npm run test:real`, then `npm run test:zip` (builds `extension.zip`, checks every file the manifest names is inside, unpacks it to a temp dir and runs the smoke e2e against that copy). `npm run check` also fails if the manifest, `package.json`, top `CHANGELOG.md` entry and `docs/STORE-LISTING.md` versions differ, or the ruleset budgets or file set break.
 4. Check `dist/rulesets/report.json`. The compact ruleset must stay under Chrome's 30,000 guaranteed rules; `capCompact` in `src/compiler/optimise.ts` cuts the rest and reports what it dropped.
 5. Commit, tag (`git tag -a vX.Y.Z`), push, and create a GitHub release with `extension.zip` attached.
 6. Upload. This qualifies for **skip review**, so it goes live in minutes, if all of these hold (https://developer.chrome.com/docs/webstore/skip-review):

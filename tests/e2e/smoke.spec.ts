@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const dist = path.join(root, "dist");
+const dist = process.env.CLEARSLIP_DIST ?? path.join(root, "dist"); // test:zip points this at the unpacked zip
 const AD = "https://ib.adnxs.com/clearslip-e2e.js";
 
 function ruleCount(): number {

@@ -1,6 +1,6 @@
 {
   "name": "clearslip",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "private": true,
   "description": "Manifest V3 ad and tracker blocker for Chrome that shows what it blocked",
   "type": "module",
@@ -13,10 +13,11 @@
   "scripts": {
     "build": "tsc --noEmit && node scripts/build.mjs",
     "zip": "npm run build && node scripts/zip.mjs",
+    "test:zip": "npm run zip && node scripts/test-zip.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "check": "npm run typecheck && npm run lint && npm test",
+    "check": "npm run typecheck && npm run lint && npm test && node scripts/check-release.ts",
     "compile": "node scripts/compile.ts",
     "lists:update": "node scripts/lists-update.ts",
     "test:e2e": "npm run build && playwright test",
