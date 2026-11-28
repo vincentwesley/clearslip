@@ -20,6 +20,9 @@
         <span id="toggle-label">Pause on this site</span>
       </button>
       <p id="state" class="hint" role="status"></p>
+      <!-- YouTube playback notice (workstream B): shown only when YouTube still refuses to play -->
+      <p id="yt-blocked" class="hint" role="status" hidden>YouTube is blocking playback — pause Clearslip on YouTube? <button id="yt-pause" class="hs-btn" type="button">Pause on YouTube</button></p>
+      <!-- end YouTube playback notice -->
       <button id="zap" class="hs-btn" type="button">Hide something on this page</button>
       <section class="hs-card" aria-labelledby="h-blocked">
         <h2 id="h-blocked">Blocked on this page: <output id="total" class="mono">0</output></h2>

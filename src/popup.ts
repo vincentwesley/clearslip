@@ -2,6 +2,7 @@ import { LISTS } from "./compiler/types.ts";
 import { loadMaps } from "./lib/maps";
 import { groupMatches, type Maps } from "./lib/matched";
 import { hostFromUrl } from "./lib/site";
+import { isVideoSite } from "./lib/ytads";
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
@@ -108,6 +109,18 @@ async function main(): Promise<void> {
       toggle.focus();
     }
   });
+  // --- YouTube playback notice (workstream B) ---
+  // The content script holds a flag set by src/youtube.ts when YouTube still refused playback after pruning.
+  if (isVideoSite(host) && id !== undefined && toggle.getAttribute("aria-checked") === "false") {
+    chrome.scripting
+      .executeScript({ target: { tabId: id }, func: () => (globalThis as { clearslipYtBlocked?: boolean }).clearslipYtBlocked === true })
+      .then(([r]) => ($("yt-blocked").hidden = r?.result !== true), () => undefined);
+  }
+  $("yt-pause").addEventListener("click", () => {
+    $("yt-blocked").hidden = true;
+    toggle.click(); // same path as the switch: pauses this host and reloads the tab
+  });
+  // --- end YouTube playback notice ---
   $("zap").addEventListener("click", async () => {
     if (id === undefined) return;
     const res = (await chrome.runtime.sendMessage({ type: "startPicker", tabId: id }).catch(() => undefined)) as { ok?: boolean } | undefined;
