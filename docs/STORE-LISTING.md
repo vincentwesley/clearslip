@@ -40,7 +40,7 @@ Filter lists by The EasyList authors (https://easylist.to/), CC BY-SA 3.0. Clear
 Privacy & Security (listed in https://developer.chrome.com/docs/webstore/best-practices, checked 2026-11-14).
 
 ## Single purpose
-Blocks ads and trackers on web pages.
+Blocks ads and trackers on web pages, including YouTube video ads.
 
 ## Permission justifications
 - `declarativeNetRequest`: blocks ad and tracker requests with the bundled rules and applies the per-site pause.

@@ -22,7 +22,7 @@ export function buildDiagnostics(d: DiagnosticsInput): string {
     `Paused on this site: ${d.paused ? "yes" : "no"}`,
     `Browser: ${d.browser}`,
     `Page host: ${host}`,
-    `Blocked on this page: ${d.blocked} requests from ${d.hosts} hosts`,
+    `Blocked on this page: ${d.blocked} requests from ${d.hosts} sources`,
   ].join("\n");
   return text.slice(0, MAX_DIAGNOSTICS);
 }
