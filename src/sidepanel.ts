@@ -30,7 +30,7 @@ btn.addEventListener("click", () => {
 });
 // ---- Privacy receipt. All page data (hosts, paths, filters) is untrusted: textContent only. ----
 import { loadMaps } from "./lib/maps";
-import { listIndex, receiptText, sections, type ListInfo, type TabReceipt, type Receipts } from "./lib/receipt";
+import { hostCount, listIndex, receiptText, sections, type ListInfo, type TabReceipt, type Receipts } from "./lib/receipt";
 import { hostFromUrl, siteIsOff } from "./lib/site";
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -104,7 +104,7 @@ function render(note: string | null, site: string, tab?: TabReceipt): void {
   current = undefined;
   if (!tab) return;
   $("r-blocked").textContent = String(tab.blocked);
-  $("r-hosts").textContent = String(Object.keys(tab.hosts).length);
+  $("r-hosts").textContent = hostCount(tab);
   const open = new Set([...document.querySelectorAll("#r-sections details[open] .name")].map((n) => n.textContent));
   $("r-sections").replaceChildren(
     ...sections(tab, index).map((s) => {

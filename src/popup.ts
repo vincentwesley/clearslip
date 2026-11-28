@@ -1,7 +1,7 @@
 import { LISTS } from "./compiler/types.ts";
 import { loadMaps } from "./lib/maps";
 import { groupMatches, type Maps } from "./lib/matched";
-import { hostFromUrl } from "./lib/site";
+import { hostFromUrl, siteIsOff } from "./lib/site";
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
@@ -85,7 +85,7 @@ async function main(): Promise<void> {
     fail("Clearslip could not load its settings. Close this popup and open it again.");
     return; // controls stay hidden: no unlabeled live switch
   }
-  showPaused(!!state.off?.includes(host));
+  showPaused(siteIsOff(state.off ?? [], host));
   $("controls").hidden = false;
   toggle.addEventListener("click", async () => {
     const wasPaused = toggle.getAttribute("aria-checked") === "true";

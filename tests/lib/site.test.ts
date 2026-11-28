@@ -56,3 +56,20 @@ describe("rules", () => {
   });
 });
 
+
+describe("IP hosts and un-pausing", () => {
+  it("never suffix-walks IP literals", () => {
+    expect(hostSuffixes("192.168.1.10")).toEqual(["192.168.1.10"]);
+    expect(siteIsOff(["168.1.10"], "192.168.1.10")).toBe(false);
+    expect(siteIsOff(["192.168.1.10"], "192.168.1.10")).toBe(true);
+    expect(hostSuffixes("[::1]")).toEqual(["[::1]"]);
+  });
+  it("popup display uses the suffix match: a subdomain of a paused parent is paused", () => {
+    expect(siteIsOff(["example.com"], "m.example.com")).toBe(true);
+  });
+  it("turning a subdomain on removes the paused parent that covers it", () => {
+    expect(withSite(["example.com", "other.org"], "m.example.com", false).off).toEqual(["other.org"]);
+    expect(withSite(["m.example.com", "example.com"], "m.example.com", false).off).toEqual([]);
+    expect(withSite(["example.com"], "notexample.com", false).off).toEqual(["example.com"]);
+  });
+});

@@ -52,3 +52,13 @@ describe("zap store", () => {
     expect(cleanZaps({ "ok.test": [".a", ".a", "x{}", 5], "bad host": [".a"], "e.test": "no" })).toEqual({ "ok.test": [".a"] });
   });
 });
+
+import { MAX_ZAP_MATCHES, narrowZaps } from "../../src/lib/zaps";
+
+describe("narrowZaps", () => {
+  it("skips selectors that now match more than the limit, keeps the rest", () => {
+    expect(narrowZaps([".a", ".b", ".c"], [1, MAX_ZAP_MATCHES + 1, 0])).toEqual([".a", ".c"]);
+    expect(narrowZaps([".a"], [MAX_ZAP_MATCHES])).toEqual([".a"]);
+    expect(narrowZaps([".a"], [])).toEqual([".a"]); // no count (frame unreadable): keep
+  });
+});

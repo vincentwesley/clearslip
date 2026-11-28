@@ -46,6 +46,7 @@ export function siteRules(hosts: string[]): SiteRule[] {
 
 /** `a.b.example.com` -> [`a.b.example.com`, `b.example.com`, `example.com`]. Stops before the bare TLD. */
 export function hostSuffixes(host: string): string[] {
+  if (host.includes(":") || /^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return [host]; // IP literals are one host, not a domain tree
   const parts = host.split(".");
   const out: string[] = [];
   for (let i = 0; i < parts.length - 1 || i === 0; i++) out.push(parts.slice(i).join("."));
@@ -55,12 +56,12 @@ export function hostSuffixes(host: string): string[] {
 /** True when the host or a parent domain is in `off` (the same subdomain-inclusive match the DNR rule uses). */
 export const siteIsOff = (off: readonly string[], site: string): boolean => hostSuffixes(site).some((h) => off.includes(h));
 
-/** Add or remove a host, keeping the list validated, unique and sorted. At the cap an add is refused (`limit`) and the list is returned unchanged. */
+/** Add or remove a host, keeping the list validated, unique and sorted. Turning a host back on removes it and every paused parent domain (the whole parent site turns on). At the cap an add is refused (`limit`) and the list is returned unchanged. */
 export function withSite(off: string[], host: string, isOff: boolean): { off: string[]; limit: boolean } {
   const set = new Set(off.filter(isValidHost));
   if (isOff && !set.has(host) && set.size >= MAX_OFF_SITES) return { off: [...set].sort(), limit: true };
   if (isOff) set.add(host);
-  else set.delete(host);
+  else for (const h of hostSuffixes(host)) set.delete(h); // un-pausing a subdomain also removes the paused parent that covers it
   return { off: [...set].sort(), limit: false };
 }
 

@@ -3,10 +3,10 @@ import { DETAIL_IDS, RULESET_IDS, type Report } from "./compiler/types.ts";
 import { toCss, type Specific } from "./compiler/cosmetic.ts";
 import { planCosmetic } from "./lib/cosmetic";
 import { pickMode, type Mode } from "./lib/mode";
-import { beginPage, commitsPage, recordBlock, restorePage, type Receipts } from "./lib/receipt";
+import { beginPage, commitsPage, recordBlock, restorePage, saveReceipts, type Receipts } from "./lib/receipt";
 import { hostFromUrl, isValidHost, siteIsOff, siteRules, withSite } from "./lib/site";
 import { VIDEO_SCRIPT_ID, videoAdScript } from "./lib/ytads";
-import { addZap, cleanZaps, removeZap, validSelector, zapCss, zapsFor, type Zaps } from "./lib/zaps";
+import { addZap, cleanZaps, narrowZaps, removeZap, validSelector, zapCss, zapsFor, type Zaps } from "./lib/zaps";
 
 const DETAIL: string[] = [...DETAIL_IDS];
 
@@ -80,15 +80,21 @@ const serial = <T>(fn: () => Promise<T>): Promise<T> => {
 async function init(): Promise<void> {
   await chrome.declarativeNetRequest.setExtensionActionOptions({ displayActionCountAsBadgeText: true });
   const off = await readOff();
-  const video = syncVideoAds(off); // independent of the rulesets, so a ruleset failure cannot leave YouTube unregistered
-  const mode = await chooseMode();
-  await chrome.storage.local.set({ mode, off });
-  await reconcile(off);
-  await video;
+  // Independent steps: a ruleset failure must not leave YouTube unregistered or the site rules stale.
+  const steps = await Promise.allSettled([
+    syncVideoAds(off),
+    chooseMode().then((mode) => chrome.storage.local.set({ mode })),
+    reconcile(off),
+  ]);
+  await chrome.storage.local.set({ off });
+  const failed = steps.find((s) => s.status === "rejected");
+  if (failed) throw (failed as PromiseRejectedResult).reason;
 }
 
 chrome.runtime.onInstalled.addListener(() => void serial(init).catch(console.error));
 chrome.runtime.onStartup.addListener(() => void serial(init).catch(console.error));
+// Every worker start: cheap check that the dynamic rules match storage (reconcile is a no-op when they do).
+void serial(async () => reconcile(await readOff())).catch(console.error);
 
 // Packaged files, read lazily (the worker may have slept) and cached for its lifetime.
 const once = <T>(name: string) => {
@@ -106,6 +112,25 @@ const loadSpecific = once<Specific>("cosmetic-specific");
 const loadGeneric = once<string[]>("cosmetic-generic"); // only needed when a frame has generic exceptions
 const genericMinus = new Map<string, Promise<string>>(); // generic exceptions (joined) -> CSS of generic minus them
 
+// A saved zap that now matches many elements (the page changed) would hide too much: once the DOM is ready, count the
+// matches (read-only) and swap the sheet for one without the broad selectors. They stay stored.
+async function skipBroadZaps(target: { tabId: number; frameIds: number[] }, sels: string[], css: string): Promise<void> {
+  const [res] = await chrome.scripting.executeScript({
+    target,
+    args: [sels],
+    func: (list: string[]) =>
+      new Promise<number[]>((done) => {
+        const count = () => done(list.map((s) => { try { return document.querySelectorAll(s).length; } catch { return 0; } }));
+        if (document.readyState === "loading") addEventListener("DOMContentLoaded", count, { once: true });
+        else count();
+      }),
+  });
+  const keep = narrowZaps(sels, (res?.result as number[] | undefined) ?? []);
+  if (keep.length === sels.length) return;
+  await chrome.scripting.removeCSS({ target, origin: "USER", css });
+  if (keep.length) await chrome.scripting.insertCSS({ target, origin: "USER", css: toCss(keep) });
+}
+
 async function injectCosmetic(sender: chrome.runtime.MessageSender): Promise<void> {
   const tabId = sender.tab?.id;
   const site = hostFromUrl(sender.tab?.url);
@@ -118,7 +143,7 @@ async function injectCosmetic(sender: chrome.runtime.MessageSender): Promise<voi
   const insert = (o: { files: string[] } | { css: string }) => chrome.scripting.insertCSS({ target, origin: "USER", ...o });
   const calls: Promise<void>[] = [];
   const mine = zapCss(zaps, site); // the user's own rules apply even where a list says noCosmetic
-  if (mine) calls.push(insert({ css: mine }));
+  if (mine) calls.push(insert({ css: mine }).then(() => skipBroadZaps(target, zapsFor(zaps, site), mine)).catch(() => undefined));
   if (!plan) return void (await Promise.all(calls));
   if (plan.file) calls.push(insert({ files: ["rulesets/cosmetic-generic.css"] }));
   else if (plan.genericOff.length) {
@@ -141,10 +166,19 @@ async function injectCosmetic(sender: chrome.runtime.MessageSender): Promise<voi
 let receipts: Promise<Receipts> | undefined;
 const loadReceipts = () => (receipts ??= chrome.storage.session.get("receipts").then((s) => (s.receipts ?? {}) as Receipts));
 let flushTimer: ReturnType<typeof setTimeout> | undefined;
-const flush = (r: Receipts): void => {
+let dirty: Receipts | undefined;
+const writeNow = (): Promise<void> => {
   clearTimeout(flushTimer);
-  flushTimer = setTimeout(() => void chrome.storage.session.set({ receipts: r }).catch(console.warn), 150);
+  const r = dirty;
+  dirty = undefined;
+  return r ? saveReceipts((v) => chrome.storage.session.set(v), r).catch(console.warn) : Promise.resolve();
 };
+const flush = (r: Receipts): void => {
+  dirty = r;
+  clearTimeout(flushTimer);
+  flushTimer = setTimeout(() => void writeNow(), 150);
+};
+chrome.runtime.onSuspend?.addListener(() => void writeNow()); // don't lose the last write when the worker is stopped
 let recQueue: Promise<unknown> = Promise.resolve();
 const record = (fn: (r: Receipts) => Promise<void>): void => {
   recQueue = recQueue.then(async () => {
@@ -277,8 +311,8 @@ chrome.runtime.onMessage.addListener((msg: unknown, sender, sendResponse) => {
       const cur = await readOff();
       const r = withSite(cur, host, isOff);
       if (r.limit) return sendResponse({ ok: false, reason: "limit" });
+      await reconcile(r.off); // rules first: if this throws, nothing is persisted and the popup reports the error
       await chrome.storage.local.set({ off: r.off });
-      await reconcile(r.off);
       await syncVideoAds(r.off);
       sendResponse({ ok: true, off: r.off });
     }).catch(() => sendResponse({ ok: false }));
