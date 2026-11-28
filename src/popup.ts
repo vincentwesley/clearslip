@@ -2,6 +2,7 @@ import { LISTS } from "./compiler/types.ts";
 import { loadMaps } from "./lib/maps";
 import { groupMatches, type Maps } from "./lib/matched";
 import { hostFromUrl } from "./lib/site";
+import { browserName, buildDiagnostics, reportUrl } from "./lib/diagnostics";
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
@@ -49,9 +50,40 @@ function renderGroups(maps: Maps, matches: chrome.declarativeNetRequest.MatchedR
   );
 }
 
+// ---- Report a problem (workstream D). User click only: copies diagnostics, opens a prefilled GitHub issue form. ----
+function setupReport(pageUrl: string | undefined): void {
+  const btn = $("report");
+  const state = $("report-state");
+  btn.addEventListener("click", async () => {
+    const mode = ((await chrome.storage.local.get("mode").catch(() => ({}))) as { mode?: string }).mode;
+    const text = buildDiagnostics({
+      version: chrome.runtime.getManifest().version,
+      mode,
+      paused: $("toggle").getAttribute("aria-checked") === "true",
+      browser: browserName(navigator as Parameters<typeof browserName>[0]),
+      pageUrl,
+      blocked: Number($("total").textContent) || 0,
+      hosts: $("groups").children.length,
+    });
+    let copied = true;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const ta = Object.assign(document.createElement("textarea"), { value: text });
+      document.body.append(ta);
+      ta.select();
+      copied = document.execCommand("copy");
+      ta.remove();
+    }
+    await chrome.tabs.create({ url: reportUrl(pageUrl, text) });
+    state.textContent = copied ? "Details copied. A GitHub page opened; nothing was sent." : "A GitHub page opened; nothing was sent.";
+  });
+}
+
 async function main(): Promise<void> {
   const { id, url, windowId, incognito } = await currentTab();
   const host = hostFromUrl(url);
+  setupReport(url);
   $("about").addEventListener("click", () => {
     const opts = windowId === undefined ? {} : { windowId };
     void chrome.sidePanel.open(opts as { windowId: number }).then(() => window.close(), console.error);

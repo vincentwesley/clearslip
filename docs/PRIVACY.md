@@ -1,6 +1,6 @@
 # Clearslip privacy policy
 
-Date: 2026-11-14. Applies to the Clearslip Chrome extension, version 1.0.1.
+Date: 2026-11-28. Applies to the Clearslip Chrome extension, version 1.2.0.
 
 ## Summary
 Clearslip collects no personal data. It sends nothing anywhere: it makes no network requests of its own, has no analytics, no accounts and no remote code or rules. Nothing is sold or shared.
@@ -11,10 +11,13 @@ Clearslip collects no personal data. It sends nothing anywhere: it makes no netw
 - **In the extension's own `localStorage`:** your light or dark theme choice.
 
 ## What Clearslip reads
-Clearslip sees the address of blocked requests so it can count them and show them to you. It reads the address of the current tab to show the site name and to apply per-site pause and hide rules. It does not read page content (other than the YouTube ad data described below), browsing history, form data or cookies. The element picker runs on a page only after you click "Hide something on this page". On YouTube, a small script inside the page removes ads from YouTube's page and video player data before they are shown; it keeps nothing and sends nothing.
+Clearslip sees the address of blocked requests so it can count them and show them to you. It reads the address of the current tab to show the site name and to apply per-site pause and hide rules. It does not read page content (other than the YouTube ad data described below), browsing history, form data or cookies. The element picker runs on a page only after you click "Hide something on this page". On YouTube, a small script inside the page removes ads from YouTube's page and video player data before they are shown; it works locally only, keeps nothing and sends nothing.
+
+## Report a problem
+The popup has a "Report a problem" button. It does something only when you click it: it copies a short diagnostics text to your clipboard (Clearslip version, ruleset mode, whether Clearslip is paused on the site, your browser name and version, the site's host name without any path or query, and how many requests were blocked on the page) and opens a prefilled issue form on GitHub in a new tab. Clearslip itself sends nothing; you read the text and decide whether to submit it on GitHub, whose own privacy policy then applies.
 
 ## Network
-Clearslip makes no network requests. Its filter lists (EasyList, EasyPrivacy, a small Singapore list) are bundled into the extension at build time and updated only by publishing a new version.
+Clearslip makes no network requests of its own. Its filter lists (EasyList, EasyPrivacy, a small Singapore list) are bundled into the extension at build time and updated only by publishing a new version.
 
 ## Sharing
 Nothing is collected, so nothing is sold, shared, transferred or used for advertising, creditworthiness or any purpose unrelated to blocking ads and trackers.

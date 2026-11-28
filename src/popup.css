@@ -30,4 +30,4 @@ main, #controls { display: grid; gap: 0.9rem; }
 
 #zap { justify-content: center; min-height: 48px; }
 footer { display: grid; gap: 0.6rem; }
-footer .hs-btn { justify-content: center; }
+footer .hs-btn { justify-content: center; min-height: 48px; }
