@@ -12,14 +12,18 @@ const nativeParse = JSON.parse;
 const nativeStringify = JSON.stringify;
 
 let blocked = false;
-/** Reports a change in "YouTube refuses to play" (top frame only), then prunes. Returns how many ad entries it removed. */
+/** Reports a change in "YouTube refuses to play" (top frame only), then prunes. Returns how many ad entries it removed. Never throws: on any error the page keeps its value. */
 function clean(v: unknown): number {
-  const b = playbackBlocked(v);
-  if (b !== undefined && b !== blocked && window === top) {
-    blocked = b;
-    window.postMessage(b ? "clearslip:yt-blocked" : "clearslip:yt-ok", location.origin);
+  try {
+    const b = playbackBlocked(v);
+    if (b !== undefined && b !== blocked && window === top) {
+      blocked = b;
+      window.postMessage(b ? "clearslip:yt-blocked" : "clearslip:yt-ok", location.origin);
+    }
+    return pruneAds(v);
+  } catch {
+    return 0;
   }
-  return pruneAds(v);
 }
 
 // Proxies keep the wrapped functions looking native to the page.
