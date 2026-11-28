@@ -19,6 +19,7 @@ export interface TabReceipt {
   touched: number;
   blocked: number;
   skip?: true; // incognito: nothing is recorded
+  capped?: true; // more than MAX_HOSTS hosts were blocked: the oldest were dropped, so the host list is incomplete
   restored?: true; // restored from the back/forward cache: blocks made before the restore are not listed
   hosts: Record<string, HostEntry>;
 }
@@ -73,6 +74,20 @@ export function restorePage(r: Receipts, tabId: number, site: string, now: numbe
   r[tabId].restored = true;
 }
 
+/** Host count for display: "200+" once the cap dropped hosts. */
+export const hostCount = (tab: TabReceipt): string => `${Object.keys(tab.hosts).length}${tab.capped ? "+" : ""}`;
+
+/** Write receipts; on failure (session quota) drop the oldest half of the tabs from `r` and retry once. */
+export async function saveReceipts(set: (v: { receipts: Receipts }) => Promise<void>, r: Receipts): Promise<void> {
+  try {
+    await set({ receipts: r });
+  } catch {
+    const ids = Object.keys(r).sort((a, b) => r[a].touched - r[b].touched);
+    for (const id of ids.slice(0, Math.max(1, ids.length >> 1))) delete r[id];
+    await set({ receipts: r });
+  }
+}
+
 /** Count one blocked request. False when nothing was recorded (no page, incognito, paused, unusable URL). */
 export function recordBlock(r: Receipts, tabId: number, req: { url: string; type: string }, now: number, paused: boolean): boolean {
   const tab = r[tabId];
@@ -81,7 +96,10 @@ export function recordBlock(r: Receipts, tabId: number, req: { url: string; type
   let e = Object.hasOwn(tab.hosts, u.host) ? tab.hosts[u.host] : undefined; // "constructor" is a valid host
   if (!e) {
     const keys = Object.keys(tab.hosts);
-    if (keys.length >= MAX_HOSTS) delete tab.hosts[keys[0]]; // insertion order = first seen
+    if (keys.length >= MAX_HOSTS) {
+      delete tab.hosts[keys[0]]; // insertion order = first seen
+      tab.capped = true;
+    }
     e = tab.hosts[u.host] = { count: 0, types: {}, paths: [] };
   }
   e.count++;
@@ -142,7 +160,7 @@ export function receiptText(tab: TabReceipt, index: Map<string, ListInfo>): stri
     `Site: ${tab.site}`,
     `Loaded: ${new Date(tab.loadedAt).toISOString()}`,
     `Requests blocked: ${tab.blocked}`,
-    `Tracker hosts: ${Object.keys(tab.hosts).length}`,
+    `Tracker hosts: ${hostCount(tab)}`,
   ];
   for (const s of sections(tab, index)) {
     lines.push("", s.key === "other" || s.key === "sg" ? s.title : `${s.title} (${LISTS[s.key === "ads" ? "easylist" : "easyprivacy"].name})`);

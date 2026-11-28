@@ -48,5 +48,10 @@ export function removeZap(zaps: Zaps, host: string, selector?: string): Zaps {
   return left.length ? { ...rest, [host]: left } : rest;
 }
 
+/** A saved selector that now matches more than this many elements is skipped (kept stored): the page changed and it would hide too much. */
+export const MAX_ZAP_MATCHES = 3;
+/** Selectors whose live match count (same order) is within the limit. */
+export const narrowZaps = (sels: string[], counts: number[], max = MAX_ZAP_MATCHES): string[] => sels.filter((_, i) => !(counts[i] > max));
+
 /** Stylesheet hiding the host's saved selectors; "" when none. */
 export const zapCss = (zaps: Zaps, host: string): string => toCss(zapsFor(zaps, host));

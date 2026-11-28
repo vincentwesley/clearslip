@@ -149,3 +149,40 @@ describe("restorePage", () => {
     expect(r[1]).toMatchObject({ site: "a.test", blocked: 0, hosts: {}, restored: true });
   });
 });
+
+import { hostCount, saveReceipts } from "../../src/lib/receipt";
+
+describe("receipt cap and quota", () => {
+  it("flags a capped host list and shows 200+", () => {
+    const r: Receipts = {};
+    beginPage(r, 1, "s.test", 1);
+    for (let i = 0; i < MAX_HOSTS; i++) recordBlock(r, 1, req(`https://h${i}.example/x.js`), 2, false);
+    expect(r[1].capped).toBeUndefined();
+    expect(hostCount(r[1])).toBe(String(MAX_HOSTS));
+    recordBlock(r, 1, req("https://extra.example/x.js"), 3, false);
+    expect(r[1].capped).toBe(true);
+    expect(hostCount(r[1])).toBe(`${MAX_HOSTS}+`);
+    expect(receiptText(r[1], new Map())).toContain(`Tracker hosts: ${MAX_HOSTS}+`);
+  });
+  it("on a failed write trims the oldest tabs and retries once", async () => {
+    const r: Receipts = {};
+    for (let i = 1; i <= 4; i++) beginPage(r, i, "s.test", i * 10);
+    const writes: string[][] = [];
+    let fail = true;
+    await saveReceipts(async (v) => {
+      writes.push(Object.keys(v.receipts));
+      if (fail) {
+        fail = false;
+        throw new Error("QUOTA_BYTES quota exceeded");
+      }
+    }, r);
+    expect(writes).toEqual([["1", "2", "3", "4"], ["3", "4"]]);
+  });
+  it("gives up after one retry", async () => {
+    const r: Receipts = {};
+    beginPage(r, 1, "s.test", 1);
+    let calls = 0;
+    await expect(saveReceipts(async () => { calls++; throw new Error("x"); }, r)).rejects.toThrow();
+    expect(calls).toBe(2);
+  });
+});
