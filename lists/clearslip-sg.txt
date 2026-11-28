@@ -1,7 +1,7 @@
 [Adblock Plus 1.1]
 ! Title: Clearslip Singapore list
 ! Clearslip's own small list. Own work, MIT licence, Copyright (c) 2026 Vincent Wesley.
-! Every filter cites evidence from the 2026-11-12 benchmark of Singapore sites.
+! Every filter cites its evidence (the 2026-11-12 benchmark of Singapore sites, or a user report).
 !
 ! SPH Media audience-segment lookup keyed by a per-user id
 ! (public-api.segmento.sphdigital.com.sg/downstream/segments/users/<uuid>, fetch).
@@ -12,3 +12,7 @@
 ||copper6.com^$third-party
 ! The Trade Desk OpenPath bid request (/bid/bidder/...). Seen on asiaone.com.
 ||bid-openpath.ttdcdn.org^$third-party
+! YouTube loads this script, which only sets a flag, to test for an ad blocker; EasyList blocks it
+! through ||static.doubleclick.net^. User report 2026-11-28 (Indonesia): ad-blocker wall, videos
+! would not play.
+@@||static.doubleclick.net/instream/ad_status.js$script,domain=youtube.com|youtube-nocookie.com

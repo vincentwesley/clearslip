@@ -118,7 +118,8 @@ describe("skip reasons", () => {
     ["||a.com^$redirect-rule=noopjs", "option-redirect-rule"],
     ["||a.com^$removeparam=x", "option-removeparam"],
     ["||a.com^$csp=script-src 'none'", "option-csp"],
-    ["||a.com^$popup", "option-popup"],
+    ["/pop.php?$popup", "popup-pattern"],
+    ["||a.com/pop$popup", "popup-pattern"],
     ["||a.com^$rewrite=abp-resource:blank-js", "option-rewrite"],
     ["||a.com^$replace=/x/y/", "option-replace"],
     ["||a.com^$header=x", "option-header"],
@@ -139,4 +140,24 @@ describe("skip reasons", () => {
     ["||a.com^$domain=bad_host!", "domain-invalid"],
     ["@@||a.com^$document,script", "document-mixed"],
   ])("%s -> %s", (line, why) => expect(reason(line)).toBe(why));
+});
+
+describe("$popup", () => {
+  it("blocks third-party top-level navigations to a whole host", () => {
+    expect(rule("||pop.example^$popup")).toEqual({
+      priority: 1, action: { type: "block" },
+      condition: { urlFilter: "||pop.example^", isUrlFilterCaseSensitive: false, resourceTypes: ["main_frame"], domainType: "thirdParty" },
+    });
+    expect(rule("||pop.example^$popup,domain=site.com").condition).toMatchObject({ resourceTypes: ["main_frame"], domainType: "thirdParty", initiatorDomains: ["site.com"] });
+    expect(rule("||pop.example^$document,popup").condition).toMatchObject({ resourceTypes: ["main_frame"], domainType: "thirdParty" });
+  });
+  it("turns exceptions into a main_frame allow, never allowAllRequests", () => {
+    expect(rule("@@||ad.example/clk*&dest=$popup")).toEqual({
+      priority: 2, action: { type: "allow" },
+      condition: { urlFilter: "||ad.example/clk*&dest=", isUrlFilterCaseSensitive: false, resourceTypes: ["main_frame"] },
+    });
+  });
+  it("ignores ~popup", () => {
+    expect(rule("||a.com^$~popup").condition.resourceTypes).toBeUndefined();
+  });
 });

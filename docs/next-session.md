@@ -1,6 +1,6 @@
 > Update at the end of any session that changed state. Keep it lean.
 
-Continue work on **Clearslip** (folder `C:\Coding Projects\clearslip`; public repo github.com/vincentwesley/clearslip; v1.0.1 live on the Chrome Web Store (owner confirmed 2026-11-28); main is v1.1.0, unreleased).
+Continue work on **Clearslip** (folder `C:\Coding Projects\clearslip`; public repo github.com/vincentwesley/clearslip; v1.0.1 live on the Chrome Web Store (owner confirmed 2026-11-28); main is v1.1.0, unreleased; branch `fix/yt-enforcement` is v1.1.1, unpushed).
 
 ## Before anything
 1. Read `CLAUDE.md`, `docs/PLAN.md`, `docs/COMPILER-SPEC.md`.
@@ -29,6 +29,8 @@ Continue work on **Clearslip** (folder `C:\Coding Projects\clearslip`; public re
 
 - 2026-11-21: Edge: `npm run test:e2e:edge` (38/38) and real sites 7/7 pass on Edge 158 with the 1.1.0 build; tests take `E2E_CHANNEL` (default chromium). Edge Add-ons listing steps in `docs/RELEASING.md`.
 
+- 2026-11-28: v1.1.1 on branch `fix/yt-enforcement` (local, not pushed), for two user reports on the 1.0.1 store build. (A) YouTube ad-blocker wall (Indonesia): 1.0.1 only blocks requests, so the player still schedules ads, its ad and probe requests fail (`||static.doubleclick.net^`, `||g.doubleclick.net^`, `||youtube.com/pagead/`, `/api/stats/ads`) and YouTube flags it. Fix = ship 1.1.0's `youtube.ts`, now also removing every `*EnforcementMessageViewModel` variant (e.g. `bkaEnforcementMessageViewModel`, also inside `openPopupAction`), plus `@@||static.doubleclick.net/instream/ad_status.js` on YouTube in `lists/clearslip-sg.txt`. (B) click pop-ups: the compiler skipped all 2,977 EasyList `$popup` filters; whole-host ones now compile to third-party `main_frame` blocks and `@@...$popup` to `main_frame` allows (non-host `$popup` patterns still skipped, `popup-pattern`). CHANGELOG.md added. Green: check 145+ unit, build, e2e youtube + differential.
+
 ## Known gaps
 0. YouTube video ads: not yet confirmed on real YouTube. Expect breakage when YouTube changes its player data; fixes need a store review.
 1. `webRequest` receipt not yet seen in the store-signed build: check once it is live.
@@ -36,7 +38,8 @@ Continue work on **Clearslip** (folder `C:\Coding Projects\clearslip`; public re
 
 ## Owner steps
 1. Done: v1.0.1 is live on the Chrome Web Store (confirmed 2026-11-28).
-2. To close the project: check v1.1.0's YouTube ad blocking in your own Chrome (load `dist/` unpacked), then run `npm run zip` and upload the new `extension.zip` as an update at https://chrome.google.com/webstore/devconsole (normal review).
+2. Test v1.1.1 in your own Chrome: `chrome://extensions` > Developer mode on > disable the store Clearslip > "Load unpacked" > pick `dist/`. On youtube.com (signed in, the account that saw the wall if possible): play 3 videos from the home page, one long (mid-rolls), one Short; expect no ad, no "Ad blockers are not allowed" pop-up or wall, videos play and seek; reload twice. Ask the Indonesia user to try the same build if you can. Then a site that opened ad tabs: click on the page a few times; an ad tab should show Chrome's "blocked" page, not the ad. Send the site names for anything still getting through.
+3. If good: merge `fix/yt-enforcement`, push, `npm run zip`, upload `extension.zip` as an update at https://chrome.google.com/webstore/devconsole (normal review, the YouTube script is new code).
 - 2026-11-17: logo spec waits for the --logo-x transition before measuring (15s polls).
 - 2026-11-17: re-copied kit tokens.css per UPGRADING.md (credits.css still older kit; needs markup change).
 - 2026-11-18: credits.css upgraded per UPGRADING.md step 6 (fireflies styled in CSS, inline styles removed).

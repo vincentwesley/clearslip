@@ -60,14 +60,14 @@ describe("optimiser", () => {
 describe("emitter", () => {
   const text = [
     "[Adblock Plus 2.0]", "! c", "||a.com^", "||b.com^", "||a.com^", "||c.com^$third-party,script",
-    "/ads/*.js$domain=x.com", "@@||ok.com^$document", "##.cosmetic", "||z.com^$popup", "||b.com^$badfilter",
+    "/ads/*.js$domain=x.com", "@@||ok.com^$document", "##.cosmetic", "/pop.php?$popup", "||b.com^$badfilter",
   ].join("\n");
   const r = compile([{ id: "easylist", text }, { id: "easyprivacy", text: "||t.com^\n" }], gen);
 
   it("counts every line", () => {
     const p = r.report.perList.easylist;
     expect(p.parsed).toBe(9);
-    expect(p.skipped).toMatchObject({ cosmetic: 1, "option-popup": 1, badfilter: 1, badfiltered: 1, duplicate: 1 });
+    expect(p.skipped).toMatchObject({ cosmetic: 1, "popup-pattern": 1, badfilter: 1, badfiltered: 1, duplicate: 1 });
     expect(p.converted + Object.values(p.skipped).reduce((a, b) => a + b, 0)).toBe(p.parsed);
   });
   it("assigns dense ids from 1 and aligned maps", () => {
@@ -101,15 +101,18 @@ describe("emitter", () => {
 });
 
 describe("clearslip-sg list", () => {
-  it("compiles its three filters to block rules, in detail and compact", () => {
+  it("compiles its three blocks and the YouTube probe exception, in detail and compact", () => {
     const text = readFileSync(new URL("../../lists/clearslip-sg.txt", import.meta.url), "utf8");
     const r = compile([{ id: "clearslip-sg", text }], gen);
     expect(r.rulesets["detail-clearslip-sg"].map((x) => [x.action.type, x.condition.urlFilter, x.condition.domainType])).toEqual([
       ["block", "||segmento.sphdigital.com.sg^", undefined],
       ["block", "||copper6.com^", "thirdParty"],
       ["block", "||bid-openpath.ttdcdn.org^", "thirdParty"],
+      ["allow", "||static.doubleclick.net/instream/ad_status.js", undefined],
     ]);
-    expect(r.rulesets.compact.every((x) => x.action.type === "block")).toBe(true);
+    expect(r.rulesets.compact.filter((x) => x.action.type !== "block").map((x) => x.condition)).toEqual([
+      { urlFilter: "||static.doubleclick.net/instream/ad_status.js", isUrlFilterCaseSensitive: false, resourceTypes: ["script"], initiatorDomains: ["youtube.com", "youtube-nocookie.com"] },
+    ]);
     expect(r.rulesets.compact.flatMap((x) => x.condition.requestDomains ?? [])).toEqual(
       expect.arrayContaining(["segmento.sphdigital.com.sg", "copper6.com", "bid-openpath.ttdcdn.org"]),
     );

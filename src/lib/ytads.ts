@@ -1,10 +1,15 @@
 // Pure helpers for YouTube video ads. No chrome.* or DOM here so they are unit-testable.
 
+/** Keys YouTube uses for a video's ad schedule (pre-roll, mid-roll, the ad slots and their tracking). */
+const AD_KEYS: readonly string[] = ["adPlacements", "adSlots", "playerAds", "adBreakHeartbeatParams"];
+
 /**
- * Keys YouTube uses for a video's ad schedule (pre-roll, mid-roll, the ad slots and their tracking),
- * and for the "Ad blockers are not allowed on YouTube" warning it shows when the schedule is missing.
+ * The "Ad blockers are not allowed on YouTube" warning and wall. YouTube runs it as experiments that
+ * differ by region, under names ending in this (`enforcementMessageViewModel`,
+ * `bkaEnforcementMessageViewModel`, ...), so any key with this ending counts.
  */
-const AD_KEYS: readonly string[] = ["adPlacements", "adSlots", "playerAds", "adBreakHeartbeatParams", "enforcementMessageViewModel"];
+const ENFORCEMENT = "nforcementMessageViewModel";
+const isAdKey = (k: string): boolean => AD_KEYS.includes(k) || k.endsWith(ENFORCEMENT);
 
 /** Sites where the video-ad script runs. Subdomains included. */
 const VIDEO_SITES: readonly string[] = ["youtube.com", "youtube-nocookie.com"];
@@ -32,10 +37,11 @@ const AD_RENDERERS: readonly string[] = [
 ];
 
 /** Cheap test on raw JSON text before walking the parsed value. */
-export const mightHaveAds = (text: string): boolean => AD_KEYS.some((k) => text.includes(`"${k}"`)) || AD_RENDERERS.some((k) => text.includes(`"${k}"`));
+export const mightHaveAds = (text: string): boolean =>
+  text.includes(`${ENFORCEMENT}"`) || [...AD_KEYS, ...AD_RENDERERS].some((k) => text.includes(`"${k}"`));
 
 const obj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-const holdsAdRenderer = (v: unknown): boolean => obj(v) && AD_RENDERERS.some((k) => Object.prototype.hasOwnProperty.call(v, k));
+const holdsAdRenderer = (v: unknown): boolean => obj(v) && Object.keys(v).some((k) => AD_RENDERERS.includes(k) || k.endsWith(ENFORCEMENT));
 const dig = (v: unknown, ...path: string[]): unknown => path.reduce<unknown>((x, k) => (obj(x) ? x[k] : undefined), v);
 
 /** One entry of a list (feed tile, search result, sidebar item, Shorts entry, side panel) that is an ad. */
@@ -45,6 +51,7 @@ export function isAdItem(v: unknown): boolean {
     holdsAdRenderer(v) ||
     holdsAdRenderer(dig(v, "richItemRenderer", "content")) ||
     holdsAdRenderer(dig(v, "richSectionRenderer", "content")) ||
+    holdsAdRenderer(dig(v, "openPopupAction", "popup")) || // the warning sent as a pop-up command
     dig(v, "command", "reelWatchEndpoint", "adClientParams", "isAd") === true ||
     dig(v, "engagementPanelSectionListRenderer", "panelIdentifier") === "engagement-panel-ads" ||
     dig(v, "engagementPanelSectionListRenderer", "targetId") === "engagement-panel-ads"
@@ -78,7 +85,7 @@ export function pruneAds(value: unknown, maxNodes = 500_000): number {
     }
     const o = v as Record<string, unknown>;
     for (const k of Object.keys(o)) {
-      if (AD_KEYS.includes(k) || (holdsAdRenderer(o[k]) && Object.keys(o[k] as object).length === 1)) {
+      if (isAdKey(k) || (holdsAdRenderer(o[k]) && Object.keys(o[k] as object).length === 1)) {
         delete o[k];
         removed++;
         continue;

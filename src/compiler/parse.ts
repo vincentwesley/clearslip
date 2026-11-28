@@ -21,7 +21,7 @@ export const TYPE_MAP: Record<string, string> = {
 };
 
 const UNSUPPORTED = new Set([
-  "redirect", "redirect-rule", "removeparam", "queryprune", "csp", "popup", "popunder", "rewrite",
+  "redirect", "redirect-rule", "removeparam", "queryprune", "csp", "popunder", "rewrite",
   "replace", "header", "generichide", "ghide", "elemhide", "ehide", "genericblock", "denyallow",
   "inline-script", "inline-font", "empty", "mp4", "all", "to", "method", "permissions", "urltransform",
 ]);
@@ -30,6 +30,7 @@ const OPTIONS_RE = /^[~a-z0-9_-]+(=[^,]*)?(,[~a-z0-9_-]+(=[^,]*)?)*$/i;
 const HOST_RE = /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/;
 const NON_ASCII = /[\u0080-￿]/;
 const COSMETIC_RE = /#[@?$%]*#/;
+const POPUP_HOST_RE = /^\|\|[a-z0-9.-]+\^?$/i;
 
 /** Splits a leading `~` (negation) off an option name or domain. */
 const splitNeg = (s: string): [boolean, string] => (s.startsWith("~") ? [true, s.slice(1)] : [false, s]);
@@ -117,6 +118,7 @@ export function parseLine(rawLine: string, list: ListId): ParseResult | null {
     domains: [], notDomains: [], matchCase: false, important: false, badfilter: false, document: false,
   };
 
+  let popup = false;
   for (const o of opts ? opts.split(",") : []) {
     const eq = o.indexOf("=");
     const name = (eq < 0 ? o : o.slice(0, eq)).toLowerCase();
@@ -127,6 +129,7 @@ export function parseLine(rawLine: string, list: ListId): ParseResult | null {
     else if (key === "match-case") f.matchCase = !neg;
     else if (key === "important") f.important = true;
     else if (key === "badfilter") f.badfilter = true;
+    else if (key === "popup") popup ||= !neg;
     else if (key === "domain") {
       for (const d of value.split("|")) {
         if (d === "") continue;
@@ -148,6 +151,15 @@ export function parseLine(rawLine: string, list: ListId): ParseResult | null {
     if (f.types.length > 1) return fail("document-mixed");
     f.document = true;
     f.types = [];
+  }
+
+  // $popup: DNR cannot tell a pop-up from any other top-level navigation, so it becomes a main_frame
+  // rule. Blocks only for a whole host (`||host^`) and only third-party (a site's own pages stay
+  // reachable); exceptions become a plain main_frame allow, never allowAllRequests.
+  if (popup) {
+    if (!exception && !POPUP_HOST_RE.test(body)) return fail("popup-pattern");
+    f.types.push("main_frame");
+    if (!exception) f.thirdParty ??= true;
   }
 
   if (body.length > 1 && body.startsWith("/") && body.endsWith("/")) {

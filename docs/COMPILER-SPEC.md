@@ -20,10 +20,12 @@ Each line parses to a typed filter or a skip with a reason code. Nothing is drop
 | `$match-case` | `isUrlFilterCaseSensitive: true` (default false) |
 | `@@...` | action `allow` |
 | `@@...$document` | action `allowAllRequests`, `resourceTypes: ["main_frame","sub_frame"]` |
+| `||host^$popup` (optionally `$domain`, `$third-party`) | block, `resourceTypes: ["main_frame"]`, `domainType: "thirdParty"` unless given. DNR cannot tell a pop-up from other top-level navigations, so only whole hosts are blocked, never a site's own pages; other `$popup` blocks skip `popup-pattern` |
+| `@@...$popup` | action `allow`, `resourceTypes: ["main_frame"]` (never `allowAllRequests`) |
 | `$important` | higher priority (below) |
 | `$badfilter` | removes the matching filter at compile time |
 
-Skipped with a reason: cosmetic (`##`, `#@#`, `#?#`), `$redirect`, `$redirect-rule`, `$removeparam`, `$csp`, `$popup`, `$rewrite`, `$replace`, `$header`, `$generichide`, `$elemhide`, `$genericblock`, scriptlets, unknown options, non-ASCII patterns that cannot be punycoded, and exception filters whose only purpose is one of the above.
+Skipped with a reason: cosmetic (`##`, `#@#`, `#?#`), `$redirect`, `$redirect-rule`, `$removeparam`, `$csp`, `$popunder`, `$rewrite`, `$replace`, `$header`, `$generichide`, `$elemhide`, `$genericblock`, scriptlets, unknown options, non-ASCII patterns that cannot be punycoded, and exception filters whose only purpose is one of the above.
 
 ## Priorities
 | Rule | Priority |

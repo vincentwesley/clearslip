@@ -18,6 +18,22 @@ describe("pruneAds", () => {
     expect(r).toEqual({ auxiliaryUi: { messageRenderers: { other: {} } } });
     expect(mightHaveAds(JSON.stringify(r) + '"enforcementMessageViewModel"')).toBe(true);
   });
+  it("removes every enforcement variant, also sent as a pop-up command, and keeps the video playable", () => {
+    const player = {
+      playabilityStatus: { status: "OK" },
+      streamingData: { adaptiveFormats: [1] },
+      adPlacements: [{}],
+      auxiliaryUi: { messageRenderers: { bkaEnforcementMessageViewModel: {}, enforcementMessageViewModel: {} } },
+    };
+    const next = { onResponseReceivedEndpoints: [{ openPopupAction: { popup: { bkaEnforcementMessageViewModel: {} } } }, { signalAction: {} }] };
+    expect(pruneAds(player)).toBe(3);
+    expect(player).toEqual({ playabilityStatus: { status: "OK" }, streamingData: { adaptiveFormats: [1] }, auxiliaryUi: { messageRenderers: {} } });
+    expect(pruneAds(next)).toBe(1);
+    expect(next).toEqual({ onResponseReceivedEndpoints: [{ signalAction: {} }] });
+    expect(mightHaveAds('{"bkaEnforcementMessageViewModel":{}}')).toBe(true);
+    expect(mightHaveAds('{"enforcementMessageViewModel":{}}')).toBe(true);
+    expect(mightHaveAds('{"videoDetails":{}}')).toBe(false);
+  });
   it("ignores non-objects and survives cycles", () => {
     expect(pruneAds(null)).toBe(0);
     expect(pruneAds("adPlacements")).toBe(0);
