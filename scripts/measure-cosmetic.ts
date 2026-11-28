@@ -13,9 +13,9 @@ for (let n = 0; n < 7; n++) {
   await cdp.send("Performance.enable");
   await page.setContent(html);
   const recalc = async () => (await cdp.send("Performance.getMetrics")).metrics.find((m) => m.name === "RecalcStyleDuration")!.value * 1000;
-  const time = () => page.evaluate(() => { const t = performance.now(); document.body.offsetHeight; return performance.now() - t; });
+  const time = () => page.evaluate(() => { const t = performance.now(); void document.body.offsetHeight; return performance.now() - t; });
   const r0 = await recalc();
-  const base = await page.evaluate(() => { const s = document.createElement("style"); s.textContent = ".zz{}"; document.head.append(s); const t = performance.now(); document.body.offsetHeight; return performance.now() - t; }); // baseline: a trivial sheet, so both sides pay one full recalc
+  const base = await page.evaluate(() => { const s = document.createElement("style"); s.textContent = ".zz{}"; document.head.append(s); const t = performance.now(); void document.body.offsetHeight; return performance.now() - t; }); // baseline: a trivial sheet, so both sides pay one full recalc
   const r1 = await recalc();
   await page.evaluate((c) => { const s = document.createElement("style"); s.textContent = c; document.head.append(s); }, css);
   const withCss = await time();
