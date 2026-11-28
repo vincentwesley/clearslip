@@ -1,6 +1,7 @@
 // YouTube itself blocks automated browsers, so this serves a stand-in www.youtube.com page that
 // delivers ad schedules the three ways the real site does: inline ytInitialPlayerResponse,
-// JSON.parse on fetched text, and Response.json() on /youtubei/ calls.
+// JSON.parse on fetched text, Response.json() and XMLHttpRequest (json and text) on /youtubei/ calls,
+// on www, m and music.youtube.com and in a youtube-nocookie.com embed.
 import { test, expect, chromium, type BrowserContext, type Page, type Worker } from "@playwright/test";
 import fs from "node:fs";
 import os from "node:os";
@@ -12,6 +13,8 @@ const dist = path.join(root, "dist");
 const WATCH = "https://www.youtube.com/watch?v=clearslip";
 const PLAYER = JSON.stringify({ videoDetails: { videoId: "clearslip" }, adPlacements: [{ kind: "preroll" }], playerAds: [{}], adSlots: [{}], auxiliaryUi: { messageRenderers: { enforcementMessageViewModel: {}, bkaEnforcementMessageViewModel: {} } } });
 const FEED = JSON.stringify({ contents: [{ richItemRenderer: { content: { adSlotRenderer: {} } } }, { richItemRenderer: { content: { videoRenderer: { videoId: "v" } } } }], overlay: { mealbarPromoRenderer: {} } });
+const WALL = JSON.stringify({ playabilityStatus: { status: "ERROR", errorScreen: { enforcementMessageViewModel: {} } }, adPlacements: [{}] });
+const WALL_PAGE = `<!doctype html><title>yt</title><body><script>var ytInitialPlayerResponse = ${WALL}; window.wall = ytInitialPlayerResponse;</script></body>`;
 const PAGE = `<!doctype html><title>yt</title><body><script>
 var ytInitialPlayerResponse = ${PLAYER};
 var ytInitialData = ${FEED};
@@ -23,6 +26,21 @@ x.open("GET", "/youtubei/v1/browse");
 x.responseType = "json";
 x.onload = () => (window.result.xhr = x.response);
 x.send();
+for (const type of ["", "text"]) {
+  const t = new XMLHttpRequest();
+  t.open("GET", "/youtubei/v1/browse");
+  t.responseType = type;
+  t.onload = () => (window.result["text" + type] = [t.response, t.responseText]);
+  t.send();
+}
+const n = new XMLHttpRequest();
+n.open("GET", "/youtubei/v1/log");
+n.onload = () => (window.result.notJson = n.responseText);
+n.send();
+try { // a plain var is not redefinable, so this only succeeds over Clearslip's configurable trap
+  Object.defineProperty(window, "ytInitialData", { value: { contents: [{ adSlotRenderer: {} }], kept: 1 }, configurable: true, writable: true });
+  window.result.redefined = ytInitialData;
+} catch {}
 fetch("/other.json").then((r) => r.json()).then((v) => (window.result.other = v));
 </script></body>`;
 
@@ -37,9 +55,12 @@ test.beforeAll(async () => {
     channel: process.env.E2E_CHANNEL ?? "chromium",
     args: [`--disable-extensions-except=${dist}`, `--load-extension=${dist}`],
   });
-  await ctx.route("https://www.youtube.com/**", (route) => {
+  await ctx.route(/^https:\/\/((www|m|music)\.youtube\.com|www\.youtube-nocookie\.com|embed\.example)\//, (route) => {
     const u = new URL(route.request().url());
-    if (u.pathname === "/watch") return route.fulfill({ contentType: "text/html", body: PAGE });
+    if (u.hostname === "embed.example") return route.fulfill({ contentType: "text/html", body: '<!doctype html><iframe src="https://www.youtube-nocookie.com/embed/clearslip"></iframe>' });
+    if (u.pathname === "/watch" && u.searchParams.get("v") === "wall") return route.fulfill({ contentType: "text/html", body: WALL_PAGE });
+    if (u.pathname === "/watch" || u.pathname.startsWith("/embed/")) return route.fulfill({ contentType: "text/html", body: PAGE });
+    if (u.pathname === "/youtubei/v1/log") return route.fulfill({ contentType: "text/plain", body: "ok, not json" });
     if (u.pathname === "/youtubei/v1/next") return route.fulfill({ contentType: "application/json", body: JSON.stringify({ playerResponse: JSON.parse(PLAYER) }) });
     return route.fulfill({ contentType: "application/json", body: PLAYER }); // /youtubei/v1/player and /other.json
   });
@@ -52,15 +73,18 @@ test.afterAll(async () => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-async function results(): Promise<{ page: Page; r: Record<string, Record<string, unknown>> }> {
+type Result = Record<string, Record<string, unknown>>;
+const ready = () => {
+  const r = (window as unknown as { result?: Record<string, unknown> }).result;
+  return !!(r?.json && r?.parsed && r?.other && r?.xhr && r?.text && r?.texttext && r?.notJson);
+};
+const read = () => (window as unknown as { result: Result }).result;
+
+async function results(url = WATCH): Promise<{ page: Page; r: Result }> {
   const page = await ctx.newPage();
-  await page.goto(WATCH);
-  await page.waitForFunction(() => {
-    const r = (window as unknown as { result?: Record<string, unknown> }).result;
-    return r?.json && r?.parsed && r?.other && r?.xhr;
-  });
-  const r = await page.evaluate(() => (window as unknown as { result: Record<string, Record<string, unknown>> }).result);
-  return { page, r };
+  await page.goto(url);
+  await page.waitForFunction(ready);
+  return { page, r: await page.evaluate(read) };
 }
 
 async function send(msg: object) {
@@ -77,8 +101,18 @@ test("video ad schedules are removed and the video data is kept", async () => {
     expect(v).toEqual({ videoDetails: { videoId: "clearslip" }, auxiliaryUi: { messageRenderers: {} } });
   }
   expect(r.feed).toEqual({ contents: [{ richItemRenderer: { content: { videoRenderer: { videoId: "v" } } } }] });
+  for (const type of ["text", "texttext"]) {
+    const [response, responseText] = r[type] as unknown as [string, string];
+    expect(response).toBe(responseText);
+    expect(responseText).not.toContain("adPlacements"); // pruned in the text itself, before any JSON.parse
+    expect(responseText).toContain('"videoId":"clearslip"');
+  }
+  expect(r.notJson).toBe("ok, not json");
+  expect(r.redefined).toEqual({ contents: [], kept: 1 }); // redefined with defineProperty after our setter
   expect(r.other).toHaveProperty("adPlacements"); // not a /youtubei/ call and never JSON.parse'd: untouched
-  expect(await page.evaluate(() => String(JSON.parse))).toContain("[native code]");
+  for (const f of await page.evaluate(() => [JSON.parse, Object.defineProperty, Object.getOwnPropertyDescriptor(XMLHttpRequest.prototype, "responseText")?.get].map(String))) {
+    expect(f).toContain("[native code]");
+  }
   await page.close();
 });
 
@@ -95,4 +129,61 @@ test("switching YouTube off leaves its ads alone, switching it back on removes t
   expect(r.initial).not.toHaveProperty("adPlacements");
   expect(r.json).not.toHaveProperty("playerAds");
   await page.close();
+});
+
+test("runs on m.youtube.com, music.youtube.com and in a youtube-nocookie.com embed, and each host pauses on its own", async () => {
+  for (const host of ["m.youtube.com", "music.youtube.com"]) {
+    const { page, r } = await results(`https://${host}/watch?v=clearslip`);
+    expect(r.initial).not.toHaveProperty("adPlacements");
+    await page.close();
+  }
+  const page = await ctx.newPage();
+  await page.goto("https://embed.example/");
+  await expect.poll(() => page.frames().length).toBe(2);
+  const frame = page.frames()[1];
+  await frame.waitForFunction(ready);
+  expect((await frame.evaluate(read)).initial).not.toHaveProperty("adPlacements");
+  await page.close();
+
+  await send({ type: "setSiteOff", host: "m.youtube.com", off: true });
+  try {
+    let { page: p, r } = await results("https://m.youtube.com/watch?v=clearslip");
+    expect(r.initial).toHaveProperty("adPlacements");
+    await p.close();
+    ({ page: p, r } = await results("https://music.youtube.com/watch?v=clearslip"));
+    expect(r.initial).not.toHaveProperty("adPlacements");
+    await p.close();
+  } finally {
+    await send({ type: "setSiteOff", host: "m.youtube.com", off: false });
+  }
+});
+
+test("when YouTube still refuses playback, the popup offers to pause Clearslip on YouTube", async () => {
+  const popup = async (url: string) => {
+    const tabId = await sw.evaluate(async (u) => (await chrome.tabs.query({ url: u }))[0].id, url);
+    const p = await ctx.newPage();
+    await p.goto(`chrome-extension://${extId}/popup.html?url=${encodeURIComponent(url)}&tabId=${tabId}`);
+    return p;
+  };
+  const url = "https://www.youtube.com/watch?v=wall";
+  const page = await ctx.newPage();
+  await page.goto(url);
+  expect(await page.evaluate(() => (window as unknown as { wall: object }).wall)).toEqual({ playabilityStatus: { status: "ERROR" } }); // errorScreen held only the warning;
+  let p = await popup(url);
+  try {
+    await expect(p.getByText("YouTube is blocking playback")).toBeVisible();
+    await p.getByRole("button", { name: "Pause on YouTube" }).click();
+    await expect(p.getByRole("switch")).toHaveAttribute("aria-checked", "true");
+    await expect(p.locator("#yt-blocked")).toBeHidden();
+  } finally {
+    await send({ type: "setSiteOff", host: "www.youtube.com", off: false });
+    await p.close();
+    await page.close();
+  }
+  const ok = await results(); // a video YouTube plays shows no notice
+  p = await popup(WATCH);
+  await expect(p.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  await expect(p.locator("#yt-blocked")).toBeHidden();
+  await p.close();
+  await ok.page.close();
 });
