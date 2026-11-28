@@ -1,0 +1,24 @@
+name: Site broken or ad not blocked
+description: A site doesn't work with Clearslip, or an ad still shows
+labels: [site-report]
+body:
+  - type: input
+    id: host
+    attributes:
+      label: Site host
+      description: Only the site name, for example example.com
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What's wrong
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: Filled in by "Report a problem" in the popup. Contains no page address beyond the host. Remove anything you don't want to share.
+      render: text

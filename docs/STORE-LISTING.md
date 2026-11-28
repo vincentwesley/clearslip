@@ -9,7 +9,7 @@ Clearslip
 Blocks ads, trackers and YouTube ads, and shows you exactly what it blocked.
 
 ## Detailed description
-Clearslip is an ad blocker and tracker blocker. It stops ads and tracking scripts from loading on the websites you visit, removes YouTube's own video ads, and shows you exactly what it blocked on each page. Pages are cleaner, load faster, and fewer companies can follow you around the web.
+Clearslip is an ad blocker and tracker blocker. It stops ads and tracking scripts from loading on the websites you visit, removes YouTube's own video ads, and shows you exactly what it blocked on each page. Pages are cleaner and fewer companies can follow you around the web.
 
 It works as soon as you install it. There is no account, no sign-in and nothing to set up.
 
@@ -18,7 +18,8 @@ HOW TO USE IT
 2. Click the Clearslip icon in the toolbar to see how many requests were blocked on the page you are on, and which ad and tracker companies' servers they came from.
 3. Click "Full receipt" to open a detailed list in Chrome's side panel.
 4. If a website refuses to work with an ad blocker, use the "Pause on this site" switch. Clearslip turns off for that site only and the page reloads.
-5. To remove an annoying box that is still showing, click "Hide something on this page" and then click the box. Clearslip remembers it for that site. You can undo it in the side panel.
+5. If something is broken, click "Report a problem" to copy the details and open a prefilled GitHub issue (nothing is sent automatically).
+6. To remove an annoying box that is still showing, click "Hide something on this page" and then click the box. Clearslip remembers it for that site. You can undo it in the side panel.
 
 WHAT IT BLOCKS
 - Ads: requests to advertising servers, using the EasyList filter list.
@@ -31,7 +32,7 @@ PRIVACY
 Clearslip does not collect, send or sell any data. It makes no network requests of its own and has no analytics. Your paused sites and hidden boxes are saved only on your own device. The list of blocked requests is kept in memory and cleared when you close the browser.
 
 LIMITS
-- Sponsor segments that creators record into their YouTube videos are not removed. YouTube changes its ads often, so some may get through until Clearslip is updated.
+- Sponsor segments that creators record into their YouTube videos are not removed. YouTube changes its ads often, so some may get through until Clearslip is updated, and if YouTube videos will not play, pause Clearslip on YouTube.
 
 Filter lists by The EasyList authors (https://easylist.to/), CC BY-SA 3.0. Clearslip is open source (MIT): https://github.com/vincentwesley/clearslip
 
@@ -39,7 +40,7 @@ Filter lists by The EasyList authors (https://easylist.to/), CC BY-SA 3.0. Clear
 Privacy & Security (listed in https://developer.chrome.com/docs/webstore/best-practices, checked 2026-11-14).
 
 ## Single purpose
-Block ads and trackers on web pages, including YouTube's own ads, and show the user what was blocked.
+Blocks ads and trackers on web pages.
 
 ## Permission justifications
 - `declarativeNetRequest`: blocks ad and tracker requests with the bundled rules and applies the per-site pause.

@@ -7,7 +7,7 @@ Every release ends with the same owner step: in the Chrome Web Store dashboard, 
 2. Bump the patch version (for example 1.0.1 to 1.0.2) in `static/manifest.json` and `package.json`. For `package.json`, run `npm version <x.y.z> --no-git-tag-version --ignore-scripts`.
 3. Run `npm run check`, `npm run test:e2e` and `npm run test:real`, then `npm run test:zip` (builds `extension.zip`, checks every file the manifest names is inside, unpacks it to a temp dir and runs the smoke e2e against that copy). `npm run check` also fails if the manifest, `package.json`, top `CHANGELOG.md` entry and `docs/STORE-LISTING.md` versions differ, or the ruleset budgets or file set break.
 4. Check `dist/rulesets/report.json`. The compact ruleset must stay under Chrome's 30,000 guaranteed rules; `capCompact` in `src/compiler/optimise.ts` cuts the rest and reports what it dropped.
-5. Commit, tag (`git tag -a vX.Y.Z`), push, and create a GitHub release with `extension.zip` attached.
+5. Commit, tag (`git tag -a vX.Y.Z -m "vX.Y.Z"`), push the tag (`git push origin vX.Y.Z`), and create a GitHub release with `extension.zip` attached (`gh release create vX.Y.Z extension.zip`).
 6. Upload. This qualifies for **skip review**, so it goes live in minutes, if all of these hold (https://developer.chrome.com/docs/webstore/skip-review):
    - only files inside `rulesets/` changed;
    - no ruleset was added or removed (the set in the manifest is fixed on purpose);
@@ -17,6 +17,7 @@ Every release ends with the same owner step: in the Chrome Web Store dashboard, 
 ## 2. Code or UI change
 - Bump the minor version (for example 1.1.0).
 - Run the full checks, then a code review, plus a security review if messaging, storage or permissions changed.
+- Tag and release as in step 1.5 (`git tag -a v1.x.0 -m "v1.x.0"`, push the tag, GitHub release with `extension.zip`), and run `npm run test:zip` on the zip before uploading.
 - Retake the store screenshots if the UI changed. Run them with `tests/store/`.
 - The store reviews these normally, which usually takes hours to a few days.
 
