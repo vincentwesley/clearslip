@@ -105,6 +105,12 @@ Code: `src/picker.ts` (injected UI), `src/lib/selector.ts` (generator), `src/lib
 - Apply: `injectCosmetic` adds `zapCss(zaps, site)` for every frame on later loads. Exact host only, no inheritance from parent domains. Applies even where a list says `noCosmetic` (it is the user's own rule); a paused site (site or parent in `off`) gets nothing.
 - Manage (extension pages only, fields validated): `getZaps { host }`, `removeZap { host, selector }`, `clearZaps { host }`. The side panel lists them under "Hidden by you on this site" and reloads the tab after a change. Stored data is re-cleaned by `cleanZaps` on every read; lookups use `Object.hasOwn`.
 
+## Reliability (1.2.0)
+- Pause: the popup and side panel show a site as paused when it or a parent domain is in `off` (`siteIsOff`, same match as the DNR rule). Turning a host back on removes it and every paused parent (`withSite`). `setSiteOff` reconciles the DNR site rules first and persists `off` only if that succeeds; every worker start re-runs `reconcile` (a no-op when rules match storage). `init` runs the video-ads sync, mode choice and reconcile with `Promise.allSettled`, so one failure does not skip the others.
+- `hostSuffixes`: IPv4/IPv6 literals are one host, never a suffix walk.
+- Receipt: when the 200-host cap drops a host the tab is marked `capped` and shows "200+"; `saveReceipts` on a failed `storage.session.set` (quota) drops the oldest half of the tabs and retries once; the pending debounced write is flushed on `runtime.onSuspend`.
+- Zaps: after inserting a site's zap CSS, the background counts each selector's matches with a read-only `scripting.executeScript` after DOMContentLoaded; selectors matching more than `MAX_ZAP_MATCHES` (3) are left out of the sheet for that load (`narrowZaps`) but stay stored.
+
 ## Generic cosmetic CSS cost (measured 2026-11-28, v1.2.0)
 `npm run build && node scripts/measure-cosmetic.ts`: headless Chromium, synthetic page of 5,000 elements, `rulesets/cosmetic-generic.css` (522 KiB, ~13.6k selectors) injected as one `<style>`, median of 7 loads, style-recalc time from CDP `Performance.getMetrics` (`RecalcStyleDuration`):
 

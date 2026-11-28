@@ -1,6 +1,6 @@
 > Update at the end of any session that changed state. Keep it lean.
 
-Continue work on **Clearslip** (folder `C:\Coding Projects\clearslip`; public repo github.com/vincentwesley/clearslip; v1.0.1 live on the Chrome Web Store (owner confirmed 2026-11-28); main is v1.1.0, unreleased; branch `fix/yt-enforcement` is v1.1.1, unpushed).
+Continue work on **Clearslip** (folder `C:\Coding Projects\clearslip`; public repo github.com/vincentwesley/clearslip; v1.0.1 live on the Chrome Web Store (owner confirmed 2026-11-28); main is v1.1.0, unreleased; branch `release/1.2.0` is **v1.2.0, merged (workstreams A-D on top of `fix/yt-enforcement` 1.1.1), unreleased, unpushed**).
 
 ## Before anything
 1. Read `CLAUDE.md`, `docs/PLAN.md`, `docs/COMPILER-SPEC.md`.
@@ -14,7 +14,11 @@ Continue work on **Clearslip** (folder `C:\Coding Projects\clearslip`; public re
 - Builder prompts must say: PowerShell + `fnm env --use-on-cd | Out-String | Invoke-Expression; fnm use 24`; `git -C`; never write files with `Set-Content`/`Out-File`/`>` (adds a BOM); headless only.
 - Do not rebuild `dist/` while a benchmark or real-site run is in progress. Any Playwright run wipes `test-results/` (copy screenshots out first).
 
-## Current state (2026-11-14): v1.0.1 ready, waiting on the owner's store upload
+## Current state
+- 2026-11-28: **1.2.0 on `release/1.2.0`**, merged from v1.2/a (reliability), v1.2/b (YouTube), v1.2/c (compiler/release checks), v1.2/d (report a problem, a11y, docs). Plan: `docs/ROADMAP-1.2.md`; what shipped: `CHANGELOG.md`. Release candidate verified (check, build, full e2e, test:zip, zip). Owner test + publish: `docs/RELEASING.md`.
+
+### History
+- 2026-11-14: v1.0.1 shipped to the store.
 - Green: 126 unit, 24 e2e, `test:real` 7/7. Code review and security review of 1.0.1 done; findings fixed.
 - 1.0.1 over 1.0.0: back/forward-cache restore resets the receipt (content script `pageshow`, trusted events only); receipt's unmatched section says it may include another blocker's blocks.
 - `extension.zip` itself tested headless on CNA/BBC/AsiaOne (receipt 29/24/41 blocked) and alongside uBOL (no errors, pages load).
@@ -36,10 +40,15 @@ Continue work on **Clearslip** (folder `C:\Coding Projects\clearslip`; public re
 1. `webRequest` receipt not yet seen in the store-signed build: check once it is live.
 2. Empty right-hand ad columns on CNA and Mothership stay as white space: hiding them does not reclaim space (CNA) or would hide real content and reflow the page (Mothership). Checked 2026-11-14.
 
+## Later
+- 1.3: generic cosmetic CSS costs ~35 ms style recalc on a 5k-element page (measured; split proposal in `docs/COMPILER-SPEC.md`, needs an owner decision on a DOM read).
+- Picker inside iframes and with the keyboard; per-rule "this site is broken" toggle; own cookie-notice list; i18n.
+- YouTube redefine guard does not cover a page-defined getter or delete-then-assign.
+
 ## Owner steps
-1. Done: v1.0.1 is live on the Chrome Web Store (confirmed 2026-11-28).
-2. Test v1.1.1 in your own Chrome: `chrome://extensions` > Developer mode on > disable the store Clearslip > "Load unpacked" > pick `dist/`. On youtube.com (signed in, the account that saw the wall if possible): play 3 videos from the home page, one long (mid-rolls), one Short; expect no ad, no "Ad blockers are not allowed" pop-up or wall, videos play and seek; reload twice. Ask the Indonesia user to try the same build if you can. Then a site that opened ad tabs: click on the page a few times; an ad tab should show Chrome's "blocked" page, not the ad. Send the site names for anything still getting through.
-3. If good: merge `fix/yt-enforcement`, push, `npm run zip`, upload `extension.zip` as an update at https://chrome.google.com/webstore/devconsole (normal review, the YouTube script is new code).
+1. Test 1.2.0 (`dist/` via Load unpacked, YouTube + pop-up checks) and publish: follow `docs/RELEASING.md` (normal review, not skip-review).
+
+### Older notes
 - 2026-11-17: logo spec waits for the --logo-x transition before measuring (15s polls).
 - 2026-11-17: re-copied kit tokens.css per UPGRADING.md (credits.css still older kit; needs markup change).
 - 2026-11-18: credits.css upgraded per UPGRADING.md step 6 (fireflies styled in CSS, inline styles removed).
