@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isAdItem, isYoutubeApi, mightHaveAds, pruneAds, videoAdScript } from "../../src/lib/ytads";
+import { AD_KEYS, AD_RENDERERS, isAdItem, isVideoSite, isYoutubeApi, mightHaveAds, playbackBlocked, pruneAds, videoAdScript } from "../../src/lib/ytads";
 
 describe("pruneAds", () => {
   it("removes the ad schedule at the top level and keeps the video", () => {
@@ -99,12 +99,67 @@ describe("mightHaveAds", () => {
   });
 });
 
+describe("mightHaveAds covers everything pruneAds removes", () => {
+  // One fixture per way pruneAds can act. If a new ad key is added to the pruner but not the prefilter, this fails.
+  const enforcement = ["enforcementMessageViewModel", "bkaEnforcementMessageViewModel", "newEnforcementMessageViewModel"];
+  const fixtures: unknown[] = [
+    ...AD_KEYS.map((k) => ({ a: { [k]: [] } })),
+    ...[...AD_RENDERERS, ...enforcement].flatMap((k) => [
+      { list: [{ [k]: {} }] },
+      { list: [{ richItemRenderer: { content: { [k]: {} } } }] },
+      { list: [{ richSectionRenderer: { content: { [k]: {} } } }] },
+      { list: [{ openPopupAction: { popup: { [k]: {} } } }] },
+      { holder: { [k]: {} } },
+      { ui: { [k]: { x: 1 } } },
+    ]),
+    { shorts: [{ command: { reelWatchEndpoint: { adClientParams: { isAd: true } } } }] },
+    { panels: [{ engagementPanelSectionListRenderer: { panelIdentifier: "engagement-panel-ads" } }] },
+    { panels: [{ engagementPanelSectionListRenderer: { targetId: "engagement-panel-ads" } }] },
+  ];
+  it.each(fixtures.map((f) => [JSON.stringify(f)]))("%s", (text) => {
+    expect(pruneAds(JSON.parse(text))).toBeGreaterThan(0);
+    expect(mightHaveAds(text)).toBe(true);
+    expect(mightHaveAds(JSON.stringify(JSON.parse(text), null, 2))).toBe(true); // pretty-printed too
+  });
+  it("still skips ad-free payloads and look-alike values", () => {
+    expect(mightHaveAds('{"videoDetails":{"title":"isAd adClientParams"},"panelIdentifier":"engagement-panel-comments"}')).toBe(false);
+  });
+});
+
+describe("playbackBlocked", () => {
+  it("is true only for a refused player response that carries the ad-blocker message", () => {
+    const wall = { playabilityStatus: { status: "ERROR", errorScreen: { enforcementMessageViewModel: {} } } };
+    expect(playbackBlocked(wall)).toBe(true);
+    expect(playbackBlocked({ playerResponse: { playabilityStatus: { status: "UNPLAYABLE" } }, auxiliaryUi: { bkaEnforcementMessageViewModel: {} } })).toBe(true);
+    expect(playbackBlocked({ playabilityStatus: { status: "LOGIN_REQUIRED", reason: "Sign in to confirm your age" } })).toBe(false);
+    expect(playbackBlocked({ playabilityStatus: { status: "OK" }, streamingData: {}, auxiliaryUi: { enforcementMessageViewModel: {} } })).toBe(false);
+    expect(playbackBlocked({ contents: [] })).toBeUndefined();
+    expect(playbackBlocked(null)).toBeUndefined();
+  });
+  it("pruning keeps the playback data and the refused status", () => {
+    const ok = { playabilityStatus: { status: "OK", playableInEmbed: true }, streamingData: { adaptiveFormats: [{ itag: 1 }] }, adPlacements: [{}] };
+    pruneAds(ok);
+    expect(ok).toEqual({ playabilityStatus: { status: "OK", playableInEmbed: true }, streamingData: { adaptiveFormats: [{ itag: 1 }] } });
+    const wall = { playabilityStatus: { status: "ERROR", errorScreen: { enforcementMessageViewModel: {} } } };
+    expect(playbackBlocked(wall)).toBe(true);
+    pruneAds(wall);
+    expect(wall.playabilityStatus.status).toBe("ERROR");
+  });
+});
+
 describe("isYoutubeApi", () => {
   it("matches youtubei paths only", () => {
     expect(isYoutubeApi("https://www.youtube.com/youtubei/v1/player?key=1")).toBe(true);
     expect(isYoutubeApi("https://www.youtube.com/watch?v=1")).toBe(false);
     expect(isYoutubeApi("not a url")).toBe(false);
     expect(isYoutubeApi(undefined)).toBe(false);
+  });
+});
+
+describe("isVideoSite", () => {
+  it("covers YouTube's web, mobile, music and embed hosts", () => {
+    for (const h of ["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "www.youtube-nocookie.com"]) expect(isVideoSite(h)).toBe(true);
+    for (const h of ["notyoutube.com", "youtube.com.evil.example", "example.com"]) expect(isVideoSite(h)).toBe(false);
   });
 });
 
@@ -121,9 +176,11 @@ describe("videoAdScript", () => {
     });
   });
   it("excludes YouTube hosts the user switched off, with subdomains, and ignores other sites", () => {
-    expect(videoAdScript(["example.com", "youtube.com", "m.youtube.com", "notyoutube.com"]).excludeMatches).toEqual([
+    expect(videoAdScript(["example.com", "youtube.com", "m.youtube.com", "music.youtube.com", "www.youtube-nocookie.com", "notyoutube.com"]).excludeMatches).toEqual([
       "*://*.youtube.com/*",
       "*://*.m.youtube.com/*",
+      "*://*.music.youtube.com/*",
+      "*://*.www.youtube-nocookie.com/*",
     ]);
   });
 });

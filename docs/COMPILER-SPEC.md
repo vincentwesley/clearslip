@@ -114,3 +114,21 @@ Code: `src/picker.ts` (injected UI), `src/lib/selector.ts` (generator), `src/lib
 | generic sheet | ~33-43 ms (two runs) |
 
 So roughly 30-40 ms of extra style recalc per page load on a 5k-element page, above the ~15 ms threshold. Not implemented; proposal for a later release: split the sheet into (a) cheap selectors (plain `.class`/`#id`/tag) kept as is and (b) the attribute and descendant-combinator selectors, injected only on hosts the specific list or a user setting marks as heavy, or looked up by the background from the page's class/id tokens. The lookup needs a DOM read in the content script, which today never touches the DOM (CLAUDE.md), so it needs an owner decision first. Parse cost of the 522 KiB sheet is not included in the numbers.
+
+## YouTube video ads (1.2.0, workstream B)
+Code: `src/youtube.ts` (MAIN world, registered by `syncVideoAds`), `src/lib/ytads.ts` (pure), bridge in `src/content.ts`, notice in the popup.
+- Registration: `*://*.youtube.com/*` and `*://*.youtube-nocookie.com/*` (bare host plus every subdomain: www, m, music), `allFrames` (embeds), `document_start`. A paused YouTube host is excluded as `*://*.<host>/*`, so pausing m.youtube.com leaves www and music running. Pausing the site that embeds a player does not reach into the player's frame.
+- Paths: `JSON.parse` (prefiltered), `Response.prototype.json` and XHR `response` with `responseType: "json"` on `/youtubei/`, XHR `response`/`responseText` with `responseType: ""`/`"text"` on `/youtubei/` (only when `readyState === DONE`; parsed with the native `JSON.parse`, pruned, re-serialised only if something was removed, cached per request; a body that does not parse is returned unchanged), and setters on `window.ytInitialPlayerResponse`/`ytInitialData`. If the page redefines either with `Object.defineProperty`/`Reflect.defineProperty` and a `value`, the value is pruned first. Not covered: a page-defined getter, or delete then assign. All wrappers are `Proxy`s, so `toString` stays native.
+- Prefilter: `mightHaveAds` is one regex built from the same lists the pruner uses (`AD_KEYS`, `AD_RENDERERS`, `AD_MARKERS` as `"key"` tokens, plus the `nforcementMessageViewModel"` suffix), so it cannot drift; a unit test runs one fixture per pruning path and requires both `pruneAds > 0` and `mightHaveAds === true`.
+- Playback data: `streamingData`, `videoDetails` and `playabilityStatus` are never pruned; only the ad keys, ad list entries and properties holding only an ad renderer are.
+- Honest fallback: `playbackBlocked(v)` is true for a player response with a non-OK `playabilityStatus.status` that carries an enforcement message (checked before pruning). On a change, the top frame posts `"clearslip:yt-blocked"`/`"clearslip:yt-ok"` to its own window; `content.ts` (isolated world, top frame, `e.source === window`) keeps a flag; the popup on a YouTube host reads it with `scripting.executeScript` (isolated world) and shows "YouTube is blocking playback — pause Clearslip on YouTube?" with a button that pauses the host like the switch. No new permission, no storage, nothing leaves the browser. A page can fake the message; the only effect is that notice.
+- Cost (`node scripts/bench-ytads.ts`, 2.10 MB synthetic `ytInitialData`, Node 24, Windows laptop under parallel load; ranges over runs):
+
+  | Step | 1.1.1 | 1.2.0 |
+  |---|---|---|
+  | `mightHaveAds`, no ads (full scan) | ~11-19 ms (20 `includes` scans) | 2.5-3.7 ms (one regex) |
+  | `mightHaveAds`, ad near the start | ~0 ms | ~0 ms |
+  | `pruneAds`, full walk | ~75 ms | 31-53 ms (`Set` lookups, `for-in` instead of `Object.keys`) |
+  | `JSON.parse` of the same text, for scale | 14-35 ms | same |
+
+  The 1 ms target for a full miss on 2 MB is not met: even a single `String.prototype.includes` of one needle costs ~0.8 ms on this payload, so any check of 20 tokens in JS sits above it. The prefilter is about a tenth of the `JSON.parse` it guards, stops at the first hit, and most YouTube `JSON.parse` calls are small.

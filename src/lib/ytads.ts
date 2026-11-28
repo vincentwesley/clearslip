@@ -1,7 +1,7 @@
 // Pure helpers for YouTube video ads. No chrome.* or DOM here so they are unit-testable.
 
 /** Keys YouTube uses for a video's ad schedule (pre-roll, mid-roll, the ad slots and their tracking). */
-const AD_KEYS: readonly string[] = ["adPlacements", "adSlots", "playerAds", "adBreakHeartbeatParams"];
+export const AD_KEYS: readonly string[] = ["adPlacements", "adSlots", "playerAds", "adBreakHeartbeatParams"];
 
 /**
  * The "Ad blockers are not allowed on YouTube" warning and wall. YouTube runs it as experiments that
@@ -9,9 +9,10 @@ const AD_KEYS: readonly string[] = ["adPlacements", "adSlots", "playerAds", "adB
  * `bkaEnforcementMessageViewModel`, ...), so any key with this ending counts.
  */
 const ENFORCEMENT = "nforcementMessageViewModel";
-const isAdKey = (k: string): boolean => AD_KEYS.includes(k) || k.endsWith(ENFORCEMENT);
+const KEY_SET = new Set(AD_KEYS);
+const isAdKey = (k: string): boolean => KEY_SET.has(k) || k.endsWith(ENFORCEMENT);
 
-/** Sites where the video-ad script runs. Subdomains included. */
+/** Sites where the video-ad script runs. `*://*.site/*` covers the bare host and every subdomain (www, m, music). */
 const VIDEO_SITES: readonly string[] = ["youtube.com", "youtube-nocookie.com"];
 
 export const VIDEO_SCRIPT_ID = "clearslip-video-ads";
@@ -20,7 +21,7 @@ export const VIDEO_SCRIPT_ID = "clearslip-video-ads";
  * Renderers YouTube uses for ads and its own promotions in page data: feed, search and sidebar ads,
  * the home masthead ad, and the YouTube Premium pop-up and banners.
  */
-const AD_RENDERERS: readonly string[] = [
+export const AD_RENDERERS: readonly string[] = [
   "adSlotRenderer",
   "displayAdRenderer",
   "inFeedAdLayoutRenderer",
@@ -36,12 +37,35 @@ const AD_RENDERERS: readonly string[] = [
   "mealbarPromoRenderer",
 ];
 
-/** Cheap test on raw JSON text before walking the parsed value. */
-export const mightHaveAds = (text: string): boolean =>
-  text.includes(`${ENFORCEMENT}"`) || [...AD_KEYS, ...AD_RENDERERS].some((k) => text.includes(`"${k}"`));
+/** Values (not keys) that mark a list entry as an ad: a Shorts ad's `adClientParams` and the ads side panel's id. */
+export const AD_MARKERS: readonly string[] = ["adClientParams", "engagement-panel-ads"];
 
+/**
+ * Every JSON token the pruner can act on. `isAdKey`, `holdsAdRenderer` and `isAdItem` only ever match
+ * something that contains one of these, so `mightHaveAds` is a superset of what `pruneAds` removes
+ * (unit-tested). Add a new ad key here and both stay in step.
+ */
+const NEEDLES = new RegExp(`"(?:${[...AD_KEYS, ...AD_RENDERERS, ...AD_MARKERS].join("|")})"|${ENFORCEMENT}"`);
+
+/** Cheap test on raw JSON text before walking the parsed value: one regex pass (see COMPILER-SPEC, YouTube). */
+export const mightHaveAds = (text: string): boolean => NEEDLES.test(text);
+
+const RENDERER_SET = new Set(AD_RENDERERS);
 const obj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-const holdsAdRenderer = (v: unknown): boolean => obj(v) && Object.keys(v).some((k) => AD_RENDERERS.includes(k) || k.endsWith(ENFORCEMENT));
+const isRendererKey = (k: string): boolean => RENDERER_SET.has(k) || k.endsWith(ENFORCEMENT);
+// for-in, not Object.keys: no array per node, which halves the walk on large pages (COMPILER-SPEC, YouTube).
+function holdsAdRenderer(v: unknown): boolean {
+  if (!obj(v)) return false;
+  for (const k in v) if (isRendererKey(k)) return true;
+  return false;
+}
+/** An object whose only property is an ad renderer (the masthead, a Premium pop-up). */
+function onlyAdRenderer(v: unknown): boolean {
+  if (!obj(v)) return false;
+  let n = 0;
+  for (const k in v) if (++n > 1 || !isRendererKey(k)) return false;
+  return n === 1;
+}
 const dig = (v: unknown, ...path: string[]): unknown => path.reduce<unknown>((x, k) => (obj(x) ? x[k] : undefined), v);
 
 /** One entry of a list (feed tile, search result, sidebar item, Shorts entry, side panel) that is an ad. */
@@ -52,9 +76,9 @@ export function isAdItem(v: unknown): boolean {
     holdsAdRenderer(dig(v, "richItemRenderer", "content")) ||
     holdsAdRenderer(dig(v, "richSectionRenderer", "content")) ||
     holdsAdRenderer(dig(v, "openPopupAction", "popup")) || // the warning sent as a pop-up command
-    dig(v, "command", "reelWatchEndpoint", "adClientParams", "isAd") === true ||
-    dig(v, "engagementPanelSectionListRenderer", "panelIdentifier") === "engagement-panel-ads" ||
-    dig(v, "engagementPanelSectionListRenderer", "targetId") === "engagement-panel-ads"
+    dig(v, "command", "reelWatchEndpoint", AD_MARKERS[0], "isAd") === true ||
+    dig(v, "engagementPanelSectionListRenderer", "panelIdentifier") === AD_MARKERS[1] ||
+    dig(v, "engagementPanelSectionListRenderer", "targetId") === AD_MARKERS[1]
   );
 }
 
@@ -84,8 +108,8 @@ export function pruneAds(value: unknown, maxNodes = 500_000): number {
       continue;
     }
     const o = v as Record<string, unknown>;
-    for (const k of Object.keys(o)) {
-      if (isAdKey(k) || (holdsAdRenderer(o[k]) && Object.keys(o[k] as object).length === 1)) {
+    for (const k in o) {
+      if (isAdKey(k) || onlyAdRenderer(o[k])) {
         delete o[k];
         removed++;
         continue;
@@ -95,6 +119,23 @@ export function pruneAds(value: unknown, maxNodes = 500_000): number {
     }
   }
   return removed;
+}
+
+/**
+ * For a player response: true when YouTube refused to play it because of an ad blocker (a non-OK
+ * playability status sent with an enforcement message), false when it plays. Undefined for anything
+ * that is not a player response. Call it before `pruneAds`, which deletes the enforcement message.
+ */
+export function playbackBlocked(v: unknown): boolean | undefined {
+  const ps = dig(v, "playabilityStatus") ?? dig(v, "playerResponse", "playabilityStatus");
+  const status = dig(ps, "status");
+  if (typeof status !== "string") return undefined;
+  if (status === "OK") return false;
+  try {
+    return JSON.stringify(v).includes(`${ENFORCEMENT}"`); // error responses are small: no streaming data
+  } catch {
+    return false;
+  }
 }
 
 /** True for YouTube's internal API responses (player, next, reel, browse ...). */
@@ -107,11 +148,12 @@ export function isYoutubeApi(url: unknown): boolean {
   }
 }
 
-const onSite = (host: string) => VIDEO_SITES.some((s) => host === s || host.endsWith(`.${s}`));
+/** youtube.com (www, m, music, ...) and youtube-nocookie.com, with subdomains. */
+export const isVideoSite = (host: string): boolean => VIDEO_SITES.some((s) => host === s || host.endsWith(`.${s}`));
 
 /** Registration for the video-ad script. Hosts the user switched off are excluded (with their subdomains, like the off switch). */
 export function videoAdScript(off: readonly string[]) {
-  const exclude = off.filter(onSite).map((h) => `*://*.${h}/*`);
+  const exclude = off.filter(isVideoSite).map((h) => `*://*.${h}/*`);
   return {
     id: VIDEO_SCRIPT_ID,
     js: ["youtube.js"],
