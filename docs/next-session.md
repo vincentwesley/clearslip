@@ -17,11 +17,12 @@ Continue work on **Clearslip** (folder `C:\Coding Projects\clearslip`; public re
 ## Current state
 - 2026-11-28: **1.2.0 on `release/1.2.0`**, merged from v1.2/a (reliability), v1.2/b (YouTube), v1.2/c (compiler/release checks), v1.2/d (report a problem, a11y, docs). Plan: `docs/ROADMAP-1.2.md`; what shipped: `CHANGELOG.md`. Release candidate verified (check, build, full e2e, test:zip, zip). Owner test + publish: `docs/RELEASING.md`.
 
-- 2026-11-28 hardening round (owner asked for max quality before publish). To merge into `release/1.2.0`, then rerun check/build/e2e/test:zip and rebuild the zip:
-  - `v1.2/e-failopen` c0afde6: `clean()` and `pruneAds` deletes never throw (YouTube fails open). Reviewed.
-  - `v1.2/f-popup-audit` 00de37c: `npm run audit:popup` against the Tranco top 10k; allows short.bitchute.com, bit.ly, t.co, s.click.aliexpress.com, temu.com, binance.com and t.ly. Review the diff.
-  - Also bump the 5 s timeout in `tests/compiler/release.test.ts`, which flakes on a slow machine.
-  - Stopped at the usage limit, so redo these: a real-YouTube headless spec (`tests/real/youtube-real.spec.ts`, `test:yt`) and an upgrade e2e from 1.0.1 to 1.2.0 (`tests/e2e/upgrade.spec.ts`). Check `.claude/worktrees/` for partial work first.
+- 2026-11-29 hardening round, merged on `release/1.2.0`:
+  - The YouTube script fails open.
+  - `npm run audit:popup` (Tranco top 10k; 7 popular link hosts allowed).
+  - `npm run test:yt` covers real YouTube headless from this PC: 6/6, no ad keys, no `ad-showing`, no wall.
+  - `npm run test:upgrade` (1.0.1 to 1.2.0 keeps state; the storage keys are unchanged).
+  - Final: check 269 unit, e2e 41/41, test:zip 9/9, test:real 7/7. `extension.zip` sha256 0ed07223f34382f0dff4b65a1a1c852b36f8f1a22765b6ae9ea62501291db011. Waiting for the owner's Chrome test, then the push and store upload.
 
 ### History
 - 2026-11-14: v1.0.1 shipped to the store.
