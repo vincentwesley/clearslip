@@ -22,7 +22,7 @@ Continue work on **Clearslip** (folder `C:\Coding Projects\clearslip`; public re
   - `npm run audit:popup` (Tranco top 10k; 7 popular link hosts allowed).
   - `npm run test:yt` covers real YouTube headless from this PC: 6/6, no ad keys, no `ad-showing`, no wall.
   - `npm run test:upgrade` (1.0.1 to 1.2.0 keeps state; the storage keys are unchanged).
-  - Final: check 269 unit, e2e 41/41, test:zip 9/9, test:real 7/7. `extension.zip` sha256 0ed07223f34382f0dff4b65a1a1c852b36f8f1a22765b6ae9ea62501291db011. Waiting for the owner's Chrome test, then the push and store upload.
+  - Final: check 269 unit, e2e 41/41, test:zip 9/9, test:real 7/7. `extension.zip` sha256 0ed07223f34382f0dff4b65a1a1c852b36f8f1a22765b6ae9ea62501291db011. Pushed 2026-11-29: main = v1.2.0, tag v1.2.0, GitHub release with extension.zip. Owner: store upload (docs/RELEASING.md).
 
 ### History
 - 2026-11-14: v1.0.1 shipped to the store.
