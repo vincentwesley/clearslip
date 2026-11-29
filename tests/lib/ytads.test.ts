@@ -163,6 +163,16 @@ describe("isVideoSite", () => {
   });
 });
 
+describe("pruneAds fails open", () => {
+  it("does not throw on a frozen object holding an ad key, and still prunes the rest", () => {
+    const frozen = Object.freeze({ adPlacements: [1] });
+    const v = { frozen, playerAds: [1], keep: 1 };
+    expect(() => pruneAds(v)).not.toThrow();
+    expect(frozen.adPlacements).toEqual([1]);
+    expect(v).toEqual({ frozen, keep: 1 });
+  });
+});
+
 describe("videoAdScript", () => {
   it("runs early in the page's own world on YouTube", () => {
     expect(videoAdScript([])).toEqual({

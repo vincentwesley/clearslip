@@ -110,8 +110,12 @@ export function pruneAds(value: unknown, maxNodes = 500_000): number {
     const o = v as Record<string, unknown>;
     for (const k in o) {
       if (isAdKey(k) || onlyAdRenderer(o[k])) {
-        delete o[k];
-        removed++;
+        try {
+          delete o[k];
+          removed++;
+        } catch {
+          /* frozen or non-configurable: leave it, keep walking */
+        }
         continue;
       }
       const x = o[k];
