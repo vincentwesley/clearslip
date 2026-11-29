@@ -19,6 +19,7 @@
     "test": "vitest run",
     "check": "npm run typecheck && npm run lint && npm test && node scripts/check-release.ts",
     "compile": "node scripts/compile.ts",
+    "audit:popup": "node scripts/audit-popup.ts",
     "lists:update": "node scripts/lists-update.ts",
     "test:e2e": "npm run build && playwright test",
     "test:e2e:edge": "npm run build && E2E_CHANNEL=msedge playwright test",

@@ -26,3 +26,4 @@ brag-output/
 qa-output/
 .playwright-mcp/
 .bench/
+.cache/

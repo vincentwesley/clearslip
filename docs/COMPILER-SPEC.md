@@ -138,3 +138,5 @@ Code: `src/youtube.ts` (MAIN world, registered by `syncVideoAds`), `src/lib/ytad
   | `JSON.parse` of the same text, for scale | 14-35 ms | same |
 
   The 1 ms target for a full miss on 2 MB is not met: even a single `String.prototype.includes` of one needle costs ~0.8 ms on this payload, so any check of 20 tokens in JS sits above it. The prefilter is about a tenth of the `JSON.parse` it guards, stops at the first hit, and most YouTube `JSON.parse` calls are small.
+`$popup` audit (`npm run audit:popup`, developer machine only; Tranco top-1M cached in `.cache/`), 2026-11-28: 3290 main_frame block hosts, 3270 unrestricted, 20 with `$domain`. Tranco top-10k hits: 62 unrestricted (ad/popunder networks, kept blocked), 9 restricted. Allowed in `lists/clearslip-sg.txt` as popular link destinations: bit.ly, t.co, t.ly, short.bitchute.com, s.click.aliexpress.com, temu.com, binance.com. Guarded by `tests/compiler/popup-allow.test.ts`.
+
