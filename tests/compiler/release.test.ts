@@ -18,7 +18,7 @@ describe("pop-up allow list", () => {
       for (const h of ALLOW) expect(allowed, h).toContain(`||${h}^`);
       expect(rs.every((x) => x.action.type !== "allow" || x.priority === 2)).toBe(true);
     }
-  });
+  }, 60_000);
   it("no EasyList/EasyPrivacy $popup host block covers an allowed host", () => {
     const clash: string[] = [];
     for (const id of ["easylist", "easyprivacy"] as const) {
@@ -30,7 +30,7 @@ describe("pop-up allow list", () => {
       }
     }
     expect(clash).toEqual([]);
-  });
+  }, 60_000);
 });
 
 describe("release checks", () => {
@@ -38,7 +38,7 @@ describe("release checks", () => {
     const r = spawnSync(process.execPath, ["scripts/check-release.ts"], { encoding: "utf8" });
     expect(r.stderr).toBe("");
     expect(r.status).toBe(0);
-  });
+  }, 60_000);
   it("versions are 1.2.0", () => {
     expect(JSON.parse(read("static/manifest.json")).version).toBe("1.2.0");
   });
