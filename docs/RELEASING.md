@@ -10,6 +10,7 @@ Every release ends with the same owner step: in the Chrome Web Store dashboard, 
 5. Commit, tag (`git tag -a vX.Y.Z -m "vX.Y.Z"`), push the tag (`git push origin vX.Y.Z`), and create a GitHub release with `extension.zip` attached (`gh release create vX.Y.Z extension.zip`).
 6. Upload. This qualifies for **skip review**, so it goes live in minutes, if all of these hold (https://developer.chrome.com/docs/webstore/skip-review):
    - only files inside `rulesets/` changed;
+   - `rulesets/transforms.json` is unchanged (its redirect rules count as "unsafe"; any change there needs a normal review). `git diff --stat` shows it;
    - no ruleset was added or removed (the set in the manifest is fixed on purpose);
    - `declarativeNetRequest` is still a required permission;
    - the store listing is not edited in the same submission.

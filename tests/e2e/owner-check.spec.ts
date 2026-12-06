@@ -64,7 +64,7 @@ test("Report a problem opens a prefilled issue with version + host only (no path
   expect(url.startsWith("https://github.com/vincentwesley/clearslip/issues/new")).toBe(true);
   const q = new URL(url).searchParams;
   const body = `${q.get("diagnostics")}\n${q.get("host")}\n${q.get("title")}`;
-  expect(body).toContain("1.2.0");
+  expect(body).toContain("1.3.0");
   expect(q.get("host")).toBe("127.0.0.1");
   for (const s of [url, body]) {
     expect(s).not.toContain("some/path");
@@ -75,7 +75,7 @@ test("Report a problem opens a prefilled issue with version + host only (no path
   const clip = await p.evaluate(() => navigator.clipboard.readText()).catch(() => null);
   if (clip !== null) {
     console.log("clipboard:", JSON.stringify(clip));
-    expect(clip).toContain("1.2.0");
+    expect(clip).toContain("1.3.0");
     expect(clip).toContain("127.0.0.1");
     expect(clip).not.toMatch(/some\/path|secret/);
   }

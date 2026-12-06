@@ -2,8 +2,8 @@
 
 Clearslip is a Chrome extension that blocks ads and trackers and shows you what it blocked. Click the toolbar icon to see how many requests were blocked on the current page, which tracker hosts they came from, and which list (EasyList or EasyPrivacy) blocked them. A "Pause on this site" switch pauses Clearslip (network blocking and element hiding) on the current site and its subdomains, for sites that refuse visitors with an ad blocker; the tab reloads so it applies at once.
 
-## What's new in 1.2.0
-Reliability fixes, wider YouTube ad coverage with an honest notice, popup safety and build checks, a "Report a problem" button, and side panel accessibility. See [CHANGELOG.md](CHANGELOG.md).
+## What's new in 1.3.0
+Harder for YouTube to notice, fewer broken players on ad-heavy sites (built-in stand-ins for blocked ad scripts), fresher lists, tighter permissions and sturdier pause and receipt handling. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Report a problem
 Click the toolbar icon, then "Report a problem". Clearslip copies a short diagnostics text (version, mode, paused or not, browser, the site's host name only, blocked counts) and opens a prefilled GitHub issue form in a new tab. You choose whether to submit it; Clearslip sends nothing itself.
@@ -16,7 +16,7 @@ Click the toolbar icon, then "Hide something on this page". Move the pointer ove
 - Counts shown are real, measured by Chrome. Nothing is estimated.
 - Stops pop-up and pop-under ad tabs: a click that opens a tab on a known ad host (EasyList `$popup` hosts) is blocked, and Chrome shows its "blocked" page in that tab instead of the ad. Only whole ad hosts, and only when another site opens them. Pop-ups built from a site's own pages are not caught.
 - Hides leftover ad boxes with CSS from the EasyList element-hiding rules (plain CSS selectors only; rules needing scripts or text matching are skipped). Hidden elements are not counted in the popup.
-- Does not rewrite, redirect or strip URL parameters.
+- When a filter list blocks an ad script that a page's video player or layout depends on (Google's ad tag and IMA video-ad SDK, a few others), Clearslip answers with its own tiny stand-in file (`static/surrogates/`, written for Clearslip) so the page keeps working without the ad. Filter-list rules that strip tracking parameters from links are supported too (the current EasyList and EasyPrivacy have none). Nothing else in a URL is rewritten.
 - Removes YouTube's own video ads (the pre-roll and mid-roll ads with the yellow progress bar) on youtube.com (including m.youtube.com and music.youtube.com) and in youtube-nocookie.com embeds: a small script in the page deletes the ad schedule from the player's data before the player reads it. The same script drops feed, search, sidebar, Shorts and masthead ads and the YouTube Premium pop-up and banners from YouTube's page data before they are drawn, along with the "Ad blockers are not allowed" warning YouTube attaches to a video's data. It changes nothing else, stores nothing and sends nothing. YouTube changes its ad delivery often, so ads can come back and this may break when YouTube changes; if videos will not play, pause Clearslip on YouTube. It cannot remove sponsor segments a creator records into the video, or ads YouTube stitches into the video stream itself. Removed video ads are not counted in the popup. "Pause on this site" on YouTube turns it off there; pausing another site does not turn it off inside YouTube players embedded on that site. If YouTube still refuses to play a video, the popup on YouTube says so and offers "Pause on YouTube"; there is no stronger workaround.
 - Filter features that declarativeNetRequest cannot express are skipped at build time; the build report lists every skip with a reason.
 

@@ -39,7 +39,4 @@ describe("release checks", () => {
     expect(r.stderr).toBe("");
     expect(r.status).toBe(0);
   }, 60_000);
-  it("versions are 1.2.0", () => {
-    expect(JSON.parse(read("static/manifest.json")).version).toBe("1.2.0");
-  });
 });

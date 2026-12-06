@@ -1,6 +1,6 @@
 {
   "name": "clearslip",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "description": "Manifest V3 ad and tracker blocker for Chrome that shows what it blocked",
   "type": "module",

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0 — 2026-12-06
+- YouTube: harder to detect. Every hook now looks and behaves exactly like the browser's own function (name, length, text), errors reach the page unchanged, and helper frames YouTube creates are covered too. YouTube data read as text (`Response.text()`) is cleaned as well, and a page-defined getter on the first page's data no longer slips past.
+- Stand-ins for blocked ad scripts: when a list blocks Google's ad tag or IMA video-ad SDK (and a few others), the page gets a small Clearslip stand-in instead, so video players and layouts keep working. Kept in their own rule set so future list-only updates still qualify for fast store review.
+- Lists refreshed (EasyList and EasyPrivacy, 6 Dec 2026); filters for sites such as `google.*` now apply across that site's main country domains instead of being skipped; list files are hash-checked at build time.
+- Reliability: pausing or resuming a site saves only after every change took effect, and rolls back otherwise; the paused-sites list is cached instead of read for every blocked request; the receipt keeps its place when Chrome restarts the background worker; "Hide something" only accepts a pick from a picker you opened.
+- Permissions: `activeTab` removed (not needed). Test-only popup switches are no longer in the release build.
+- Store text: no "exactly"; privacy policy notes that saved "Hide something" rules are counted locally.
+
 ## 1.2.0 — 2026-11-28
 - Reliability: pausing a site is also shown as paused on its subdomains, and turning a subdomain back on also turns on the paused parent site; site rules are applied before the pause is saved, and are re-checked every time the worker starts; a rule failure no longer stops YouTube registration; IP-address hosts are treated as one host; the receipt marks when its 200-host cap dropped hosts ("200+"), survives a full session store by dropping the oldest tabs, and writes its last change when the worker stops; a saved "Hide something" rule that now matches more than 3 elements is skipped (kept stored).
 - YouTube: also m.youtube.com, music.youtube.com and youtube-nocookie.com embeds (pause per host); more ad formats and delivery paths (plain-text XHR responses, data redefined by the page); a faster ad check; and if YouTube still refuses playback, the popup says so and offers "Pause on YouTube". The YouTube script fails open: if it ever hits an error, YouTube gets its data unchanged. Checked on real YouTube (`npm run test:yt`: 3 videos, reloads, Shorts, m.youtube.com; no ads, no wall).

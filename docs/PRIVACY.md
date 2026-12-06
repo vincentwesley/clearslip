@@ -1,6 +1,6 @@
 # Clearslip privacy policy
 
-Date: 2026-11-28. Applies to the Clearslip Chrome extension, version 1.2.0.
+Date: 2026-12-06. Applies to the Clearslip Chrome extension, version 1.3.0.
 
 ## Summary
 Clearslip collects no personal data. It sends nothing anywhere: it makes no network requests of its own, has no analytics, no accounts and no remote code or rules. Nothing is sold or shared.
