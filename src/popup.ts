@@ -13,13 +13,13 @@ try {
   /* dark default */
 }
 
-// `?url=` and `?tabId=` let tests point the popup at a page; the popup is only reachable from this extension.
+// `?url=` and `?tabId=` let e2e builds point the popup at a page; compiled out of release builds (scripts/build.mjs).
 const params = new URLSearchParams(location.search);
 
 async function currentTab(): Promise<{ id?: number; url?: string; windowId?: number; incognito?: boolean }> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  const url = params.get("url") ?? tab?.url;
-  const id = params.has("tabId") ? Number(params.get("tabId")) : tab?.id;
+  const url = (__E2E__ ? params.get("url") : null) ?? tab?.url;
+  const id = __E2E__ && params.has("tabId") ? Number(params.get("tabId")) : tab?.id;
   return { id: Number.isInteger(id) ? id : undefined, url, windowId: tab?.windowId, incognito: tab?.incognito };
 }
 

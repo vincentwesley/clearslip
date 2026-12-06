@@ -1,20 +1,20 @@
 # Chrome Web Store listing (paste-ready)
 
-Version 1.2.0. Images in `docs/store/`: screenshots (1280x800) `1-popup.png`, `2-receipt.png` (Clearslip's own UI only; no screenshots of third-party sites, whose photos and logos are not ours to publish) and small promo tile (440x280) `promo-440x280.png`. Regenerate with `npm run build && npx playwright test -c tests/store/playwright.store.config.ts` (live network, local only; `--grep promo` for the tile alone).
+Version 1.2.0. Images in `docs/store/`: screenshots (1280x800) `1-popup.png`, `2-receipt.png` (Clearslip's own UI only; no screenshots of third-party sites, whose photos and logos are not ours to publish) and small promo tile (440x280) `promo-440x280.png`. Regenerate with `npm run build:e2e && npx playwright test -c tests/store/playwright.store.config.ts` (live network, local only; `--grep promo` for the tile alone).
 
 ## Name
 Clearslip
 
-## Short description (76 chars, limit 132; comes from the `description` in `static/manifest.json`, keep them the same)
-Blocks ads, trackers and YouTube ads, and shows you exactly what it blocked.
+## Short description (68 chars, limit 132; comes from the `description` in `static/manifest.json`, keep them the same)
+Blocks ads, trackers and YouTube ads, and shows you what it blocked.
 
 ## Detailed description
-Clearslip is an ad blocker and tracker blocker. It stops ads and tracking scripts from loading on the websites you visit, removes YouTube's own video ads, and shows you exactly what it blocked on each page. Pages are cleaner and fewer companies can follow you around the web.
+Clearslip is an ad blocker and tracker blocker. It blocks requests to ad and tracking servers on the websites you visit, removes YouTube's own video ads, and shows you what it blocked on each page. Pages are cleaner and fewer trackers can follow you around the web.
 
 It works as soon as you install it. There is no account, no sign-in and nothing to set up.
 
 HOW TO USE IT
-1. Install Clearslip. Ads and trackers are blocked on every website straight away.
+1. Install Clearslip. Blocking starts straight away on the websites you visit.
 2. Click the Clearslip icon in the toolbar to see how many requests were blocked on the page you are on, and which ad and tracker companies' servers they came from.
 3. Click "Full receipt" to open a detailed list in Chrome's side panel.
 4. If a website refuses to work with an ad blocker, use the "Pause on this site" switch. Clearslip turns off for that site only and the page reloads.
@@ -47,7 +47,6 @@ Blocks ads and trackers on web pages, including YouTube video ads.
 - `declarativeNetRequestFeedback`: lets the popup read which rules matched on the current tab so it can show what was blocked.
 - `storage`: remembers the sites you paused Clearslip on, your hide rules and the active ruleset mode, on your device only; keeps the in-memory privacy receipt.
 - `sidePanel`: opens the privacy receipt and credits in Chrome's side panel.
-- `activeTab`: when you open the popup, reads the current tab's address to show its hostname and to pause Clearslip for that site.
 - `scripting`: injects the cosmetic stylesheet that hides leftover ad boxes and your hide rules, the element picker, which runs only after you click "Hide something on this page", and, on YouTube only, a script that removes ads from YouTube's page and player data before they are shown.
 - `webRequest`: observe-only; lists the requests Clearslip blocked on the page for the privacy receipt. Clearslip does not change, delay or send anything with it.
 - Host access `<all_urls>`: ad boxes and trackers can be on any site, so Clearslip must add its hiding stylesheet and block requests on every site you visit, and run its ad-removal script on YouTube; it sends nothing anywhere.
