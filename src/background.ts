@@ -2,8 +2,10 @@
 import { DETAIL_IDS, RULESET_IDS, type Report } from "./compiler/types.ts";
 import { toCss, type Specific } from "./compiler/cosmetic.ts";
 import { planCosmetic } from "./lib/cosmetic";
+import { offCache } from "./lib/offcache";
+import { issueToken, PICKER_TOKEN_KEY, tokenValid, type Tokens } from "./lib/pickertoken";
 import { pickMode, type Mode } from "./lib/mode";
-import { beginPage, commitsPage, recordBlock, restorePage, saveReceipts, type Receipts } from "./lib/receipt";
+import { beginPage, commitsPage, pendingFromJson, pendingToJson, recordBlock, restorePage, saveReceipts, setPending, type Receipts } from "./lib/receipt";
 import { hostFromUrl, isValidHost, siteIsOff, siteRules, withSite } from "./lib/site";
 import { VIDEO_SCRIPT_ID, videoAdScript } from "./lib/ytads";
 import { addZap, cleanZaps, narrowZaps, removeZap, validSelector, zapCss, zapsFor, type Zaps } from "./lib/zaps";
@@ -46,8 +48,18 @@ async function chooseMode(): Promise<Mode> {
   return mode;
 }
 
+// Failures we deliberately carry on from: debug console only (no network, no storage).
+const logDebug = (where: string, err: unknown): void => console.debug(`Clearslip: ${where}`, err);
+
 const cleanOff = (off: unknown): string[] => (Array.isArray(off) ? off.filter(isValidHost) : []);
-const readOff = async (): Promise<string[]> => cleanOff((await chrome.storage.local.get("off")).off);
+// Paused sites, cached for the worker's lifetime (lazy: a restart reloads it) and kept current by storage.onChanged.
+const offs = offCache(async () => (await chrome.storage.local.get("off")).off, cleanOff);
+const readOff = offs.get;
+chrome.storage.onChanged.addListener(offs.onChanged);
+async function persistOff(off: string[]): Promise<void> {
+  await chrome.storage.local.set({ off });
+  offs.set(off); // don't wait for onChanged
+}
 const readZaps = async (): Promise<Zaps> => cleanZaps((await chrome.storage.local.get("zaps")).zaps);
 
 // Replace all dynamic rules with those for `off` in one atomic call: idempotent, no drift.
@@ -70,12 +82,20 @@ async function syncVideoAds(off: string[]): Promise<void> {
   else await chrome.scripting.registerContentScripts([want]);
 }
 
+const all = async (steps: Promise<unknown>[]): Promise<void> => {
+  const failed = (await Promise.allSettled(steps)).find((s) => s.status === "rejected");
+  if (failed) throw (failed as PromiseRejectedResult).reason;
+};
+
 let queue: Promise<unknown> = Promise.resolve();
 const serial = <T>(fn: () => Promise<T>): Promise<T> => {
   const run = queue.then(fn, fn);
   queue = run.catch(() => undefined);
   return run;
 };
+
+// Picker tokens (session storage: the worker may sleep while the picker is open).
+const readTokens = async (): Promise<Tokens> => ((await chrome.storage.session.get("picker")).picker ?? {}) as Tokens;
 
 async function init(): Promise<void> {
   await chrome.declarativeNetRequest.setExtensionActionOptions({ displayActionCountAsBadgeText: true });
@@ -86,7 +106,7 @@ async function init(): Promise<void> {
     chooseMode().then((mode) => chrome.storage.local.set({ mode })),
     reconcile(off),
   ]);
-  await chrome.storage.local.set({ off });
+  await persistOff(off);
   const failed = steps.find((s) => s.status === "rejected");
   if (failed) throw (failed as PromiseRejectedResult).reason;
 }
@@ -94,7 +114,10 @@ async function init(): Promise<void> {
 chrome.runtime.onInstalled.addListener(() => void serial(init).catch(console.error));
 chrome.runtime.onStartup.addListener(() => void serial(init).catch(console.error));
 // Every worker start: cheap check that the dynamic rules match storage (reconcile is a no-op when they do).
-void serial(async () => reconcile(await readOff())).catch(console.error);
+void serial(async () => {
+  const off = await readOff();
+  await reconcile(off);
+}).catch(console.error);
 
 // Packaged files, read lazily (the worker may have slept) and cached for its lifetime.
 const once = <T>(name: string) => {
@@ -143,7 +166,7 @@ async function injectCosmetic(sender: chrome.runtime.MessageSender): Promise<voi
   const insert = (o: { files: string[] } | { css: string }) => chrome.scripting.insertCSS({ target, origin: "USER", ...o });
   const calls: Promise<void>[] = [];
   const mine = zapCss(zaps, site); // the user's own rules apply even where a list says noCosmetic
-  if (mine) calls.push(insert({ css: mine }).then(() => skipBroadZaps(target, zapsFor(zaps, site), mine)).catch(() => undefined));
+  if (mine) calls.push(insert({ css: mine }).then(() => skipBroadZaps(target, zapsFor(zaps, site), mine)).catch((e) => logDebug("zap sheet", e)));
   if (!plan) return void (await Promise.all(calls));
   if (plan.file) calls.push(insert({ files: ["rulesets/cosmetic-generic.css"] }));
   else if (plan.genericOff.length) {
@@ -185,15 +208,25 @@ const record = (fn: (r: Receipts) => Promise<void>): void => {
     const r = await loadReceipts();
     await fn(r);
     flush(r);
-  }).catch(() => undefined);
+  }).catch((e) => logDebug("receipt update", e));
 };
 
 // A main-frame request alone is not a new page (204s, downloads and prerenders never show), so it only marks the
 // tab as pending; the receipt resets when tabs.onUpdated reports that URL loading. See docs/COMPILER-SPEC.md "Receipt reset".
-const pending = new Map<number, string>();
+// Kept in session storage too, so a same-host navigation that wakes a restarted worker still resets the receipt.
+let pending = new Map<number, string>();
+const pendingLoaded = chrome.storage.session.get("pending").then(
+  (s) => void (pending = pendingFromJson(s.pending)),
+  (e) => logDebug("load pending", e),
+);
+const savePending = (): Promise<void> => chrome.storage.session.set({ pending: pendingToJson(pending) }).catch((e) => logDebug("save pending", e));
 chrome.webRequest.onBeforeRequest.addListener(
   (d) => {
-    if (d.tabId >= 0 && d.documentLifecycle === "active" && d.frameType === "outermost_frame") pending.set(d.tabId, d.url);
+    if (d.tabId < 0 || d.documentLifecycle !== "active" || d.frameType !== "outermost_frame") return;
+    void pendingLoaded.then(() => {
+      setPending(pending, d.tabId, d.url);
+      return savePending();
+    });
   },
   { urls: ["<all_urls>"], types: ["main_frame"] },
 );
@@ -201,7 +234,11 @@ chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
   const url = tab.url;
   if (change.status !== "loading" || !url) return;
   record(async (r) => {
-    if (!commitsPage(pending, r[tabId], tabId, url)) return;
+    await pendingLoaded;
+    const had = pending.has(tabId);
+    const commits = commitsPage(pending, r[tabId], tabId, url);
+    if (had && !pending.has(tabId)) await savePending();
+    if (!commits) return;
     const site = hostFromUrl(url);
     if (!site) return void delete r[tabId];
     beginPage(r, tabId, site, Date.now(), tab.incognito);
@@ -224,14 +261,20 @@ chrome.webRequest.onErrorOccurred.addListener(
   { urls: ["<all_urls>"] },
 );
 chrome.tabs.onRemoved.addListener((tabId) => {
-  pending.delete(tabId);
+  void pendingLoaded.then(() => {
+    if (pending.delete(tabId)) return savePending();
+  });
+  void serial(async () => {
+    const t = await readTokens();
+    if (delete t[tabId]) await chrome.storage.session.set({ picker: t });
+  }).catch((e) => logDebug("picker token cleanup", e));
   record(async (r) => void delete r[tabId]);
 });
 
 chrome.runtime.onMessage.addListener((msg: unknown, sender, sendResponse) => {
   // The content script: trust only `sender`, never the message body.
   if ((msg as { type?: unknown } | null)?.type === "cosmetic") {
-    if (sender.tab && sender.id === chrome.runtime.id) void injectCosmetic(sender).catch(() => undefined);
+    if (sender.tab && sender.id === chrome.runtime.id) void injectCosmetic(sender).catch((e) => logDebug("cosmetic", e));
     return false;
   }
   // bfcache restore: top frame only, and the claimed URL must be on the tab's own site.
@@ -259,13 +302,18 @@ chrome.runtime.onMessage.addListener((msg: unknown, sender, sendResponse) => {
       sendResponse({ ok: false, reason: "invalid" });
       return false;
     }
+    const token = (msg as { token?: unknown }).token;
     void serial(async () => {
+      const tokens = await readTokens();
+      if (!tokenValid(tokens, tabId, token)) return sendResponse({ ok: false, reason: "invalid" }); // not started by the popup
       if (siteIsOff(await readOff(), site)) return sendResponse({ ok: false, reason: "unsupported" });
       const r = addZap(await readZaps(), site, selector);
       if (!r.ok) return sendResponse({ ok: false, reason: r.reason });
       await chrome.storage.local.set({ zaps: r.zaps });
+      delete tokens[tabId]; // one-shot: the picker closes after a saved zap
+      await chrome.storage.session.set({ picker: tokens }).catch((e) => logDebug("clear picker token", e));
       // Saved: a failed injection (tab gone, navigated) must not report failure; the rule applies on next load.
-      await chrome.scripting.insertCSS({ target: { tabId, allFrames: true }, origin: "USER", css: zapCss(r.zaps, site) }).catch(() => undefined);
+      await chrome.scripting.insertCSS({ target: { tabId, allFrames: true }, origin: "USER", css: zapCss(r.zaps, site) }).catch((e) => logDebug("zap inject", e));
       sendResponse({ ok: true });
     }).catch(() => sendResponse({ ok: false, reason: "error" }));
     return true;
@@ -279,6 +327,14 @@ chrome.runtime.onMessage.addListener((msg: unknown, sender, sendResponse) => {
       const tab = await chrome.tabs.get(tabId);
       const site = hostFromUrl(tab.url);
       if (!site || siteIsOff(await readOff(), site)) return sendResponse({ ok: false, reason: "unsupported" });
+      const token = crypto.randomUUID();
+      await serial(async () => {
+        const tokens = await readTokens();
+        issueToken(tokens, tabId, token);
+        await chrome.storage.session.set({ picker: tokens });
+      });
+      // Same isolated world as picker.js; the page cannot read it. A picker that is already open picks up the new token.
+      await chrome.scripting.executeScript({ target: { tabId }, args: [PICKER_TOKEN_KEY, token], func: (k: string, t: string) => void ((globalThis as Record<string, unknown>)[k] = t) });
       await chrome.scripting.executeScript({ target: { tabId }, files: ["picker.js"] }); // top frame only
       sendResponse({ ok: true });
     })().catch(() => sendResponse({ ok: false, reason: "error" }));
@@ -311,11 +367,19 @@ chrome.runtime.onMessage.addListener((msg: unknown, sender, sendResponse) => {
       const cur = await readOff();
       const r = withSite(cur, host, isOff);
       if (r.limit) return sendResponse({ ok: false, reason: "limit" });
-      await reconcile(r.off); // rules first: if this throws, nothing is persisted and the popup reports the error
-      await chrome.storage.local.set({ off: r.off });
-      await syncVideoAds(r.off);
+      const applyAll = (off: string[]) => all([reconcile(off), syncVideoAds(off)]);
+      try {
+        await applyAll(r.off); // effects first: `off` is persisted only once every one of them took
+        await persistOff(r.off);
+      } catch (e) {
+        await applyAll(cur).catch((e2) => logDebug("restore after failed setSiteOff", e2)); // best effort back to the stored state
+        throw e;
+      }
       sendResponse({ ok: true, off: r.off });
-    }).catch(() => sendResponse({ ok: false }));
+    }).catch((e) => {
+      logDebug("setSiteOff", e);
+      sendResponse({ ok: false });
+    });
     return true;
   }
   return false;
