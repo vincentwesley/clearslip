@@ -48,7 +48,7 @@ Blocks ads and trackers on web pages, including YouTube video ads.
 - `declarativeNetRequestFeedback`: lets the popup read which rules matched on the current tab so it can show what was blocked.
 - `storage`: remembers the sites you paused Clearslip on, your hide rules and the active ruleset mode, on your device only; keeps the in-memory privacy receipt.
 - `sidePanel`: opens the privacy receipt and credits in Chrome's side panel.
-- `scripting`: injects the cosmetic stylesheet that hides leftover ad boxes and your hide rules, the element picker, which runs only after you click "Hide something on this page", and, on YouTube only, a script that removes ads from YouTube's page and player data before they are shown.
+- `scripting`: injects the cosmetic stylesheet that hides leftover ad boxes and your hide rules, a small script that, only on sites with text-matching hide rules, reads element text locally to hide matching ad boxes (it only sets display:none and sends nothing), the element picker, which runs only after you click "Hide something on this page", and, on YouTube only, a script that removes ads from YouTube's page and player data before they are shown.
 - `webRequest`: observe-only; lists the requests Clearslip blocked on the page for the privacy receipt. Clearslip does not change, delay or send anything with it.
 - Host access `<all_urls>`: ad boxes and trackers can be on any site, so Clearslip must add its hiding stylesheet and block requests on every site you visit, and run its ad-removal script on YouTube; it sends nothing anywhere.
 
