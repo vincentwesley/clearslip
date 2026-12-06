@@ -68,7 +68,7 @@ test("mode selection: stored mode matches the enabled rulesets", async () => {
   const mode = await sw.evaluate(async () => (await chrome.storage.local.get("mode")).mode);
   expect(["detail", "compact"]).toContain(mode);
   const enabled = (await sw.evaluate(() => chrome.declarativeNetRequest.getEnabledRulesets())).sort();
-  expect(enabled).toEqual(mode === "detail" ? [...DETAIL].sort() : ["compact"]);
+  expect(enabled).toEqual((mode === "detail" ? [...DETAIL, "transforms"] : ["compact", "transforms"]).sort()); // transforms is always on
 });
 
 interface Result {

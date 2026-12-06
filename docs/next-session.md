@@ -1,6 +1,6 @@
 > Update at the end of any session that changed state. Keep it lean.
 
-Continue work on **Clearslip** (folder `C:\Coding Projects\clearslip`; public repo github.com/vincentwesley/clearslip; v1.0.1 live on the Chrome Web Store (owner confirmed 2026-11-28); main is v1.1.0, unreleased; branch `release/1.2.0` is **v1.2.0, merged (workstreams A-D on top of `fix/yt-enforcement` 1.1.1), unreleased, unpushed**).
+Continue work on **Clearslip** (folder `C:\Coding Projects\clearslip`; public repo github.com/vincentwesley/clearslip). Store: 1.0.1 live (1.2.0 may be pending review). **1.3.0 on branch `release/1.3.0`, fully tested, unpushed until the owner OKs; owner uploads with `docs/UPLOAD-GUIDE.md`.**
 
 ## Before anything
 1. Read `CLAUDE.md`, `docs/PLAN.md`, `docs/COMPILER-SPEC.md`.
@@ -15,6 +15,9 @@ Continue work on **Clearslip** (folder `C:\Coding Projects\clearslip`; public re
 - Do not rebuild `dist/` while a benchmark or real-site run is in progress. Any Playwright run wipes `test-results/` (copy screenshots out first).
 
 ## Current state
+- 2026-12-06: **1.3.0** (plan from research: uBOL/AdGuard/CWS policy). YouTube hooks look native (toString/name/length via one toString Proxy + WeakMap), `Response.text()` pruned, `matchOriginAsFallback`; own MIT redirect surrogates (`static/surrogates/`) in a new always-on `transforms` ruleset (redirect + removeparam: "unsafe" rules kept out of `compact` so list refreshes stay skip-review if transforms.json is unchanged); entity domains (`google.*`) expanded; lists refreshed + sha256-checked; transactional pause with rollback, cached off-list, persisted pending map, one-shot picker token; `activeTab` dropped; popup test hooks only in `npm run build:e2e`. Green: check 300 unit, e2e 47, upgrade 1/1, test:zip, test:real 7/7, test:yt 6/6 (one timing flake on a first run), audit:popup. Code + security review clean. `extension.zip` sha256 3a1561f05970f744670d1f0ab0a3c83ded57bca14bcbe4f92385409947750b30.
+- Skipped on purpose: EasyList Cookie (only mirror is CC BY 3.0, official URL 404), hashed rule IDs (maps are dense arrays), registered generic CSS (would double the 35 ms style cost; author-origin loses to page `!important`).
+
 - 2026-11-28: **1.2.0 on `release/1.2.0`**, merged from v1.2/a (reliability), v1.2/b (YouTube), v1.2/c (compiler/release checks), v1.2/d (report a problem, a11y, docs). Plan: `docs/ROADMAP-1.2.md`; what shipped: `CHANGELOG.md`. Release candidate verified (check, build, full e2e, test:zip, zip). Owner test + publish: `docs/RELEASING.md`.
 
 - 2026-11-29 hardening round, merged on `release/1.2.0`:
@@ -48,12 +51,13 @@ Continue work on **Clearslip** (folder `C:\Coding Projects\clearslip`; public re
 2. Empty right-hand ad columns on CNA and Mothership stay as white space: hiding them does not reclaim space (CNA) or would hide real content and reflow the page (Mothership). Checked 2026-11-14.
 
 ## Later
+- 1.4: own clean-room scriptlets (set-constant, json-prune) for non-YouTube sites; procedural `:has-text`; YouTube: delete-then-assign gap, cross-realm toString of Proxies.
 - 1.3: generic cosmetic CSS costs ~35 ms style recalc on a 5k-element page (measured; split proposal in `docs/COMPILER-SPEC.md`, needs an owner decision on a DOM read).
 - Picker inside iframes and with the keyboard; per-rule "this site is broken" toggle; own cookie-notice list; i18n.
 - YouTube redefine guard does not cover a page-defined getter or delete-then-assign.
 
 ## Owner steps
-1. Test 1.2.0 (`dist/` via Load unpacked, YouTube + pop-up checks) and publish: follow `docs/RELEASING.md` (normal review, not skip-review).
+1. Follow `docs/UPLOAD-GUIDE.md` (test 1.3.0 unpacked, then upload; cancel a pending 1.2.0 review first).
 
 ### Older notes
 - 2026-11-17: logo spec waits for the --logo-x transition before measuring (15s polls).

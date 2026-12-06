@@ -12,6 +12,7 @@
   },
   "scripts": {
     "build": "tsc --noEmit && node scripts/build.mjs",
+    "build:e2e": "tsc --noEmit && node scripts/build.mjs --e2e",
     "zip": "npm run build && node scripts/zip.mjs",
     "test:zip": "npm run zip && node scripts/test-zip.ts",
     "typecheck": "tsc --noEmit",
