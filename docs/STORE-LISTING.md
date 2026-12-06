@@ -26,6 +26,7 @@ WHAT IT BLOCKS
 - Trackers: analytics and tracking scripts, using the EasyPrivacy filter list.
 - A small extra list for Singapore websites.
 - Empty ad boxes left behind on the page are hidden.
+- When an ad script a video player needs is blocked, Clearslip gives the page a small built-in stand-in so the video still plays.
 - YouTube's own ads are removed: video ads before and during videos, ads in the feed, search, sidebar and Shorts, and the YouTube Premium pop-ups and banners.
 
 PRIVACY
@@ -43,7 +44,7 @@ Privacy & Security (listed in https://developer.chrome.com/docs/webstore/best-pr
 Blocks ads and trackers on web pages, including YouTube video ads.
 
 ## Permission justifications
-- `declarativeNetRequest`: blocks ad and tracker requests with the bundled rules and applies the per-site pause.
+- `declarativeNetRequest`: blocks ad and tracker requests with the bundled rules, answers a few blocked ad scripts with small bundled stand-in files so pages keep working, and applies the per-site pause.
 - `declarativeNetRequestFeedback`: lets the popup read which rules matched on the current tab so it can show what was blocked.
 - `storage`: remembers the sites you paused Clearslip on, your hide rules and the active ruleset mode, on your device only; keeps the in-memory privacy receipt.
 - `sidePanel`: opens the privacy receipt and credits in Chrome's side panel.
