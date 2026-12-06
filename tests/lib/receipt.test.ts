@@ -186,3 +186,19 @@ describe("receipt cap and quota", () => {
     expect(calls).toBe(2);
   });
 });
+
+import { pendingFromJson, pendingToJson, setPending } from "../../src/lib/receipt";
+
+describe("pending navigations", () => {
+  it("round-trips through JSON, is bounded, and skips junk and huge URLs", () => {
+    const m = new Map<number, string>();
+    for (let i = 0; i < MAX_TABS + 3; i++) setPending(m, i, `https://s.test/${i}`);
+    expect(m.size).toBe(MAX_TABS);
+    expect(m.has(0)).toBe(false);
+    setPending(m, 999, "https://s.test/" + "a".repeat(3000));
+    expect(m.has(999)).toBe(false);
+    expect(pendingFromJson(JSON.parse(JSON.stringify(pendingToJson(m))))).toEqual(m);
+    expect(pendingFromJson({ x: "u", 3: 7, 4: "https://a.test/" })).toEqual(new Map([[4, "https://a.test/"]]));
+    expect(pendingFromJson(null).size).toBe(0);
+  });
+});

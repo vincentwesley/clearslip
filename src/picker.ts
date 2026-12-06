@@ -1,6 +1,7 @@
 // Element picker. Injected into the top frame of one tab by the service worker, only after an explicit click
 // on "Hide something on this page". It touches the page's DOM only through one host element with a closed
-// shadow root, and sends exactly one message ({ type: "zap", selector }) when the user presses Hide.
+// shadow root, and sends exactly one message ({ type: "zap", selector, token }) when the user presses Hide.
+import { PICKER_TOKEN_KEY } from "./lib/pickertoken";
 import { buildSelector, type Ctx, type El } from "./lib/selector";
 
 const FLAG = "__clearslipPicker";
@@ -101,6 +102,7 @@ if (!g[FLAG]) {
     for (const [t, fn, o] of listeners) window.removeEventListener(t, fn as EventListener, o);
     host.remove();
     delete g[FLAG];
+    delete g[PICKER_TOKEN_KEY];
   };
 
   on("pointermove", (e) => {
@@ -155,7 +157,7 @@ if (!g[FLAG]) {
       incognito: "Hidden items are not saved in private windows.",
       unsupported: "Clearslip is paused on this site. Turn it on to hide items.",
     };
-    chrome.runtime.sendMessage({ type: "zap", selector }).then(
+    chrome.runtime.sendMessage({ type: "zap", selector, token: g[PICKER_TOKEN_KEY] }).then(
       (res: { ok?: boolean; reason?: string } | undefined) => {
         if (res?.ok) return cleanup();
         busy = false;

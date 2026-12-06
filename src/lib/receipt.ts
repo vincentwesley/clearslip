@@ -58,6 +58,23 @@ export function commitsPage(pending: Map<number, string>, rec: TabReceipt | unde
   return !rec || hostFromUrl(url) !== rec.site;
 }
 
+const MAX_PENDING_URL = 2048; // longer URLs are not persisted (the receipt then resets via the host-change fallback)
+
+/** Remember a tab's pending main-frame URL; bounded to MAX_TABS (oldest tab dropped). */
+export function setPending(pending: Map<number, string>, tabId: number, url: string): void {
+  pending.delete(tabId); // re-insert so Map order = most recent last
+  if (url.length <= MAX_PENDING_URL) pending.set(tabId, url);
+  while (pending.size > MAX_TABS) pending.delete(pending.keys().next().value as number);
+}
+export const pendingToJson = (pending: Map<number, string>): Record<string, string> => Object.fromEntries(pending);
+/** Tolerant reader for what pendingToJson wrote (session storage can be empty or odd). */
+export function pendingFromJson(v: unknown): Map<number, string> {
+  const m = new Map<number, string>();
+  if (typeof v !== "object" || v === null) return m;
+  for (const [k, url] of Object.entries(v)) if (Number.isInteger(Number(k)) && typeof url === "string") setPending(m, Number(k), url);
+  return m;
+}
+
 /** A new top-level page replaces whatever the tab had. */
 export function beginPage(r: Receipts, tabId: number, site: string, now: number, skip = false): void {
   r[tabId] = { site, loadedAt: now, touched: now, blocked: 0, hosts: {}, ...(skip && { skip: true as const }) };
