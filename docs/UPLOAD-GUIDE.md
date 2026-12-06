@@ -1,6 +1,14 @@
 # Upload Clearslip 1.3.0 to the Chrome Web Store (step by step)
 
-About 20 minutes. Do the steps in order. Each step says what you should see.
+## Quick version (5 minutes)
+Clearslip was already tested headless on real sites and real YouTube, so the hand test in part 2 is optional.
+1. Open https://chrome.google.com/webstore/devconsole and click **Clearslip**.
+2. If it says **Pending review**, click **Cancel review**.
+3. **Package** → **Upload new package** → pick `extension.zip` (on this PC: `C:\Coding Projects\clearslip\extension.zip`, or download it from the release page below).
+4. **Privacy practices**: if an `activeTab` box is still shown, clear it. Remote code: **No**. Save draft.
+5. **Submit for review**. Leave skip-review unticked. Done; the store emails you.
+
+The full version follows. About 20 minutes. Do the steps in order. Each step says what you should see.
 
 ## 1. Get the package
 1. Open https://github.com/vincentwesley/clearslip/releases/tag/v1.3.0
