@@ -2,7 +2,6 @@
 import { DETAIL_IDS, RULESET_IDS, type Report } from "./compiler/types.ts";
 import { toCss, type Specific } from "./compiler/cosmetic.ts";
 import { planCosmetic } from "./lib/cosmetic";
-import { genericCssScript, genericExcluded, GENERIC_SCRIPT_ID } from "./lib/genericcss";
 import { offCache } from "./lib/offcache";
 import { issueToken, PICKER_TOKEN_KEY, tokenValid, type Tokens } from "./lib/pickertoken";
 import { pickMode, type Mode } from "./lib/mode";
@@ -83,14 +82,6 @@ async function syncVideoAds(off: string[]): Promise<void> {
   else await chrome.scripting.registerContentScripts([want]);
 }
 
-// The generic sheet is registered as a content script so it lands at document_start with no message round trip.
-// Excluded: paused sites and hosts the list treats specially (those still get their per-frame sheet from injectCosmetic).
-async function syncGenericCss(off: string[]): Promise<void> {
-  const want = genericCssScript(genericExcluded(off, await loadSpecific()));
-  const have = await chrome.scripting.getRegisteredContentScripts({ ids: [GENERIC_SCRIPT_ID] });
-  if (have.length) await chrome.scripting.updateContentScripts([want]);
-  else await chrome.scripting.registerContentScripts([want]);
-}
 const all = async (steps: Promise<unknown>[]): Promise<void> => {
   const failed = (await Promise.allSettled(steps)).find((s) => s.status === "rejected");
   if (failed) throw (failed as PromiseRejectedResult).reason;
@@ -112,7 +103,6 @@ async function init(): Promise<void> {
   // Independent steps: a ruleset failure must not leave YouTube unregistered or the site rules stale.
   const steps = await Promise.allSettled([
     syncVideoAds(off),
-    syncGenericCss(off),
     chooseMode().then((mode) => chrome.storage.local.set({ mode })),
     reconcile(off),
   ]);
@@ -126,7 +116,7 @@ chrome.runtime.onStartup.addListener(() => void serial(init).catch(console.error
 // Every worker start: cheap check that the dynamic rules match storage (reconcile is a no-op when they do).
 void serial(async () => {
   const off = await readOff();
-  await all([reconcile(off), syncGenericCss(off)]);
+  await reconcile(off);
 }).catch(console.error);
 
 // Packaged files, read lazily (the worker may have slept) and cached for its lifetime.
@@ -178,8 +168,6 @@ async function injectCosmetic(sender: chrome.runtime.MessageSender): Promise<voi
   const mine = zapCss(zaps, site); // the user's own rules apply even where a list says noCosmetic
   if (mine) calls.push(insert({ css: mine }).then(() => skipBroadZaps(target, zapsFor(zaps, site), mine)).catch((e) => logDebug("zap sheet", e)));
   if (!plan) return void (await Promise.all(calls));
-  // The registered content script (syncGenericCss) already hides generic ads flash-free, but only as an author sheet:
-  // a page's own !important rule or inline style can beat it. This USER-origin copy keeps the old guarantee.
   if (plan.file) calls.push(insert({ files: ["rulesets/cosmetic-generic.css"] }));
   else if (plan.genericOff.length) {
     const key = plan.genericOff.join("\n");
@@ -379,7 +367,7 @@ chrome.runtime.onMessage.addListener((msg: unknown, sender, sendResponse) => {
       const cur = await readOff();
       const r = withSite(cur, host, isOff);
       if (r.limit) return sendResponse({ ok: false, reason: "limit" });
-      const applyAll = (off: string[]) => all([reconcile(off), syncVideoAds(off), syncGenericCss(off)]);
+      const applyAll = (off: string[]) => all([reconcile(off), syncVideoAds(off)]);
       try {
         await applyAll(r.off); // effects first: `off` is persisted only once every one of them took
         await persistOff(r.off);
