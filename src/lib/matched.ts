@@ -31,7 +31,7 @@ export function groupMatches(matches: Match[], maps: Maps): { total: number; gro
     // detail-*: the filter text (list implied by the ruleset id); compact: [listIndex, count, firstFilter].
     const [list, n, first] =
       typeof entry === "string" ? [rule.rulesetId.slice("detail-".length) as ListId, 1, entry] : [LIST_IDS[entry[0]], entry[1], entry[2]];
-    if (first.startsWith("@@")) continue;
+    if (first.startsWith("@@") || /[$,]removeparam=/.test(first)) continue; // allow and query-cleaning rules block nothing
     total++;
     const merged = n > 1;
     const host = merged ? null : filterHost(first);

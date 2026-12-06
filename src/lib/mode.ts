@@ -9,6 +9,7 @@ export type Mode = "detail" | "compact";
  */
 export function pickMode(counts: Record<string, number>, enabled: readonly string[], free: number): Mode {
   const need = DETAIL_IDS.reduce((s, id) => s + (counts[id] ?? 0), 0);
-  const room = free + enabled.reduce((s, id) => s + (counts[id] ?? 0), 0);
+  // `transforms` stays enabled in both modes, so it is not credited back.
+  const room = free + enabled.reduce((s, id) => s + (id === "transforms" ? 0 : (counts[id] ?? 0)), 0);
   return need > 0 && room >= need ? "detail" : "compact";
 }

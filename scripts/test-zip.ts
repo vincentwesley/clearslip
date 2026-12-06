@@ -1,5 +1,6 @@
 // Unpacks extension.zip into a temp dir, checks the manifest's files are all there, then runs the smoke e2e against it.
 import { unzipSync } from "fflate";
+import { SURROGATES } from "../src/compiler/surrogates.ts";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -20,6 +21,7 @@ try {
     ...(m.content_scripts ?? []).flatMap((c: { js?: string[] }) => c.js ?? []),
     ...m.declarative_net_request.rule_resources.map((r: { path: string }) => r.path),
   ].filter(Boolean));
+  for (const f of Object.keys(SURROGATES)) refs.add(`surrogates/${f}`); // web_accessible_resources glob
   const missing = [...refs].filter((p) => !(p in files));
   if (missing.length) throw new Error(`zip is missing files named in manifest.json: ${missing.join(", ")}`);
   console.log(`zip ok: ${Object.keys(files).length} files, ${refs.size} manifest refs present`);

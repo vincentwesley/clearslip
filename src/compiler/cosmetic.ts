@@ -1,5 +1,5 @@
 // Cosmetic filters (element hiding) -> generic CSS + per-host selector tables. Pure: no Chrome or Node APIs.
-import { asciiHost } from "./parse.ts";
+import { asciiHost, expandDomain } from "./parse.ts";
 import type { ListInput } from "./types.ts";
 
 /** Compact per-host table; see docs/COMPILER-SPEC.md "Cosmetic filtering". */
@@ -97,10 +97,9 @@ export function parseCosmetic(rawLine: string): Line | null {
     if (d === "") continue;
     const neg = d.startsWith("~");
     const bare = neg ? d.slice(1) : d;
-    if (bare.includes("*")) return skip("entity-domain");
-    const h = asciiHost(bare);
-    if (!h) return skip("domain-invalid");
-    (neg ? notDomains : domains).push(h);
+    const hs = expandDomain(bare);
+    if (!hs) return skip(bare.includes("*") ? "entity-domain" : "domain-invalid");
+    (neg ? notDomains : domains).push(...hs);
   }
   const selectors = safeSelectors(sel);
   if (!selectors) return skip("unsafe-selector");

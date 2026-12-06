@@ -12,10 +12,16 @@ export const LISTS: Record<ListId, { name: string; url: string }> = {
 };
 
 export const DETAIL_IDS = ["detail-easylist", "detail-easyprivacy", "detail-clearslip-sg"] as const;
-export const RULESET_IDS = ["compact", ...DETAIL_IDS] as const;
+/** `transforms` holds every redirect and removeParams rule so `compact` stays block/allow only. */
+export const RULESET_IDS = ["compact", "transforms", ...DETAIL_IDS] as const;
 export type RulesetId = (typeof RULESET_IDS)[number];
 
-export type RuleActionType = "block" | "allow" | "allowAllRequests";
+export type RuleActionType = "block" | "allow" | "allowAllRequests" | "redirect";
+
+export interface DnrAction {
+  type: RuleActionType;
+  redirect?: { extensionPath: string } | { transform: { queryTransform: { removeParams: string[] } } };
+}
 
 export interface DnrCondition {
   urlFilter?: string;
@@ -32,7 +38,7 @@ export interface DnrCondition {
 export interface DnrRule {
   id: number;
   priority: number;
-  action: { type: RuleActionType };
+  action: DnrAction;
   condition: DnrCondition;
 }
 
@@ -52,6 +58,8 @@ export interface Filter {
   important: boolean;
   badfilter: boolean;
   document: boolean; // exception with $document -> allowAllRequests
+  redirect?: { file: string; rule: boolean }; // `$redirect` / `$redirect-rule`: our surrogate (static/surrogates/<file>)
+  removeParam?: string; // `$removeparam=name`
 }
 
 export type ParseResult = { ok: true; filter: Filter } | { ok: false; reason: string };

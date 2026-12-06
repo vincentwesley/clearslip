@@ -5,6 +5,9 @@ Contract between the compiler (`src/compiler/`, `scripts/compile.ts`) and the ru
 ## Inputs
 - `lists/easylist.txt`, `lists/easyprivacy.txt`: pinned snapshots. `lists/SOURCES.json`: `[{ id, url, fetchedAt, sha256, lines }]`. Refreshed only by `npm run lists:update`.
 - `lists/clearslip-sg.txt`: Clearslip's own Singapore list (MIT, ABP syntax, each filter cites benchmark evidence). Never downloaded: `lists:update` only re-records its sha256 in SOURCES.json (`LISTS["clearslip-sg"].url` is `""`).
+- Integrity: `lists:update` records each list file's sha256 in SOURCES.json (it fetches with `node:https`; Node 24's `fetch` asserts on easylist.to); `scripts/check-release.ts` and a unit test fail when a list file's hash differs.
+- EasyList Cookie is not included: its header says CC BY 3.0 (not the EasyList dual licence) and the official easylist.to / adblockplus URLs return 404.
+- Rule ids stay dense and sequential (maps are arrays indexed by id; hashed ids would change map shape and receipts).
 - `lists/LICENSE`: CC BY-SA 3.0 notice + credit for EasyList/EasyPrivacy; states clearslip-sg.txt is MIT.
 
 ## Filter support (network filters only in milestone 1)
@@ -24,8 +27,11 @@ Each line parses to a typed filter or a skip with a reason code. Nothing is drop
 | `@@...$popup` | action `allow`, `resourceTypes: ["main_frame"]` (never `allowAllRequests`) |
 | `$important` | higher priority (below) |
 | `$badfilter` | removes the matching filter at compile time |
+| `$redirect=NAME`, `$redirect-rule=NAME` (not exceptions) | `NAME` (any `:priority` suffix dropped) maps to a surrogate in `static/surrogates/` (`src/compiler/surrogates.ts`): noopjs/noop.js, noop.txt/nooptext, 1x1.gif/1x1-transparent.gif, googletagservices_gpt.js/googletagservices-gpt, google-ima.js/google-ima3. Action `redirect` to `extensionPath: /surrogates/<file>`, priority 2 (above block 1; an allow rule ties at 2 and wins). `resourceTypes` = the filter's types limited to the surrogate's (script for .js, image for gif, xmlhttprequest+other for txt); none left = skip. `$redirect` replaces the block; `$redirect-rule` is the same redirect (no separate block). Other names skip as before. Goes to ruleset `transforms` |
+| `$removeparam=name` (plain `[\w.-]+` token, not an exception) | `redirect` with `transform.queryTransform.removeParams`, priority 1, `resourceTypes` main_frame + sub_frame unless the filter names types. Rules with identical conditions (per list) share one rule. Generic (no pattern) is allowed. Goes to `transforms` |
+| `$domain=google.*` (entity) | expanded to `google.<tld>` for `ENTITY_TLDS` in `src/compiler/parse.ts` (com, co.uk, de, fr, it, es, ca, com.au, co.jp, co.in, com.br, com.sg, nl, pl, ru, com.mx, co.id, com.tr); the same for cosmetic `google.*##`. A `*` anywhere else skips (`domain-entity` / `entity-domain`) |
 
-Skipped with a reason: cosmetic (`##`, `#@#`, `#?#`), `$redirect`, `$redirect-rule`, `$removeparam`, `$csp`, `$popunder`, `$rewrite`, `$replace`, `$header`, `$generichide`, `$elemhide`, `$genericblock`, scriptlets, unknown options, non-ASCII patterns that cannot be punycoded, and exception filters whose only purpose is one of the above.
+Skipped with a reason: cosmetic (`##`, `#@#`, `#?#`), `$redirect`/`$redirect-rule` whose name is not one of our surrogates (`option-redirect`, `option-redirect-rule`) or whose types do not fit the surrogate (`redirect-type`), regex/negated/bare `$removeparam` (`option-removeparam`), `$csp`, `$popunder`, `$rewrite`, `$replace`, `$header`, `$generichide`, `$elemhide`, `$genericblock`, scriptlets, unknown options, non-ASCII patterns that cannot be punycoded, and exception filters whose only purpose is one of the above.
 
 ## Priorities
 | Rule | Priority |
@@ -36,11 +42,12 @@ Skipped with a reason: cosmetic (`##`, `#@#`, `#?#`), `$redirect`, `$redirect-ru
 | per-site off (dynamic `allowAllRequests`, runtime) | 100 |
 
 ## Outputs (written to `dist/rulesets/`, never committed)
-The manifest always declares exactly these four rulesets, in this order:
+The manifest always declares exactly these five rulesets, in this order:
 
 | Ruleset id | File | Enabled by default | Content |
 |---|---|---|---|
 | `compact` | `compact.json` | yes | Same-option filters merged (pure-host block filters become one rule with a `requestDomains` array; otherwise identical rules deduped). Must be <= 30,000 rules. If it does not fit: keep every allow rule, then block rules in list order clearslip-sg-host, EasyPrivacy-host, EasyList-host, then pattern rules; report what was cut. |
+| `transforms` | `transforms.json` | yes | Every `redirect` action rule (surrogate redirects and removeParams); `compact` and `detail-*` hold only block/allow rules, so list refreshes there stay "safe". Enabled in both modes. Counts toward the static rule limits; Redirect rules are "unsafe" (limit 5,000, enforced by `scripts/check-release.ts`, which prints the count). Map entries use the compact shape `[listIndex, count, firstFilter]`. A paused site's dynamic `allowAllRequests` rule (priority 100, main_frame + sub_frame) outranks every compiled priority (<= 3), so paused sites bypass transforms too (`tests/compiler/transforms.test.ts`). |
 | `detail-easylist` | `detail-easylist.json` | no | One rule per filter, no merging. |
 | `detail-easyprivacy` | `detail-easyprivacy.json` | no | One rule per filter, no merging. |
 | `detail-clearslip-sg` | `detail-clearslip-sg.json` | no | One rule per filter, no merging. Also merged into `compact`. Detail mode enables all three `detail-*` rulesets. |
@@ -67,7 +74,7 @@ Code: `src/compiler/cosmetic.ts` (parser, tables), `src/lib/cosmetic.ts` (per-fr
 ### Compile
 Supported: `##sel` (generic), `a.com,~b.com##sel` (specific, with negations), `#@#` (exception: `host#@#sel` specific or generic-on-site; `#@#sel` with no host removes `sel` from the generic list and from every `hide` entry; an exception with only negated domains, `~a.com#@#sel`, is skipped as `exception-negated-only`), pure-host network flags `@@||host^$generichide` and `@@||host^$elemhide`. Top-level commas in a selector split it into one selector each. Plain `:has()` and `:not()` are standard CSS and pass. Other `$generichide`/`$elemhide` forms keep their network skip reason (`option-generichide`, ...).
 
-Skipped, counted in `report.json` `cosmetic.skipped`: `procedural` (`#?#`, `:has-text(`, `:-abp-`, `:xpath(`, `:matches-*`, `:upward(`, `:remove(`, `:style(`, `:contains(`, `:if(`, `:if-not(`, `:nth-ancestor(`, `:min-text-length(`, `:watch-attr(`, `:others(`, `:-js-*`), `scriptlet` (`##+js`, `#$#`, `#%#`), `html-filter` (`##^`), `entity-domain` (`google.*`), `domain-invalid`, and `unsafe-selector`: any selector with a trailing backslash, `{`, `}`, `/*`, `*/`, `@`, `<`, control characters, backslash-newline, or unbalanced quotes/brackets/parentheses. List text is third-party data turned into CSS; nothing may leave the selector position or swallow the next rule.
+Skipped, counted in `report.json` `cosmetic.skipped`: `procedural` (`#?#`, `:has-text(`, `:-abp-`, `:xpath(`, `:matches-*`, `:upward(`, `:remove(`, `:style(`, `:contains(`, `:if(`, `:if-not(`, `:nth-ancestor(`, `:min-text-length(`, `:watch-attr(`, `:others(`, `:-js-*`), `scriptlet` (`##+js`, `#$#`, `#%#`), `html-filter` (`##^`), `domain-invalid`, and `unsafe-selector`: any selector with a trailing backslash, `{`, `}`, `/*`, `*/`, `@`, `<`, control characters, backslash-newline, or unbalanced quotes/brackets/parentheses. List text is third-party data turned into CSS; nothing may leave the selector position or swallow the next rule.
 
 Outputs in `dist/rulesets/` (CC BY-SA data, with the other rulesets):
 - `cosmetic-generic.css`: one rule per line, `selector{display:none!important}`, one selector per rule so one invalid selector cannot disable others.

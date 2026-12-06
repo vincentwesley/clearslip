@@ -1,8 +1,22 @@
 // Refreshes the downloaded lists/*.txt (not clearslip-sg.txt, our own) and lists/SOURCES.json. Run by `npm run lists:update` on the developer machine only.
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import https from "node:https";
 
 import { LIST_IDS, LISTS } from "../src/compiler/types.ts";
+
+/** GET via node:https (Node 24's fetch asserts in undici when easylist.to closes the socket after the body). */
+const get = (url: string) =>
+  new Promise<string>((resolve, reject) => {
+    https.get(url, { headers: { "User-Agent": "list-updater/1.0" } }, (res) => {
+      if (res.statusCode !== 200) return reject(new Error(`${url}: HTTP ${res.statusCode}`));
+      res.setEncoding("utf8");
+      let s = "";
+      res.on("data", (c) => (s += c));
+      res.on("end", () => resolve(s));
+      res.on("error", reject);
+    }).on("error", reject);
+  });
 
 const dir = new URL("../lists/", import.meta.url);
 mkdirSync(dir, { recursive: true });
@@ -24,9 +38,7 @@ for (const id of LIST_IDS) {
   const l = { id, url: LISTS[id].url };
   let body: string;
   if (l.url) {
-    const res = await fetch(l.url, { headers: { "User-Agent": "list-updater/1.0" } });
-    if (res.status !== 200) throw new Error(`${l.url}: HTTP ${res.status}`);
-    body = await res.text();
+    body = await get(l.url);
     if (!body.startsWith("[Adblock")) throw new Error(`${l.url}: body does not start with [Adblock`);
     diff(l.id, existsSync(new URL(`${l.id}.txt`, dir)) ? readFileSync(new URL(`${l.id}.txt`, dir), "utf8") : "", body);
     writeFileSync(new URL(`${l.id}.txt`, dir), body);

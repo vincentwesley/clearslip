@@ -28,8 +28,8 @@ describe("parseCosmetic", () => {
     expect(reason("a.com#$#body{x:y}")).toBe("scriptlet");
     expect(reason("a.com#%#//scriptlet('x')")).toBe("scriptlet");
     expect(reason("a.com##^script:has-text(x)")).toBe("html-filter");
-    expect(reason("google.*##.ad")).toBe("entity-domain");
-    expect(reason("~google.*,a.com##.ad")).toBe("entity-domain");
+    expect(reason("goo*gle.*##.ad")).toBe("entity-domain");
+    expect(reason("~goo*gle.*,a.com##.ad")).toBe("entity-domain");
   });
   it("rejects anything that could break out of the selector position", () => {
     for (const s of [".a{x:y}", ".a}", ".a/*", "*/.a", ".a@import", ".a\\\nb", "a<b", ".a(", ".a]", '.a[href="x', ".a,", "a\x00b"])

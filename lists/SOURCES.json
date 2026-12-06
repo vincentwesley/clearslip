@@ -2,22 +2,22 @@
   {
     "id": "easylist",
     "url": "https://easylist.to/easylist/easylist.txt",
-    "fetchedAt": "2026-11-21T16:06:52.015Z",
-    "sha256": "be0271569438ef58a36fab867eb469418144e673d0a35a1485fb0c19191756d3",
-    "lines": 78997
+    "fetchedAt": "2026-12-06T13:20:27.206Z",
+    "sha256": "40fd89c46c3f030d67310874fc19574bf012377a3d410b2fa8ddbb219b777bea",
+    "lines": 81330
   },
   {
     "id": "easyprivacy",
     "url": "https://easylist.to/easylist/easyprivacy.txt",
-    "fetchedAt": "2026-11-21T16:06:52.291Z",
-    "sha256": "e6128f866723a437f6aee1fd74134ddf60fa5b53397227d7ed3ce8c1951d8633",
-    "lines": 57549
+    "fetchedAt": "2026-12-06T13:20:28.043Z",
+    "sha256": "31be4d81e26d8b18a8545b2326c511a553a0eaccea8b978cb9e83a80fddb815b",
+    "lines": 57758
   },
   {
     "id": "clearslip-sg",
     "url": "local: lists/clearslip-sg.txt (own list, not downloaded)",
-    "fetchedAt": "2026-11-21T16:06:52.295Z",
-    "sha256": "b475e7a598a7b2c18e52cb07d7c55f056de6cad80d8c2cd2b078f2898ff2b13b",
-    "lines": 15
+    "fetchedAt": "2026-12-06T13:20:28.088Z",
+    "sha256": "8a514a47b1ed9a4349e6cffff89d5859e406409a9b1e474a2cfa38ae8c19e8d3",
+    "lines": 42
   }
 ]

@@ -10,11 +10,14 @@ describe("manifest", () => {
     expect(manifest.content_scripts).toEqual([
       { matches: ["<all_urls>"], js: ["content.js"], run_at: "document_start", all_frames: true, match_about_blank: true },
     ]);
-    expect(manifest).not.toHaveProperty("web_accessible_resources");
+    expect(manifest.web_accessible_resources).toEqual([
+      { resources: ["surrogates/*"], matches: ["<all_urls>"], use_dynamic_url: true },
+    ]);
   });
-  it("declares exactly the four rulesets in order", () => {
+  it("declares exactly the five rulesets in order", () => {
     expect(manifest.declarative_net_request.rule_resources.map((r) => [r.id, r.enabled, r.path])).toEqual([
       ["compact", true, "rulesets/compact.json"],
+      ["transforms", true, "rulesets/transforms.json"],
       ["detail-easylist", false, "rulesets/detail-easylist.json"],
       ["detail-easyprivacy", false, "rulesets/detail-easyprivacy.json"],
       ["detail-clearslip-sg", false, "rulesets/detail-clearslip-sg.json"],
