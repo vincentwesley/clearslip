@@ -8,24 +8,12 @@ import type { PRule, Procedural } from "../../src/compiler/procedural";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const dist = path.join(root, "dist");
-const data: Procedural = JSON.parse(fs.readFileSync(path.join(dist, "rulesets/cosmetic-procedural.json"), "utf8"));
 
-// A real compiled rule we can build a matching page for: simple tag/.class/#id prefix and one plain-text step, host not excepted.
-const SIMPLE = /^(?:[a-z0-9]+)?(?:[.#][\w-]+)?$/i;
-let host = "";
-let rule: PRule | undefined;
-for (const [h, rules] of Object.entries(data.hide)) {
-  const r = rules.find((x) => x.o.length === 1 && x.o[0][0] === "t" && x.c !== "*" && SIMPLE.test(x.c) && !data.unhide[h]?.length && /^[a-z0-9.-]+$/.test(h));
-  if (r) [host, rule] = [h, r];
-  if (rule) break;
-}
-
-function element(r: PRule, text: string): string {
-  const m = /^([a-z0-9]*)(?:([.#])([\w-]+))?$/i.exec(r.c)!;
-  const tag = m[1] || "div";
-  const attr = m[2] === "#" ? ` id="${m[3]}"` : m[2] === "." ? ` class="${m[3]}"` : "";
-  return `<${tag}${attr} data-t="${text === "x" ? "other" : "match"}">${text}</${tag}>`;
-}
+// A fixed fake host (never HSTS-preloaded) with fixture rules; the worker's fetch of the compiled file is overridden.
+const host = "procedural-test.invalid";
+const needle = "SPONSORED-PT";
+const fixture: Procedural = { hide: { [host]: [{ k: "div.pt:has-text(" + needle + ")", c: "div.pt", o: [["t", needle]] } as PRule] }, unhide: {} };
+const element = (text: string) => `<div class="pt" data-t="${text === needle ? "match" : "other"}">${text}</div>`;
 
 let server: http.Server;
 let port: number;
@@ -33,12 +21,10 @@ let ctx: BrowserContext;
 let dir: string;
 
 test.beforeAll(async () => {
-  test.skip(!rule, "no simple procedural rule compiled");
-  const needle = (rule!.o[0] as ["t", string])[1];
   server = http.createServer((_req, res) => {
     res.writeHead(200, { "content-type": "text/html" });
     // The second element has the same prefix but no matching text; the third is added later (MutationObserver).
-    res.end(`<!doctype html><title>t</title><body>${element(rule!, needle)}${element(rule!, "x")}<script>setTimeout(()=>document.body.insertAdjacentHTML("beforeend",${JSON.stringify(element(rule!, needle))}),300)</script></body>`);
+    res.end(`<!doctype html><title>t</title><body>${element(needle)}${element("x")}<script>setTimeout(()=>document.body.insertAdjacentHTML("beforeend",${JSON.stringify(element(needle))}),300)</script></body>`);
   });
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   port = (server.address() as { port: number }).port;
@@ -56,10 +42,24 @@ test.afterAll(async () => {
   if (dir) fs.rmSync(dir, { recursive: true, force: true });
 });
 
+// Idempotent; the worker may have restarted (fresh state), so call before every navigation.
+async function seedRules(): Promise<void> {
+  const sw = ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent("serviceworker"));
+  await sw.evaluate((fx) => {
+    const g = globalThis as { __pt?: boolean };
+    if (g.__pt) return;
+    g.__pt = true;
+    const real = globalThis.fetch.bind(globalThis);
+    globalThis.fetch = (input, init) =>
+      String(input instanceof Request ? input.url : input).endsWith("rulesets/cosmetic-procedural.json") ? Promise.resolve(Response.json(fx)) : real(input, init);
+  }, fixture);
+}
+
 const states = (p: import("@playwright/test").Page) =>
   p.evaluate(() => [...document.querySelectorAll("[data-t]")].map((e) => [(e as HTMLElement).dataset.t, getComputedStyle(e).display]));
 
 test("text-matching rule hides only matching elements, including ones added later; pause stops it", async () => {
+  await seedRules();
   const page = await ctx.newPage();
   await page.goto(`http://${host}:${port}/`);
   await expect.poll(async () => (await states(page)).filter(([t, d]) => t === "match" && d === "none").length).toBe(2);
@@ -73,6 +73,7 @@ test("text-matching rule hides only matching elements, including ones added late
   };
   await setOff(true);
   try {
+    await seedRules();
     await page.reload();
     await page.waitForTimeout(1500);
     expect((await states(page)).every(([, d]) => d !== "none")).toBe(true);
@@ -84,8 +85,9 @@ test("text-matching rule hides only matching elements, including ones added late
 });
 
 test("a host with no rules gets no procedural script (no style attribute written)", async () => {
+  await seedRules();
   const page = await ctx.newPage();
-  await page.goto(`http://no-rules-here.example/`);
+  await page.goto(`http://no-rules-here.invalid:${port}/`);
   await page.waitForTimeout(800);
   expect(await page.evaluate(() => document.querySelectorAll("[style]").length)).toBe(0);
   await page.close();
