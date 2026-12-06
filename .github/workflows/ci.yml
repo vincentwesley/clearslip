@@ -3,9 +3,9 @@ name: CI
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'docs/**']
+    paths: ['**', '!**.md', '!docs/**', 'docs/STORE-LISTING.md', 'CHANGELOG.md']
   pull_request:
-    paths-ignore: ['**.md', 'docs/**']
+    paths: ['**', '!**.md', '!docs/**', 'docs/STORE-LISTING.md', 'CHANGELOG.md']
 
 permissions:
   contents: read

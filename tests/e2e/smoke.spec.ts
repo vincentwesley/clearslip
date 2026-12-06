@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const dist = process.env.CLEARSLIP_DIST ?? path.join(root, "dist"); // test:zip points this at the unpacked zip
+const zipRun = !!process.env.CLEARSLIP_DIST; // release build has no popup ?url=/?tabId= hooks
 const AD = "https://ib.adnxs.com/clearslip-e2e.js";
 
 function ruleCount(): number {
@@ -108,6 +109,7 @@ test.describe("rules", () => {
   });
 
   test("pausing from the popup reloads the tab and lets the blocked request through", async () => {
+    test.skip(zipRun, "needs the e2e popup hooks");
     const page = await ctx.newPage();
     const ad: string[] = [];
     page.on("requestfailed", (r) => r.url() === AD && ad.push(r.failure()?.errorText ?? "failed"));
@@ -130,6 +132,7 @@ test.describe("rules", () => {
   });
 
   test("popup lists what was blocked on the page", async () => {
+    test.skip(zipRun, "needs the e2e popup hooks");
     await adOutcome(true); // page stays open so matches keep their tab id
     const tabId = await sw.evaluate(async () => {
       const { rulesMatchedInfo } = await chrome.declarativeNetRequest.getMatchedRules({});
@@ -145,6 +148,7 @@ test.describe("rules", () => {
 });
 
 test.describe("popup", () => {
+  test.skip(zipRun, "needs the e2e popup hooks");
   test("loads without console errors; the switch toggles and persists", async () => {
     const errors: string[] = [];
     const p = await ctx.newPage();

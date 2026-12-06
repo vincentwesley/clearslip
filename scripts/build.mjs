@@ -2,6 +2,9 @@ import { build } from "esbuild";
 import { cpSync, rmSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 
+// Test-only popup hooks (`?url=`, `?tabId=`) exist only in e2e builds: `npm run build:e2e` or CLEARSLIP_E2E=1. Release builds compile them out.
+const e2e = process.env.CLEARSLIP_E2E === "1" || process.argv.includes("--e2e");
+
 rmSync("dist", { recursive: true, force: true });
 await build({
   entryPoints: ["src/background.ts", "src/content.ts", "src/sidepanel.ts", "src/sidepanel.css", "src/popup.ts", "src/popup.css"],
@@ -10,6 +13,7 @@ await build({
   format: "esm",
   target: "chrome121",
   minify: true,
+  define: { __E2E__: String(e2e) },
   loader: { ".woff2": "file", ".webp": "file" },
   assetNames: "assets/[name]-[hash]",
 });

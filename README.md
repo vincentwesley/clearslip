@@ -32,7 +32,6 @@ Full policy: [docs/PRIVACY.md](docs/PRIVACY.md). Store listing text: [docs/STORE
 - `sidePanel`: opens the privacy receipt and credits in Chrome's side panel.
 - `scripting` and access to all sites: needed to hide leftover ad boxes by adding a stylesheet to the pages you visit, and to run the YouTube video-ad script on YouTube. Clearslip sends nothing anywhere.
 - `webRequest`: to list the requests Clearslip blocked on the page; observed locally, never sent anywhere. Clearslip does not change or delay any request with it.
-- `activeTab`: when you open the popup, Chrome lets Clearslip read the address of the current tab to show its hostname and pause Clearslip for that site. Gives no access to page content and shows no install warning.
 
 The one content script declared in the manifest only asks the extension to add the stylesheet; it never reads or changes the page itself. The YouTube video-ad script (`src/youtube.ts`) is registered with `scripting` on YouTube only, runs in the page's own context so it can see the player's data, and removes only ad entries from it; it never touches the page's elements. The element picker is not a content script: it is injected with `scripting` into the current tab only after you click "Hide something on this page", and needs no extra permission.
 
@@ -46,7 +45,7 @@ Open `chrome://extensions`, enable Developer mode, choose "Load unpacked" and se
 ## Development
 ```bash
 npm run check      # typecheck + lint + unit tests
-npm run test:e2e   # builds, then headless Playwright against the unpacked extension (local only)
+npm run test:e2e   # builds (with the test-only popup hooks), then headless Playwright against the unpacked extension (local only)
 node scripts/render-icons.mjs   # re-render icon PNGs from static/icons/icon.svg
 ```
 
