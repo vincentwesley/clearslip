@@ -27,10 +27,14 @@
     }
   },
   "side_panel": { "default_path": "sidepanel.html" },
+  "web_accessible_resources": [
+    { "resources": ["surrogates/*"], "matches": ["<all_urls>"], "use_dynamic_url": true }
+  ],
   "background": { "service_worker": "background.js", "type": "module" },
   "declarative_net_request": {
     "rule_resources": [
       { "id": "compact", "enabled": true, "path": "rulesets/compact.json" },
+      { "id": "transforms", "enabled": true, "path": "rulesets/transforms.json" },
       { "id": "detail-easylist", "enabled": false, "path": "rulesets/detail-easylist.json" },
       { "id": "detail-easyprivacy", "enabled": false, "path": "rulesets/detail-easyprivacy.json" },
       { "id": "detail-clearslip-sg", "enabled": false, "path": "rulesets/detail-clearslip-sg.json" }

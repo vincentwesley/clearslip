@@ -1,5 +1,7 @@
 // Release safety checks, run by `npm run check`: versions agree, ruleset budgets hold, ruleset file set is fixed.
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
+import { SURROGATES } from "../src/compiler/surrogates.ts";
 import { compile, COMPACT_MAX, REGEX_MAX } from "../src/compiler/emit.ts";
 import { LIST_IDS, RULESET_IDS } from "../src/compiler/types.ts";
 
@@ -39,8 +41,21 @@ for (const id of RULESET_IDS) {
 }
 if (enabledRegex > REGEX_MAX) fail(`enabled rulesets hold ${enabledRegex} regex rules > ${REGEX_MAX}`);
 
+// Static "unsafe" rules (redirect) are capped at 5000 by Chrome; transforms is all redirects.
+const UNSAFE_MAX = 5000;
+if (r.rulesets.transforms.length > UNSAFE_MAX) fail(`transforms ${r.rulesets.transforms.length} rules > ${UNSAFE_MAX}`);
+
+// Every surrogate the compiler can emit ships, and every list matches the hash in SOURCES.json
+for (const f of Object.keys(SURROGATES)) if (!existsSync(new URL(`../static/surrogates/${f}`, import.meta.url))) fail(`static/surrogates/${f} is missing`);
+const sources: { id: string; sha256: string }[] = JSON.parse(read("lists/SOURCES.json"));
+for (const id of LIST_IDS) {
+  const want = sources.find((s) => s.id === id)?.sha256;
+  const got = createHash("sha256").update(readFileSync(new URL(`../lists/${id}.txt`, import.meta.url))).digest("hex");
+  if (want !== got) fail(`lists/${id}.txt sha256 does not match lists/SOURCES.json (run npm run lists:update)`);
+}
+
 if (errors.length) {
   console.error("check-release failed:\n- " + errors.join("\n- "));
   process.exit(1);
 }
-console.log(`check-release ok: v${v}, compact ${r.rulesets.compact.length}/${COMPACT_MAX}, regex ${enabledRegex}/${REGEX_MAX}`);
+console.log(`check-release ok: v${v}, compact ${r.rulesets.compact.length}/${COMPACT_MAX}, transforms ${r.rulesets.transforms.length}/${UNSAFE_MAX}, regex ${enabledRegex}/${REGEX_MAX}`);

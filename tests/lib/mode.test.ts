@@ -19,6 +19,11 @@ describe("pickMode", () => {
     const b = pickMode(counts, a === "detail" ? ["detail-easylist", "detail-easyprivacy"] : ["compact"], free(a === "detail" ? ["detail-easylist", "detail-easyprivacy"] : ["compact"]));
     expect(b).toBe(a);
   });
+  it("does not credit the always-on transforms ruleset", () => {
+    const c = { ...counts, transforms: 50 };
+    expect(pickMode(c, ["compact", "transforms"], 499)).toBe("compact");
+    expect(pickMode(c, ["compact", "transforms"], 500)).toBe("detail");
+  });
   it("is compact with no data", () => {
     expect(pickMode({}, [], 1e6)).toBe("compact");
   });

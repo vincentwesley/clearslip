@@ -1,3 +1,4 @@
+import { SURROGATES, surrogateFor } from "./surrogates.ts";
 import type { Filter, ListId, ParseResult } from "./types.ts";
 
 export const TYPE_MAP: Record<string, string> = {
@@ -21,7 +22,7 @@ export const TYPE_MAP: Record<string, string> = {
 };
 
 const UNSUPPORTED = new Set([
-  "redirect", "redirect-rule", "removeparam", "queryprune", "csp", "popunder", "rewrite",
+  "queryprune", "csp", "popunder", "rewrite",
   "replace", "header", "generichide", "ghide", "elemhide", "ehide", "genericblock", "denyallow",
   "inline-script", "inline-font", "empty", "mp4", "all", "to", "method", "permissions", "urltransform",
 ]);
@@ -48,6 +49,18 @@ export function asciiHost(h: string): string | null {
     }
   }
   return HOST_RE.test(host) ? host : null;
+}
+
+/** `google.*` entity domains expand to these TLDs at compile time (the one place to edit). */
+export const ENTITY_TLDS = ["com", "co.uk", "de", "fr", "it", "es", "ca", "com.au", "co.jp", "co.in", "com.br", "com.sg", "nl", "pl", "ru", "com.mx", "co.id", "com.tr"];
+
+/** A domain from a filter's domain list as hosts: `a.com` -> [a.com], `google.*` -> google.<each TLD>; null if invalid. */
+export function expandDomain(bare: string): string[] | null {
+  const entity = bare.endsWith(".*");
+  const base = entity ? bare.slice(0, -2) : bare;
+  if (base.includes("*")) return null;
+  const hosts = (entity ? ENTITY_TLDS.map((t) => `${base}.${t}`) : [base]).map(asciiHost);
+  return hosts.every((h) => h !== null) ? hosts : null;
 }
 
 const ESC_WEIGHT: Record<string, number> = { w: 4, W: 4, s: 2, S: 2, D: 4, d: 1 };
@@ -134,11 +147,17 @@ export function parseLine(rawLine: string, list: ListId): ParseResult | null {
       for (const d of value.split("|")) {
         if (d === "") continue;
         const [n, bare] = splitNeg(d);
-        if (bare.endsWith(".*")) return fail("domain-entity");
-        const h = asciiHost(bare);
-        if (!h) return fail("domain-invalid");
-        (n ? f.notDomains : f.domains).push(h);
+        const hs = expandDomain(bare);
+        if (!hs) return fail(bare.includes("*") ? "domain-entity" : "domain-invalid");
+        (n ? f.notDomains : f.domains).push(...hs);
       }
+    } else if (key === "redirect" || key === "redirect-rule") {
+      const file = neg || exception ? undefined : surrogateFor(value);
+      if (!file) return fail(`option-${key}`);
+      f.redirect = { file, rule: key === "redirect-rule" };
+    } else if (key === "removeparam") {
+      if (neg || exception || !/^[\w.-]+$/.test(value)) return fail("option-removeparam"); // plain names only
+      f.removeParam = value;
     } else if (key in TYPE_MAP) {
       (neg ? f.notTypes : f.types).push(TYPE_MAP[key]);
     } else if (UNSUPPORTED.has(key)) return fail(`option-${key}`);
@@ -152,6 +171,13 @@ export function parseLine(rawLine: string, list: ListId): ParseResult | null {
     f.document = true;
     f.types = [];
   }
+
+  // $redirect: only the surrogate's own types; $removeparam: navigations unless the filter names types.
+  if (f.redirect) {
+    const can = SURROGATES[f.redirect.file];
+    f.types = (f.types.length ? f.types.filter((t) => can.includes(t)) : can).filter((t) => !f.notTypes.includes(t));
+    if (f.types.length === 0) return fail("redirect-type");
+  } else if (f.removeParam && f.types.length === 0) f.types = ["main_frame", "sub_frame"];
 
   // $popup: DNR cannot tell a pop-up from any other top-level navigation, so it becomes a main_frame
   // rule. Blocks only for a whole host (`||host^`) and only third-party (a site's own pages stay
@@ -174,7 +200,7 @@ export function parseLine(rawLine: string, list: ListId): ParseResult | null {
     if (p.startsWith("||*") || /\s/.test(p) || inner.includes("|")) return fail("invalid-pattern");
     const wildcardOnly = /^\*+$/.test(p);
     f.pattern = f.matchCase ? p : p.toLowerCase();
-    if ((p === "" || wildcardOnly) && f.domains.length === 0) return fail("empty-pattern");
+    if ((p === "" || wildcardOnly) && f.domains.length === 0 && !f.removeParam) return fail("empty-pattern");
     if (wildcardOnly) f.pattern = "";
   }
   return { ok: true, filter: f };

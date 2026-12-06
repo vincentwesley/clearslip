@@ -13,7 +13,7 @@ const sorted = (a: string[]) => [...a].sort();
 export function filterKey(f: Filter): string {
   return JSON.stringify([
     f.exception, f.kind, f.pattern, sorted(f.types), sorted(f.notTypes), f.thirdParty,
-    sorted(f.domains), sorted(f.notDomains), f.matchCase, f.important, f.document,
+    sorted(f.domains), sorted(f.notDomains), f.matchCase, f.important, f.document, f.redirect?.file, f.redirect?.rule, f.removeParam,
   ]);
 }
 
@@ -51,6 +51,28 @@ export function dedupe(items: Item[], merge: boolean) {
     else dupes.push(it);
   }
   return { items: [...seen.values()], dupes };
+}
+
+const paramsOf = (r: RuleBody): string[] | null => {
+  const t = r.action.redirect;
+  return t && "transform" in t ? t.transform.queryTransform.removeParams : null;
+};
+
+/** Transform rules: identical rules collapse, and removeParams rules with identical conditions (per list) share one rule. */
+export function mergeParams(items: Item[]): Item[] {
+  const groups = new Map<string, Item>();
+  for (const it of items) {
+    const params = paramsOf(it.rule);
+    const k = it.list + JSON.stringify(params ? { ...it.rule, action: { type: "redirect" } } : it.rule);
+    const prev = groups.get(k);
+    if (!prev) groups.set(k, { ...it, f: [...it.f], rule: structuredClone(it.rule) });
+    else {
+      prev.f.push(...it.f);
+      const have = paramsOf(prev.rule);
+      if (params && have) have.push(...params.filter((p) => !have.includes(p)));
+    }
+  }
+  return [...groups.values()];
 }
 
 const PURE_HOST = /^\|\|([a-z0-9]([a-z0-9.-]*[a-z0-9])?)\^$/;

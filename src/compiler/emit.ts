@@ -1,5 +1,5 @@
 import { compileCosmetic } from "./cosmetic.ts";
-import { applyBadfilter, applyRegexBudget, capCompact, dedupe, mergeHosts } from "./optimise.ts";
+import { applyBadfilter, applyRegexBudget, capCompact, dedupe, mergeHosts, mergeParams } from "./optimise.ts";
 import type { Item } from "./optimise.ts";
 import { parseLine } from "./parse.ts";
 import { toRule } from "./to-dnr.ts";
@@ -52,13 +52,19 @@ export function compile(
   const rb = applyRegexBudget(bf.kept, REGEX_MAX);
   rb.over.forEach((f) => skip(perList, f.list, "regex-budget"));
 
+  const isTransform = (f: Filter) => f.redirect !== undefined || f.removeParam !== undefined;
+  const transforms = mergeParams(
+    rb.kept.filter(isTransform).map((f): Item => ({ list: f.list, rule: toRule(f), f: [f.raw] })),
+  );
+  transforms.forEach((i) => (perList[i.list].converted += i.f.length));
+
   const detail: Record<ListId, Item[]> = { easylist: [], easyprivacy: [], "clearslip-sg": [] };
   for (const { id } of lists) {
-    const items = rb.kept.filter((f) => f.list === id).map((f): Item => ({ list: id, rule: toRule(f), f: [f.raw] }));
+    const items = rb.kept.filter((f) => f.list === id && !isTransform(f)).map((f): Item => ({ list: id, rule: toRule(f), f: [f.raw] }));
     const d = dedupe(items, false);
     d.dupes.forEach((i) => skip(perList, i.list, "duplicate"));
     detail[id] = d.items;
-    perList[id].converted = d.items.length;
+    perList[id].converted += d.items.length;
   }
 
   const merged = dedupe(mergeHosts([...detail.easylist, ...detail.easyprivacy, ...detail["clearslip-sg"]]), true).items;
@@ -66,6 +72,7 @@ export function compile(
 
   const built = {
     compact: build(capped.items, compactEntry),
+    transforms: build(transforms, compactEntry),
     "detail-easylist": build(detail.easylist, detailEntry),
     "detail-easyprivacy": build(detail.easyprivacy, detailEntry),
     "detail-clearslip-sg": build(detail["clearslip-sg"], detailEntry),

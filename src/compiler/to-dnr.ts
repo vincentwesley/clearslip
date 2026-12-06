@@ -1,6 +1,7 @@
 import type { DnrCondition, Filter, RuleBody } from "./types.ts";
 
-export const PRIORITY = { block: 1, allow: 2, important: 3 } as const;
+/** A redirect ties with allow rules (2), where DNR lets the allow win, and beats plain blocks (1). */
+export const PRIORITY = { block: 1, allow: 2, redirect: 2, important: 3 } as const;
 
 export function toRule(f: Filter): RuleBody {
   const c: DnrCondition = {};
@@ -17,6 +18,14 @@ export function toRule(f: Filter): RuleBody {
   if (f.thirdParty !== null) c.domainType = f.thirdParty ? "thirdParty" : "firstParty";
   if (f.domains.length) c.initiatorDomains = f.domains;
   if (f.notDomains.length) c.excludedInitiatorDomains = f.notDomains;
+  if (f.redirect) {
+    const redirect = { extensionPath: `/surrogates/${f.redirect.file}` };
+    return { priority: f.important ? PRIORITY.important : PRIORITY.redirect, action: { type: "redirect", redirect }, condition: c };
+  }
+  if (f.removeParam !== undefined) {
+    const redirect = { transform: { queryTransform: { removeParams: [f.removeParam] } } };
+    return { priority: PRIORITY.block, action: { type: "redirect", redirect }, condition: c };
+  }
   if (f.exception) {
     return { priority: PRIORITY.allow, action: { type: f.document ? "allowAllRequests" : "allow" }, condition: c };
   }
