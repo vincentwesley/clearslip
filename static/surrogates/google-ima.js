@@ -39,7 +39,7 @@
   ima.AdsLoader.prototype = Object.create(Emitter.prototype);
   ima.AdsLoader.prototype.requestAds = function () {
     var self = this;
-    setTimeout(function () { self.emit(new ima.AdErrorEvent(new ima.AdError("Clearslip: ads are blocked", 1005))); }, 0);
+    setTimeout(function () { self.emit(new ima.AdErrorEvent(new ima.AdError("No ads available", 1005))); }, 0);
   };
   ima.AdsLoader.prototype.contentComplete = function () {};
   ima.AdsLoader.prototype.destroy = function () {};

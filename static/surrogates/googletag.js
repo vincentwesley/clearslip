@@ -1,6 +1,6 @@
 // Clearslip surrogate (MIT): minimal window.googletag so pages that call it do not break.
 (function () {
-  var self = function () { return self; };
+  var self = function () { return stub; };
   // A chainable object: every method is a no-op that returns the same object.
   var stub = new Proxy(self, {
     get: function (_t, name) {
