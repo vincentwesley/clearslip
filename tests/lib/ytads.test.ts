@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AD_KEYS, AD_RENDERERS, isAdItem, isVideoSite, isYoutubeApi, mightHaveAds, playbackBlocked, pruneAds, videoAdScript } from "../../src/lib/ytads";
+import { AD_KEYS, AD_RENDERERS, isAdItem, isVideoSite, isYoutubeDataApi, isYoutubeApi, mightHaveAds, playbackBlocked, pruneAds, videoAdScript } from "../../src/lib/ytads";
 
 describe("pruneAds", () => {
   it("removes the ad schedule at the top level and keeps the video", () => {
@@ -182,6 +182,7 @@ describe("videoAdScript", () => {
       runAt: "document_start",
       world: "MAIN",
       allFrames: true,
+      matchOriginAsFallback: true,
       persistAcrossSessions: true,
     });
   });
@@ -192,5 +193,17 @@ describe("videoAdScript", () => {
       "*://*.music.youtube.com/*",
       "*://*.www.youtube-nocookie.com/*",
     ]);
+  });
+});
+
+describe("isYoutubeDataApi", () => {
+  it("matches the data endpoints only", () => {
+    for (const p of ["player", "next", "browse", "reel/reel_item_watch", "get_watch"]) expect(isYoutubeDataApi(`https://www.youtube.com/youtubei/v1/${p}?prettyPrint=false`)).toBe(true);
+    for (const p of ["log_event", "att/get", "playerx", "browser"]) expect(isYoutubeDataApi(`https://www.youtube.com/youtubei/v1/${p}`)).toBe(false);
+    expect(isYoutubeDataApi(undefined)).toBe(false);
+  });
+  it("skips short strings that cannot hold a needle", () => {
+    expect(mightHaveAds('{"a":1}')).toBe(false);
+    expect(mightHaveAds('{"adSlots":[]}')).toBe(true);
   });
 });

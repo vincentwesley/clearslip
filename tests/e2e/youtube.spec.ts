@@ -116,6 +116,21 @@ test("video ad schedules are removed and the video data is kept", async () => {
   await page.close();
 });
 
+test("an about:blank iframe on YouTube gets native-looking hooks too", async () => {
+  const page = await ctx.newPage();
+  await page.goto(WATCH);
+  const r = await page.evaluate(() => {
+    const f = document.createElement("iframe");
+    document.body.appendChild(f); // no src: about:blank, needs matchOriginAsFallback
+    const w = f.contentWindow as Window & typeof globalThis;
+    return { sameParse: w.JSON.parse.toString(), pruned: w.JSON.parse(JSON.stringify({ adPlacements: [1], keep: 1 })), top: JSON.parse.toString() };
+  });
+  expect(r.sameParse).toBe("function parse() { [native code] }");
+  expect(r.top).toBe("function parse() { [native code] }");
+  expect(r.pruned).toEqual({ keep: 1 }); // hooked: the ad key is gone
+  await page.close();
+});
+
 test("switching YouTube off leaves its ads alone, switching it back on removes them again", async () => {
   await send({ type: "setSiteOff", host: "www.youtube.com", off: true });
   let { page, r } = await results();

@@ -45,10 +45,13 @@ export const AD_MARKERS: readonly string[] = ["adClientParams", "engagement-pane
  * something that contains one of these, so `mightHaveAds` is a superset of what `pruneAds` removes
  * (unit-tested). Add a new ad key here and both stay in step.
  */
-const NEEDLES = new RegExp(`"(?:${[...AD_KEYS, ...AD_RENDERERS, ...AD_MARKERS].join("|")})"|${ENFORCEMENT}"`);
+const TOKENS = [...AD_KEYS, ...AD_RENDERERS, ...AD_MARKERS];
+const NEEDLES = new RegExp(`"(?:${TOKENS.join("|")})"|${ENFORCEMENT}"`);
+/** No needle is shorter than this, so a shorter string (most JSON.parse calls) skips the regex pass. */
+const MIN_NEEDLE = Math.min(ENFORCEMENT.length + 1, ...TOKENS.map((t) => t.length + 2));
 
-/** Cheap test on raw JSON text before walking the parsed value: one regex pass (see COMPILER-SPEC, YouTube). */
-export const mightHaveAds = (text: string): boolean => NEEDLES.test(text);
+/** Cheap test on raw JSON text before walking the parsed value: a length check, then one regex pass (see COMPILER-SPEC, YouTube). */
+export const mightHaveAds = (text: string): boolean => text.length >= MIN_NEEDLE && NEEDLES.test(text);
 
 const RENDERER_SET = new Set(AD_RENDERERS);
 const obj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -152,6 +155,16 @@ export function isYoutubeApi(url: unknown): boolean {
   }
 }
 
+/** The /youtubei/v1 calls whose text body carries video or page data (read with Response.text()). */
+export function isYoutubeDataApi(url: unknown): boolean {
+  if (typeof url !== "string") return false;
+  try {
+    return /^\/youtubei\/v1\/(?:player|next|browse|reel|get_watch)(?:\/|$)/.test(new URL(url).pathname);
+  } catch {
+    return false;
+  }
+}
+
 /** youtube.com (www, m, music, ...) and youtube-nocookie.com, with subdomains. */
 export const isVideoSite = (host: string): boolean => VIDEO_SITES.some((s) => host === s || host.endsWith(`.${s}`));
 
@@ -166,6 +179,7 @@ export function videoAdScript(off: readonly string[]) {
     runAt: "document_start" as const,
     world: "MAIN" as const,
     allFrames: true,
+    matchOriginAsFallback: true, // about:blank / srcdoc / blob frames of YouTube get the hooks too (Chrome 119+; manifest minimum is 121)
     persistAcrossSessions: true,
   };
 }
