@@ -59,7 +59,7 @@ test("Report a problem opens a prefilled issue with version + host only (no path
   });
   await p.getByRole("button", { name: /report a problem/i }).click();
   await expect.poll(() => sw.evaluate(() => globalThis.__created.length)).toBe(1);
-  const url: string = (await sw.evaluate(() => globalThis.__created))[0];
+  const url: string = (await sw.evaluate(() => globalThis.__created))[0] ?? "";
   console.log("issue url:", url);
   expect(url.startsWith("https://github.com/vincentwesley/clearslip/issues/new")).toBe(true);
   const q = new URL(url).searchParams;
