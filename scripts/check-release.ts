@@ -14,10 +14,8 @@ const manifest = JSON.parse(read("static/manifest.json"));
 const v = manifest.version as string;
 const pkg = JSON.parse(read("package.json")).version as string;
 const changelog = /^## (\d+\.\d+\.\d+)/m.exec(read("CHANGELOG.md"))?.[1];
-const store = /^Version (\d+\.\d+\.\d+)/m.exec(read("docs/STORE-LISTING.md"))?.[1];
 if (pkg !== v) fail(`package.json ${pkg} != manifest ${v}`);
 if (changelog !== v) fail(`CHANGELOG top entry ${changelog} != manifest ${v}`);
-if (store !== undefined && store !== v) fail(`docs/STORE-LISTING.md ${store} != manifest ${v}`);
 
 // Ruleset file set: manifest declaration vs compiler ids, and dist/manifest.json when built
 const decl = manifest.declarative_net_request.rule_resources as { id: string; enabled: boolean; path: string }[];

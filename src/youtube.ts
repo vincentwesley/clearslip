@@ -85,6 +85,19 @@ function reload(id: string, start: number): void {
   }, 250);
 }
 
+/** Watch, embed and live pages: the only pages where a refused video is reloaded (never Shorts, feeds or Music). */
+const onPlayerPage = (): boolean => location.pathname === "/watch" || /^\/(?:embed|live)\//.test(location.pathname);
+/** The video id the page is showing, for a refusal that does not name it. */
+function pageVideoId(): string | undefined {
+  const v = new URLSearchParams(location.search).get("v");
+  if (v) return v;
+  return /^\/(?:embed|live)\/([\w-]{6,})/.exec(location.pathname)?.[1];
+}
+// Safety stop: at most this many reloads per video per page, even if YouTube keeps alternating between playing and
+// refusing (which resets the variant count), so a page can never reload in a loop.
+const MAX_RELOADS = 6;
+const reloads = new Map<string, number>();
+
 /** Acts on a player response: a refusal switches variant and reloads, a playing video keeps the variant. Never throws. */
 function onResponse(v: unknown): void {
   try {
@@ -92,17 +105,19 @@ function onResponse(v: unknown): void {
     const state = playability(v);
     if (state === undefined || seen.get(v) === state) return;
     seen.set(v, state);
-    const id = videoIdOf(v) ?? new URLSearchParams(location.search).get("v") ?? undefined;
+    const id = videoIdOf(v) ?? pageVideoId();
     if (state === "ok") {
       if (id) fix.played(id);
       report(false);
-    } else if (state === "refused" && id) {
+    } else if (state === "refused" && id && onPlayerPage()) {
       const n = sent.get(id) ?? 0;
       if (counted.get(id) === n) return; // the same refusal, read again
       counted.set(id, n);
-      if (fix.refused(id)) reload(id, startOf(v));
+      const r = (reloads.get(id) ?? 0) + 1;
+      reloads.set(id, r);
+      if (r <= MAX_RELOADS && fix.refused(id)) reload(id, startOf(v));
       else report(true);
-    } else if (playbackBlocked(v) === true) report(true);
+    } else report(playbackBlocked(v) === true || state === "refused");
   } catch {
     /* fail open */
   }
@@ -319,7 +334,6 @@ globalThis.setTimeout = hook(nativeSetTimeout, {
 
 // The player can also mark a video unplayable on its own, after the data arrived. Once a second, on watch and embed
 // pages, the player's current response is checked the same way as data arriving from YouTube.
-const onPlayerPage = (): boolean => location.pathname === "/watch" || location.pathname.startsWith("/embed/") || location.pathname.startsWith("/live/");
 setInterval(() => {
   try {
     if (onPlayerPage()) onResponse(playerEl()?.getPlayerResponse?.());

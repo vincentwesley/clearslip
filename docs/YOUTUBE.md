@@ -1,0 +1,49 @@
+# YouTube in Clearslip (personal build)
+
+Clearslip is for Vin's own use and is coming off the Chrome Web Store (Vin's decision, 11 Dec 2026). Getting past YouTube's
+ad-blocker checks goes against YouTube's Terms of Service, so this part stays out of any store build, and using it
+carries a small risk to the Google account you watch with. Pause Clearslip on YouTube (popup switch) to turn it all off.
+
+## What it does
+All of it is in `src/youtube.ts` (runs inside YouTube's own pages) with pure helpers in `src/lib/ytads.ts` and
+`src/lib/ytplay.ts`. It stores nothing and sends nothing.
+
+1. **Removes the ad schedule** (`adPlacements`, `adSlots`, `playerAds`, ...) and feed, search, Shorts and masthead ads
+   from YouTube's data before the player reads it (since 1.1.0).
+2. **Recovers from the "Something went wrong" refusal** (1.4.0). Since late 2026 YouTube answers some players with
+   `playabilityStatus: UNPLAYABLE`, "Something went wrong. Please try again later.", a "Learn more" link to help
+   answer 3037019, and error code 282054944 in the player. When that arrives (in YouTube's data, or set by the player
+   itself, checked once a second on watch and embed pages), Clearslip:
+   - switches on the next way of asking for a playback without ads (`VARIANTS` in `src/lib/ytplay.ts`): the client
+     screen `CHANNEL`, then two player `params` values;
+   - edits YouTube's next `/youtubei/v1/player` request as YouTube serialises it (`JSON.stringify`), on a copy;
+   - reloads the video at the same time (`movie_player.loadVideoById`);
+   - keeps the way that played for the rest of the tab, and gives up on a video after trying every way (the popup then
+     shows "YouTube is blocking playback" with "Pause on YouTube").
+   Captchas, age gates and private videos are never touched.
+3. **Stops the player's abnormality check**: a callback whose source names `onAbnormalityDetected`, handed to a
+   promise, is replaced with a no-op, so the player cannot mark the video unplayable on its own.
+4. **Skips the 17-second wait**: a timer of exactly 17000 ms with a native-looking callback runs after 17 ms.
+
+Every hook looks like the browser's own function (name, length, `toString`), and every hook fails open: on any error,
+YouTube gets its data unchanged.
+
+## Where the techniques come from
+Watching how maintained, public filter lists handle YouTube (uBlock Origin's "Quick fixes" list, read 2026-12-11).
+Only the ideas and YouTube's own API values were used. uBlock Origin's code is GPL and is never copied here; every
+line in `src/` is Clearslip's own MIT code. Keep it that way (CLAUDE.md).
+
+## When YouTube breaks it again
+YouTube changes this every few weeks. In order:
+1. Update: double-click `update.cmd`, then press the reload arrow on Clearslip in `chrome://extensions`.
+2. Check on real YouTube from your PC: `npm run test:yt` (headless; skips if YouTube shows a captcha).
+3. If a new refusal shape appears, compare it with `playability()` in `src/lib/ytplay.ts`; if a new no-ads request
+   value appears in public lists, add it to `VARIANTS`. Unit tests: `tests/lib/ytplay.test.ts`,
+   `tests/lib/youtube-hooks.test.ts`; stand-in page: `tests/e2e/youtube.spec.ts`.
+4. Meanwhile, "Pause on YouTube" in the popup gets videos playing (with ads).
+
+## Known limits
+- Not yet confirmed on real YouTube (1.4.0 was built in a cloud session that cannot open YouTube). First check: Vin's
+  Chrome, a few videos, a reload, a Short.
+- Reloading drops a playlist's side panel position in some cases; the video itself plays.
+- Ads YouTube stitches into the video stream (SSAP) and sponsor segments a creator records can't be removed.

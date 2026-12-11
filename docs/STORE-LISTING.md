@@ -1,5 +1,7 @@
 # Chrome Web Store listing (paste-ready)
 
+> **Not used any more.** Clearslip is coming off the Chrome Web Store (Vin's decision, 11 Dec 2026) and is a personal build loaded unpacked (see README). Kept for the record only; do not upload.
+
 Version 1.3.0. Images in `docs/store/`: screenshots (1280x800) `1-popup.png`, `2-receipt.png` (Clearslip's own UI only; no screenshots of third-party sites, whose photos and logos are not ours to publish) and small promo tile (440x280) `promo-440x280.png`. Regenerate with `npm run build:e2e && npx playwright test -c tests/store/playwright.store.config.ts` (live network, local only; `--grep promo` for the tile alone).
 
 ## Name

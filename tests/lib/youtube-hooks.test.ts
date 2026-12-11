@@ -1,6 +1,7 @@
 // Loads src/youtube.ts into the node test realm with a minimal window/XMLHttpRequest stand-in and checks the hooks look native.
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+const player = { loadVideoById: vi.fn(), getPlayerResponse: () => undefined };
 const native = {
   parse: JSON.parse,
   toString: Function.prototype.toString,
@@ -33,7 +34,7 @@ beforeAll(async () => {
   vi.stubGlobal("window", globalThis);
   vi.stubGlobal("top", globalThis);
   vi.stubGlobal("location", { origin: "https://www.youtube.com", pathname: "/watch", search: "?v=abc" });
-  vi.stubGlobal("document", { getElementById: () => null });
+  vi.stubGlobal("document", { getElementById: (id: string) => (id === "movie_player" ? player : null) });
   vi.stubGlobal("postMessage", () => undefined);
   vi.stubGlobal("XMLHttpRequest", FakeXhr);
   await import("../../src/youtube");
@@ -182,4 +183,30 @@ describe("keeping videos playing", () => {
     clearTimeout(t);
     expect(plain).toBe(false);
   }, 3000);
+});
+
+describe("reload safety", () => {
+  const forId = (id: string, status: "OK" | "refused") =>
+    native.stringify(
+      status === "OK"
+        ? { playabilityStatus: { status: "OK" }, videoDetails: { videoId: id } }
+        : { playabilityStatus: { status: "UNPLAYABLE", errorScreen: { runs: ["https://support.google.com/youtube/answer/3037019"] } }, videoDetails: { videoId: id } },
+    );
+  const req = (id: string) => ({ videoId: id, context: { client: { clientName: "WEB" } }, playbackContext: { contentPlaybackContext: {} } });
+
+  it("reloads a refused video at the same spot, and never more than six times per video", async () => {
+    player.loadVideoById.mockClear();
+    for (let i = 0; i < 12; i++) {
+      JSON.parse(forId("loop", "refused"));
+      JSON.stringify(req("loop")); // the reload's request
+      JSON.parse(forId("loop", "OK")); // plays, which resets the variant count
+      JSON.stringify(req("loop"));
+    }
+    await new Promise<void>((resolve) => {
+      native.setTimeout(resolve, 600);
+    });
+    const calls = player.loadVideoById.mock.calls.filter(([id]) => id === "loop");
+    expect(calls).toHaveLength(6);
+    expect(calls[0]).toEqual(["loop", 0]);
+  });
 });
