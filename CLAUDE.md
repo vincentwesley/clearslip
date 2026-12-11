@@ -17,3 +17,15 @@ Manifest V3 ad and tracker blocker for Chrome. Network blocking from EasyList + 
 - **Skip-review friendly:** the set of ruleset files in the manifest is fixed. A list refresh may change only their contents.
 - YouTube's own video ads are removed by `src/youtube.ts` (owner, 2026-11-21). Creator sponsor segments and server-stitched ads are out of scope (stated in README). Never copy uBO scriptlets for this.
 - Real data only: the UI shows measured counts, never estimates.
+
+## Progress notes (every session)
+
+Before a session ends, update `docs/next-session.md`. Both of Vin's Claude accounts start from it, and his project tracker is synced from it each day. Keep a `## Status` section at the top of that file with these five lines, current and short:
+
+- Status: one of Next, Planning, Building, In review, Shipped, Paused
+- Updated: the date (YYYY-MM-DD)
+- This session: what changed
+- Next step: the single next thing to do
+- Waiting on Vin: anything only Vin can do, or "nothing"
+
+Commit it with the session's work. Skip this only when the session changed nothing.
