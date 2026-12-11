@@ -1,5 +1,7 @@
 # Releasing a new version
 
+> **Not used any more.** Clearslip is coming off the Chrome Web Store (Vin's decision, 11 Dec 2026) and is a personal build loaded unpacked (see README). Kept for the record only; do not upload.
+
 Every release ends with the same owner step: in the Chrome Web Store dashboard, open **Package**, choose **Upload new package**, pick `extension.zip`, then **Submit for review**.
 
 ## 1. Filter list refresh (the common release: monthly, or when ads slip through)

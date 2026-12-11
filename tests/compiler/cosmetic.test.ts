@@ -22,7 +22,7 @@ describe("parseCosmetic", () => {
   });
   const reason = (l: string) => (parseCosmetic(l) as { reason?: string }).reason;
   it("skip reasons", () => {
-    expect(reason("a.com#?#div:has(.x)")).toBe("procedural");
+    expect(reason("a.com#?#div:xpath(//a)")).toBe("procedural-unsupported");
     for (const s of [":has-text(x)", ":-abp-has(x)", ":xpath(//a)", ":matches-css(color: red)", ":upward(2)", ":remove()", ":style(x:y)"]) expect(reason(`a.com##div${s}`)).toBe("procedural");
     expect(reason("a.com##+js(aopr, x)")).toBe("scriptlet");
     expect(reason("a.com#$#body{x:y}")).toBe("scriptlet");
@@ -80,5 +80,52 @@ describe("compileCosmetic", () => {
   });
   it("css has one rule per selector", () => {
     expect(toCss([".a", "b"])).toBe(".a{display:none!important}\nb{display:none!important}");
+  });
+});
+describe("procedural filters", () => {
+  const p = (l: string) => parseCosmetic(l) as Record<string, unknown>;
+  it("has-text plain and regex, aliases", () => {
+    expect(p("a.com#?#div.x:has-text(Sponsored)")).toMatchObject({ kind: "proc", domains: ["a.com"], node: { c: "div.x", o: [["t", "Sponsored"]] } });
+    expect(p("a.com#?#div:-abp-contains(Ad (x))")).toMatchObject({ node: { c: "div", o: [["t", "Ad (x)"]] } });
+    expect(p("a.com#?#div:has-text(/ad\b/i)")).toMatchObject({ node: { o: [["r", "ad\b", "i"]] } });
+    expect(p("a.com#?#:has-text(x)")).toMatchObject({ node: { c: "*" } });
+  });
+  it("nested has and mixed steps", () => {
+    expect(p("a.com#?#div:has(span:has-text(Ad)):has-text(x)")).toMatchObject({
+      node: { c: "div", o: [["h", { c: "span", o: [["t", "Ad"]] }], ["t", "x"]] },
+    });
+    expect(p("a.com#?#div:-abp-has(a:-abp-contains(y))")).toMatchObject({ node: { o: [["h", { c: "a", o: [["t", "y"]] }]] } });
+  });
+  it("exceptions and negated domains", () => {
+    expect(p("a.com#@?#div:has-text(x)")).toMatchObject({ kind: "proc", exception: true, key: "div:has-text(x)" });
+    const r = compileCosmetic([{ id: "easylist", text: "a.com,~b.a.com#?#div:has-text(x)\na.com#@?#div:has-text(x)" }]);
+    expect(r.procedural.hide["a.com"]).toEqual([{ k: "div:has-text(x)", c: "div", o: [["t", "x"]] }]);
+    expect(r.procedural.unhide).toEqual({ "a.com": ["div:has-text(x)"], "b.a.com": ["div:has-text(x)"] });
+    expect(r.report.proceduralRules).toBe(1);
+  });
+  it("plain :has becomes ordinary CSS", () => {
+    expect(p("a.com#?#div:has(> a.ad)")).toMatchObject({ kind: "hide", selectors: ["div:has(> a.ad)"] });
+    expect(p("a.com#?#div:-abp-has(a.ad)")).toMatchObject({ kind: "hide", selectors: ["div:has(a.ad)"] });
+    expect(p("a.com#@?#div:has(a.ad)")).toMatchObject({ kind: "unhide" });
+  });
+  it("rejects unsupported and unsafe forms with a reason", () => {
+    const reason = (l: string) => p(l).reason;
+    expect(reason("a.com#?#div:xpath(//a)")).toBe("procedural-unsupported");
+    expect(reason("a.com#?#div:matches-css(color: red)")).toBe("procedural-unsupported");
+    expect(reason("a.com#?#div:has-text(x):upward(2)")).toBe("procedural-unsupported");
+    expect(reason("a.com#?#div:has-text(x) > a")).toBe("procedural-unsupported");
+    expect(reason("a.com#?#div:not(:has-text(x))")).toBe("procedural-unsupported");
+    expect(reason("a.com#?#div:has-text(/[/)")).toBe("procedural-regex");
+    expect(reason("a.com#?#div:has-text(/a/g)")).toBe("procedural-regex");
+    expect(reason("a.com#?#div:has-text(/" + "a".repeat(201) + "/)")).toBe("procedural-regex");
+    expect(reason("a.com#?#div:has-text(x")).toBe("procedural-syntax");
+    expect(reason("a.com#?#div:has-text()")).toBe("procedural-syntax");
+    expect(reason("a.com#?#a, b:has-text(x)")).toBe("unsafe-selector");
+    expect(reason("#?#div:has-text(x)")).toBe("procedural-generic");
+    expect(reason("a.com#?#div:has(> a:has-text(x))")).toBe("procedural-unsupported");
+  });
+  it("entity domains expand", () => {
+    const r = compileCosmetic([{ id: "easylist", text: "google.*#?#div:has-text(x)" }]);
+    expect(Object.keys(r.procedural.hide)).toContain("google.co.uk");
   });
 });

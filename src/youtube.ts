@@ -6,13 +6,19 @@
 // Its one message is a window.postMessage to this extension's content script in the same tab ("YouTube still refuses
 // to play"), which the popup reads to offer "Pause on YouTube"; nothing leaves the browser.
 // Ads a creator records into the video itself, and ads YouTube stitches into the video stream, cannot be removed this way.
+//
+// Personal build: when YouTube refuses a video anyway ("Something went wrong", error 282054944), the script asks
+// YouTube for the same video again in a playback context that carries no ads (`lib/ytplay.ts`), by editing the
+// player request as YouTube serialises it, and reloads the video. See docs/YOUTUBE.md.
 import { isYoutubeApi, isYoutubeDataApi, mightHaveAds, playbackBlocked, pruneAds } from "./lib/ytads";
+import { PlaybackFix, isPlayerRequest, playability, videoIdOf } from "./lib/ytplay";
 
 // Ad data can also arrive in server-stitched (SSAP) form: ads inside the video stream, marked in a player
 // response's debug info ("SSAP, AD"). Nothing in the data can remove those, so they are deliberately left alone.
 
 const nativeParse = JSON.parse;
 const nativeStringify = JSON.stringify;
+const nativeToString = Function.prototype.toString;
 
 // Native look. Every hook is a Proxy of the native function, so `.name`, `.length` and the property attributes are the
 // native ones. Only Function.prototype.toString needs help (a Proxy prints "function () { [native code] }"):
@@ -34,14 +40,93 @@ Function.prototype.toString = hook(Function.prototype.toString, {
 });
 
 let blocked = false;
-/** Reports a change in "YouTube refuses to play" (top frame only), then prunes. Returns how many ad entries it removed. Never throws: on any error the page keeps its value. */
+/** Tells the content script (top frame only) whether YouTube still refuses to play, for the popup's notice. */
+function report(b: boolean): void {
+  if (b === blocked || window !== top) return;
+  blocked = b;
+  window.postMessage(b ? "clearslip:yt-blocked" : "clearslip:yt-ok", location.origin);
+}
+
+const fix = new PlaybackFix();
+// The page reads one response many ways (text, then JSON.parse; the player keeps the object and may change its status
+// later), so act on a response only when its state changed, and count at most one refusal per player request sent.
+const seen = new WeakMap<object, string>();
+const sent = new Map<string, number>(); // video id -> player requests serialised for it (0: the page's own first data)
+const counted = new Map<string, number>(); // video id -> the request number whose refusal was already counted
+
+/** Start position to reload at: the response's own start, else the page's `t=` parameter, else 0. */
+function startOf(v: unknown): number {
+  try {
+    const s = (v as { playerConfig?: { playbackStartConfig?: { startSeconds?: unknown } } } | null)?.playerConfig?.playbackStartConfig?.startSeconds;
+    if (typeof s === "number" && s >= 0) return s;
+    const t = Number.parseInt(new URLSearchParams(location.search).get("t") ?? "", 10);
+    return Number.isFinite(t) && t > 0 ? t : 0;
+  } catch {
+    return 0;
+  }
+}
+
+interface Player { loadVideoById?: (id: string, start?: number) => void; getPlayerResponse?: () => unknown }
+const playerEl = (): Player | null => document.getElementById("movie_player") as Player | null;
+
+/** Loads the video again once the player exists (it may not yet, on the first page load). Gives up after ~10 s. */
+function reload(id: string, start: number): void {
+  let n = 0;
+  const t = setInterval(() => {
+    try {
+      const p = playerEl();
+      if (typeof p?.loadVideoById === "function") {
+        clearInterval(t);
+        p.loadVideoById(id, start);
+      } else if (++n > 40) clearInterval(t);
+    } catch {
+      clearInterval(t);
+    }
+  }, 250);
+}
+
+/** Watch, embed and live pages: the only pages where a refused video is reloaded (never Shorts, feeds or Music). */
+const onPlayerPage = (): boolean => location.pathname === "/watch" || /^\/(?:embed|live)\//.test(location.pathname);
+/** The video id the page is showing, for a refusal that does not name it. */
+function pageVideoId(): string | undefined {
+  const v = new URLSearchParams(location.search).get("v");
+  if (v) return v;
+  return /^\/(?:embed|live)\/([\w-]{6,})/.exec(location.pathname)?.[1];
+}
+// Safety stop: at most this many reloads per video per page, even if YouTube keeps alternating between playing and
+// refusing (which resets the variant count), so a page can never reload in a loop.
+const MAX_RELOADS = 6;
+const reloads = new Map<string, number>();
+
+/** Acts on a player response: a refusal switches variant and reloads, a playing video keeps the variant. Never throws. */
+function onResponse(v: unknown): void {
+  try {
+    if (typeof v !== "object" || v === null) return;
+    const state = playability(v);
+    if (state === undefined || seen.get(v) === state) return;
+    seen.set(v, state);
+    const id = videoIdOf(v) ?? pageVideoId();
+    if (state === "ok") {
+      if (id) fix.played(id);
+      report(false);
+    } else if (state === "refused" && id && onPlayerPage()) {
+      const n = sent.get(id) ?? 0;
+      if (counted.get(id) === n) return; // the same refusal, read again
+      counted.set(id, n);
+      const r = (reloads.get(id) ?? 0) + 1;
+      reloads.set(id, r);
+      if (r <= MAX_RELOADS && fix.refused(id)) reload(id, startOf(v));
+      else report(true);
+    } else report(playbackBlocked(v) === true || state === "refused");
+  } catch {
+    /* fail open */
+  }
+}
+
+/** Acts on a player response, then prunes. Returns how many ad entries it removed. Never throws: on any error the page keeps its value. */
 function clean(v: unknown): number {
   try {
-    const b = playbackBlocked(v);
-    if (b !== undefined && b !== blocked && window === top) {
-      blocked = b;
-      window.postMessage(b ? "clearslip:yt-blocked" : "clearslip:yt-ok", location.origin);
-    }
+    onResponse(v);
     return pruneAds(v);
   } catch {
     return 0;
@@ -54,9 +139,13 @@ function cleanOnce(v: unknown): void {
   pruned.add(v);
   clean(v);
 }
+/** Player responses (and objects holding one) always carry this key; a refusal may carry no ad key at all. */
+const PLAYABILITY = '"playabilityStatus"';
+const mightMatter = (text: string): boolean => mightHaveAds(text) || text.includes(PLAYABILITY);
+
 /** Parses, prunes and re-serialises JSON text only when something was removed; anything else is returned untouched. */
 function pruneText(raw: string): string {
-  if (!mightHaveAds(raw)) return raw;
+  if (!mightMatter(raw)) return raw;
   try {
     const v: unknown = nativeParse(raw);
     return clean(v) > 0 ? nativeStringify(v) : raw;
@@ -75,7 +164,7 @@ const urlOf = (r: Response): string | undefined => {
 JSON.parse = hook(nativeParse, {
   apply(target, self, args: Parameters<typeof JSON.parse>) {
     const out: unknown = Reflect.apply(target, self, args);
-    if (typeof args[0] === "string" && mightHaveAds(args[0])) clean(out);
+    if (typeof args[0] === "string" && mightMatter(args[0])) clean(out);
     return out;
   },
 });
@@ -177,3 +266,78 @@ const guard: ProxyHandler<typeof Object.defineProperty> = {
 };
 Object.defineProperty = hook(Object.defineProperty, guard);
 Reflect.defineProperty = hook(Reflect.defineProperty, guard as unknown as ProxyHandler<typeof Reflect.defineProperty>);
+
+// ---- Keeping videos playing (personal build, docs/YOUTUBE.md) ----
+
+// The player request: once a refusal switched on a variant, YouTube's own JSON.stringify of a /youtubei/v1/player
+// request body returns the edited body (a copy is edited; the page's object is left as it was).
+JSON.stringify = hook(nativeStringify, {
+  apply(target, self, args: Parameters<typeof JSON.stringify>) {
+    try {
+      const req = args[0];
+      if (isPlayerRequest(req)) {
+        sent.set(req.videoId, (sent.get(req.videoId) ?? 0) + 1);
+        if (fix.current) {
+          const copy: unknown = nativeParse(Reflect.apply(target, self, [req]) as string);
+          if (fix.edit(copy)) return Reflect.apply(target, self, [copy, ...args.slice(1)]);
+        }
+      }
+    } catch {
+      /* fail open: serialise what the page gave */
+    }
+    return Reflect.apply(target, self, args);
+  },
+});
+
+// The player's own check: when it decides something is abnormal it runs a callback (its source names
+// "onAbnormalityDetected") that marks the video unplayable. Such a callback, handed to a promise, is swapped for a
+// no-op. Sources are read with the native toString and remembered per function, so the check stays cheap.
+const ABNORMAL = "onAbnormalityDetected";
+const verdict = new WeakMap<object, boolean>();
+const noop = (): void => undefined;
+function abnormal(f: unknown): boolean {
+  if (typeof f !== "function") return false;
+  let v = verdict.get(f);
+  if (v === undefined) {
+    try {
+      v = (Reflect.apply(nativeToString, f, []) as string).includes(ABNORMAL);
+    } catch {
+      v = false;
+    }
+    verdict.set(f, v);
+  }
+  return v;
+}
+Promise.prototype.then = hook(Promise.prototype.then, {
+  apply(target, self, args: unknown[]) {
+    if (abnormal(args[0])) args = [noop, ...args.slice(1)];
+    return Reflect.apply(target, self, args);
+  },
+});
+
+// A fixed 17-second wait YouTube can put before playback for some viewers: a timer of exactly 17000 ms whose
+// callback is a bound (native-looking) function runs after 17 ms instead. Every other timer is untouched.
+const PENALTY_MS = 17000;
+const nativeSetTimeout = setTimeout;
+globalThis.setTimeout = hook(nativeSetTimeout, {
+  apply(target, self, args: unknown[]) {
+    try {
+      if (args[1] === PENALTY_MS && typeof args[0] === "function" && (Reflect.apply(nativeToString, args[0], []) as string).includes("[native code]")) {
+        args = [args[0], 17, ...args.slice(2)];
+      }
+    } catch {
+      /* fail open */
+    }
+    return Reflect.apply(target, self, args);
+  },
+}) as typeof setTimeout;
+
+// The player can also mark a video unplayable on its own, after the data arrived. Once a second, on watch and embed
+// pages, the player's current response is checked the same way as data arriving from YouTube.
+setInterval(() => {
+  try {
+    if (onPlayerPage()) onResponse(playerEl()?.getPlayerResponse?.());
+  } catch {
+    /* fail open */
+  }
+}, 1000);

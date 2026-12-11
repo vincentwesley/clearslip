@@ -1,5 +1,7 @@
 # Chrome Web Store listing (paste-ready)
 
+> **Not used any more.** Clearslip is coming off the Chrome Web Store (Vin's decision, 11 Dec 2026) and is a personal build loaded unpacked (see README). Kept for the record only; do not upload.
+
 Version 1.3.0. Images in `docs/store/`: screenshots (1280x800) `1-popup.png`, `2-receipt.png` (Clearslip's own UI only; no screenshots of third-party sites, whose photos and logos are not ours to publish) and small promo tile (440x280) `promo-440x280.png`. Regenerate with `npm run build:e2e && npx playwright test -c tests/store/playwright.store.config.ts` (live network, local only; `--grep promo` for the tile alone).
 
 ## Name
@@ -48,7 +50,7 @@ Blocks ads and trackers on web pages, including YouTube video ads.
 - `declarativeNetRequestFeedback`: lets the popup read which rules matched on the current tab so it can show what was blocked.
 - `storage`: remembers the sites you paused Clearslip on, your hide rules and the active ruleset mode, on your device only; keeps the in-memory privacy receipt.
 - `sidePanel`: opens the privacy receipt and credits in Chrome's side panel.
-- `scripting`: injects the cosmetic stylesheet that hides leftover ad boxes and your hide rules, the element picker, which runs only after you click "Hide something on this page", and, on YouTube only, a script that removes ads from YouTube's page and player data before they are shown.
+- `scripting`: injects the cosmetic stylesheet that hides leftover ad boxes and your hide rules, a small script that, only on sites with text-matching hide rules, reads element text locally to hide matching ad boxes (it only sets display:none and sends nothing), the element picker, which runs only after you click "Hide something on this page", and, on YouTube only, a script that removes ads from YouTube's page and player data before they are shown.
 - `webRequest`: observe-only; lists the requests Clearslip blocked on the page for the privacy receipt. Clearslip does not change, delay or send anything with it.
 - Host access `<all_urls>`: ad boxes and trackers can be on any site, so Clearslip must add its hiding stylesheet and block requests on every site you visit, and run its ad-removal script on YouTube; it sends nothing anywhere.
 
