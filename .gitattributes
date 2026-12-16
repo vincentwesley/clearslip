@@ -1,2 +1,4 @@
 # Lists are hashed byte for byte (lists/SOURCES.json), so never convert their line endings.
 lists/*.txt text eol=lf
+# Windows scripts must keep CRLF line endings.
+*.cmd text eol=crlf

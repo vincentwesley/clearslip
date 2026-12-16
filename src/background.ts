@@ -2,6 +2,8 @@
 import { DETAIL_IDS, RULESET_IDS, type Report } from "./compiler/types.ts";
 import { toCss, type Specific } from "./compiler/cosmetic.ts";
 import { planCosmetic } from "./lib/cosmetic";
+import { planProcedural } from "./lib/procedural";
+import type { PRule, Procedural } from "./compiler/procedural.ts";
 import { offCache } from "./lib/offcache";
 import { issueToken, PICKER_TOKEN_KEY, tokenValid, type Tokens } from "./lib/pickertoken";
 import { pickMode, type Mode } from "./lib/mode";
@@ -132,6 +134,7 @@ const once = <T>(name: string) => {
     ));
 };
 const loadSpecific = once<Specific>("cosmetic-specific");
+const loadProcedural = once<Procedural>("cosmetic-procedural");
 const loadGeneric = once<string[]>("cosmetic-generic"); // only needed when a frame has generic exceptions
 const genericMinus = new Map<string, Promise<string>>(); // generic exceptions (joined) -> CSS of generic minus them
 
@@ -154,12 +157,22 @@ async function skipBroadZaps(target: { tabId: number; frameIds: number[] }, sels
   if (keep.length) await chrome.scripting.insertCSS({ target, origin: "USER", css: toCss(keep) });
 }
 
+// Procedural rules (text matching): inject the isolated-world matcher, then hand it this frame's rules. Same world, so the global persists between calls.
+async function runProcedural(target: { tabId: number; frameIds: number[] }, rules: PRule[]): Promise<void> {
+  await chrome.scripting.executeScript({ target, files: ["procedural.js"] });
+  await chrome.scripting.executeScript({
+    target,
+    args: [rules],
+    func: (r: PRule[]) => (globalThis as { clearslipProcedural?: (x: PRule[]) => void }).clearslipProcedural?.(r),
+  });
+}
+
 async function injectCosmetic(sender: chrome.runtime.MessageSender): Promise<void> {
   const tabId = sender.tab?.id;
   const site = hostFromUrl(sender.tab?.url);
   if (tabId === undefined || sender.frameId === undefined || !site) return;
   const frame = hostFromUrl(sender.url) ?? site; // about:blank / srcdoc frames inherit the site
-  const [specific, off, zaps] = await Promise.all([loadSpecific(), readOff(), readZaps()]);
+  const [specific, off, zaps, proc] = await Promise.all([loadSpecific(), readOff(), readZaps(), loadProcedural()]);
   if (siteIsOff(off, site)) return;
   const plan = planCosmetic(site, frame, specific);
   const target = { tabId, frameIds: [sender.frameId] };
@@ -167,6 +180,8 @@ async function injectCosmetic(sender: chrome.runtime.MessageSender): Promise<voi
   const calls: Promise<void>[] = [];
   const mine = zapCss(zaps, site); // the user's own rules apply even where a list says noCosmetic
   if (mine) calls.push(insert({ css: mine }).then(() => skipBroadZaps(target, zapsFor(zaps, site), mine)).catch((e) => logDebug("zap sheet", e)));
+  const rules = planProcedural(site, frame, proc, specific.noCosmetic);
+  if (rules.length) calls.push(runProcedural(target, rules).catch((e) => logDebug("procedural", e)));
   if (!plan) return void (await Promise.all(calls));
   if (plan.file) calls.push(insert({ files: ["rulesets/cosmetic-generic.css"] }));
   else if (plan.genericOff.length) {

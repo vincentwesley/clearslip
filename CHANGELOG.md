@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0 — 2026-12-11 (personal build, not on the Chrome Web Store)
+- Personal use only: Clearslip is coming off the Chrome Web Store (Vin's decision, 11 Dec 2026). Build it with `update.cmd` and load `dist/` unpacked; see README.
+- YouTube: when YouTube refuses a video with "Something went wrong. Please try again later." (error 282054944), Clearslip asks YouTube for the same video again in a playback context that carries no ads and reloads it at the same spot, trying up to three ways and keeping the one that works for the rest of the tab. It also stops the player's own "abnormality" check from marking a video unplayable, and skips a fixed 17-second wait before playback. See `docs/YOUTUBE.md`.
+- Procedural element hiding (from the 1.4 branch): EasyList `#?#` rules (`:has-text`, nested `:has`) now hide leftover ad boxes on the sites they name.
+- Updating: `update.cmd` pulls, installs and builds in one double-click; a failed build keeps the previous working copy in `dist/`.
+
 ## 1.3.0 — 2026-12-06
 - YouTube: harder to detect. Every hook now looks and behaves exactly like the browser's own function (name, length, text), errors reach the page unchanged, and helper frames YouTube creates are covered too. YouTube data read as text (`Response.text()`) is cleaned as well, and a page-defined getter on the first page's data no longer slips past.
 - Stand-ins for blocked ad scripts: when a list blocks Google's ad tag or IMA video-ad SDK (and a few others), the page gets a small Clearslip stand-in instead, so video players and layouts keep working. Kept in their own rule set so future list-only updates still qualify for fast store review.

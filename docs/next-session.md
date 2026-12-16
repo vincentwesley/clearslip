@@ -1,6 +1,13 @@
 > Update at the end of any session that changed state. Keep it lean.
 
-Continue work on **Clearslip** (folder `C:\Coding Projects\clearslip`; public repo github.com/vincentwesley/clearslip). Store: 1.0.1 live (1.2.0 may be pending review). **1.3.0 on branch `release/1.3.0`, fully tested, unpushed until the owner OKs; owner uploads with `docs/UPLOAD-GUIDE.md`.**
+## Status
+- Status: In review
+- Updated: 2026-12-11
+- This session: personal build 1.4.0 on branch `claude/personal-youtube-fix` (PR, not merged): YouTube "Something went wrong" (282054944) recovery, `update.cmd` one-click build, store docs marked unused, v1.4 procedural hiding included.
+- Next step: Vin loads the build unpacked and plays a few YouTube videos; then merge the PR.
+- Waiting on Vin: test on real YouTube in his Chrome (and `npm run test:e2e` + `npm run test:yt` on his PC; the cloud session had no browser); take the extension off the Chrome Web Store (his decision 2026-12-11).
+
+Continue work on **Clearslip** (folder `C:\Coding Projects\clearslip`; public repo github.com/vincentwesley/clearslip). **Personal build, loaded unpacked; coming off the Chrome Web Store (owner, 2026-12-11). Never publish it to a store.**
 
 ## Before anything
 1. Read `CLAUDE.md`, `docs/PLAN.md`, `docs/COMPILER-SPEC.md`.
@@ -15,6 +22,8 @@ Continue work on **Clearslip** (folder `C:\Coding Projects\clearslip`; public re
 - Do not rebuild `dist/` while a benchmark or real-site run is in progress. Any Playwright run wipes `test-results/` (copy screenshots out first).
 
 ## Current state
+- 2026-12-11: **Personal build only.** Vin is taking Clearslip off the Chrome Web Store to free the slot; it is built with `update.cmd` and loaded unpacked. **1.4.0 on `claude/personal-youtube-fix`** (branched from `v1.4/procedural`, so it includes the procedural hiding): YouTube refused videos with UNPLAYABLE + "Something went wrong" + help answer 3037019 (player error 282054944). New `src/lib/ytplay.ts` + `src/youtube.ts`: on a refusal, next variant (client screen CHANNEL, params eAFgAQ, params oAEBogYBLg) is applied to the player request in a `JSON.stringify` hook and the video is reloaded with `movie_player.loadVideoById`; variant kept per tab; max 6 reloads per video; `onAbnormalityDetected` promise callbacks swapped for a no-op; 17000 ms native-callback timer cut to 17 ms; 1 s player poll on watch/embed/live. Techniques from uBO Quick fixes (read only, GPL, nothing copied). Build keeps the previous `dist/` if it fails. Green in the cloud: check 331 unit, build. **Not run (no browser in the cloud container): test:e2e (new stand-in refusal test in youtube.spec.ts), test:yt, test:real.** Details: `docs/YOUTUBE.md`.
+- 2026-12-06 (later): **1.4 in progress on branch `v1.4/procedural`** (pushed, not merged): EasyList `#?#` procedural hiding (`:has-text`, nested `:has`, `-abp-` aliases; 639 per-host rules on 386 hosts; plain `:has` emitted as CSS), isolated-world `procedural.js` injected only into frames whose host has rules, display:none only. Green: check 311 unit, e2e 50/50, test:real 7/7. Release it with the next store upload (minor bump to 1.4.0, normal review).
 - 2026-12-06: **1.3.0** (plan from research: uBOL/AdGuard/CWS policy). YouTube hooks look native (toString/name/length via one toString Proxy + WeakMap), `Response.text()` pruned, `matchOriginAsFallback`; own MIT redirect surrogates (`static/surrogates/`) in a new always-on `transforms` ruleset (redirect + removeparam: "unsafe" rules kept out of `compact` so list refreshes stay skip-review if transforms.json is unchanged); entity domains (`google.*`) expanded; lists refreshed + sha256-checked; transactional pause with rollback, cached off-list, persisted pending map, one-shot picker token; `activeTab` dropped; popup test hooks only in `npm run build:e2e`. Green: check 300 unit, e2e 47, upgrade 1/1, test:zip, test:real 7/7, test:yt 6/6 (one timing flake on a first run), audit:popup. Code + security review clean. `extension.zip` sha256 3a1561f05970f744670d1f0ab0a3c83ded57bca14bcbe4f92385409947750b30.
 - Skipped on purpose: EasyList Cookie (only mirror is CC BY 3.0, official URL 404), hashed rule IDs (maps are dense arrays), registered generic CSS (would double the 35 ms style cost; author-origin loses to page `!important`).
 
@@ -57,7 +66,7 @@ Continue work on **Clearslip** (folder `C:\Coding Projects\clearslip`; public re
 - YouTube redefine guard does not cover a page-defined getter or delete-then-assign.
 
 ## Owner steps
-1. Follow `docs/UPLOAD-GUIDE.md` (test 1.3.0 unpacked, then upload; cancel a pending 1.2.0 review first).
+1. Double-click `update.cmd` on the PR branch, load `dist/` unpacked, try YouTube. Store upload steps are retired (`docs/UPLOAD-GUIDE.md` kept for the record).
 
 ### Older notes
 - 2026-11-17: logo spec waits for the --logo-x transition before measuring (15s polls).
