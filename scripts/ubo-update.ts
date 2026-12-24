@@ -1,11 +1,14 @@
 // Refreshes vendor/ubo/ from two git checkouts: uBlock Origin's code and its lists. Run on the developer machine only:
 //   git clone --depth 1 https://github.com/gorhill/uBlock && git clone --depth 1 https://github.com/uBlockOrigin/uAssets
 //   node scripts/ubo-update.ts <uBlock folder> <uAssets folder>
-// Files are copied unchanged. The lists are large and mostly about other sites, so youtube.txt is an extract: every line in
-// it is unchanged and says which file and line it came from.
+// Files are copied unchanged. youtube.txt is an extract for the YouTube engine: every line in it is unchanged and says which
+// file and line it came from.
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { UBO_SURROGATES } from "../src/compiler/surrogates.ts";
+import { filesOf, UBO_LISTS } from "./ubo-lists.ts";
 import { vendorHash, youtubeLines } from "./ubo-lib.ts";
 
 const [code, lists] = process.argv.slice(2);
@@ -23,8 +26,19 @@ rmSync(`${out}/uBlock`, { recursive: true, force: true });
 mkdirSync(`${out}/uBlock/src/js/resources`, { recursive: true });
 const js = ["arglist-parser.js", "jsonpath.js", "urlskip.js", ...readdirSync(join(code, "src/js/resources")).filter((f) => f.endsWith(".js")).map((f) => `resources/${f}`)];
 for (const f of js) cpSync(join(code, "src/js", f), `${out}/uBlock/src/js/${f}`);
+const res = "src/web_accessible_resources"; // stand-ins for ad files, and three scripts its lists run by name
+mkdirSync(`${out}/uBlock/${res}`, { recursive: true });
+for (const f of [...new Set([...Object.keys(UBO_SURROGATES), "noeval.js", "popads-dummy.js", "google-ima.js"])]) cpSync(join(code, res, f), `${out}/uBlock/${res}/${f}`);
 cpSync(join(code, "LICENSE.txt"), `${out}/uBlock/LICENSE.txt`);
 cpSync(join(lists, "LICENSE"), `${out}/LICENSE`);
+
+// Every list Clearslip uses, whole. The cookie list is EasyList's, which uBlock Origin passes on (CC BY-SA 3.0 or GPL-3.0).
+rmSync(`${out}/lists`, { recursive: true, force: true });
+mkdirSync(`${out}/lists`);
+for (const name of Object.values(UBO_LISTS).flat()) {
+  const dir = pathToFileURL(`${resolve(lists, name.startsWith("easylist") ? "thirdparties/easylist" : "filters")}/`);
+  for (const f of filesOf(name, dir)) cpSync(new URL(f, dir), `${out}/lists/${f}`);
+}
 
 // The lists uBlock Origin Lite's default ruleset is made of (platform/mv3/rulesets.json), with the ones filters.txt includes.
 const names = ["quick-fixes.txt", "unbreak.txt", "filters.txt", ...readdirSync(join(lists, "filters")).filter((f) => /^filters-(?:\d{4}|general)\.txt$/.test(f)).sort(), "privacy.txt", "ubol-filters.txt"];

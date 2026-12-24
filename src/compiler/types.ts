@@ -2,18 +2,24 @@ import type { CosmeticReport, CosmeticResult } from "./cosmetic.ts";
 
 // Minimal DNR types, defined here so the compiler never depends on @types/chrome.
 // Single source for list and ruleset ids; the manifest, build and runtime all derive from these.
-export const LIST_IDS = ["easylist", "easyprivacy", "clearslip-sg"] as const;
+export const LIST_IDS = ["easylist", "easyprivacy", "clearslip-sg", "ublock", "cookies"] as const;
 export type ListId = (typeof LIST_IDS)[number];
-/** `url` is "" for Clearslip's own list (lists/clearslip-sg.txt): never downloaded. */
+/** `url` is "" for lists that are never downloaded: Clearslip's own (lists/clearslip-sg.txt) and the ones from vendor/ubo/. */
 export const LISTS: Record<ListId, { name: string; url: string }> = {
   easylist: { name: "EasyList", url: "https://easylist.to/easylist/easylist.txt" },
   easyprivacy: { name: "EasyPrivacy", url: "https://easylist.to/easylist/easyprivacy.txt" },
   "clearslip-sg": { name: "Clearslip Singapore list", url: "" },
+  ublock: { name: "uBlock Origin filters", url: "" },
+  cookies: { name: "Cookie notices", url: "" },
 };
+/** The lists that are always on. `cookies` has its own ruleset, behind a switch. */
+export const MAIN_LISTS = ["easylist", "easyprivacy", "clearslip-sg", "ublock"] as const satisfies readonly ListId[];
 
-export const DETAIL_IDS = ["detail-easylist", "detail-easyprivacy", "detail-clearslip-sg"] as const;
+export const DETAIL_IDS = ["detail-easylist", "detail-easyprivacy", "detail-clearslip-sg", "detail-ublock"] as const;
 /** `transforms` holds every redirect and removeParams rule so `compact` stays block/allow only. */
 export const RULESET_IDS = ["compact", "transforms", ...DETAIL_IDS] as const;
+/** The cookie-notice rules (off until the person switches them on). */
+export const COOKIE_RULESET = "cookies";
 export type RulesetId = (typeof RULESET_IDS)[number];
 
 export type RuleActionType = "block" | "allow" | "allowAllRequests" | "redirect";
@@ -35,6 +41,7 @@ export interface DnrCondition {
   requestMethods?: string[];
   excludedRequestMethods?: string[];
   requestDomains?: string[];
+  excludedRequestDomains?: string[];
 }
 
 export interface DnrRule {
@@ -63,6 +70,8 @@ export interface Filter {
   redirect?: { file: string; rule: boolean }; // `$redirect` / `$redirect-rule`: our surrogate (static/surrogates/<file>)
   methods?: string[]; // `$method=get|post`
   notMethods?: string[];
+  to?: string[]; // `$to=a.com`: only requests to these hosts
+  notTo?: string[]; // `$to=~a.com`, `$denyallow=a.com`: not requests to these hosts
   removeParam?: string; // `$removeparam=name`
 }
 

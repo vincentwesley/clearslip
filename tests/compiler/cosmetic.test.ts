@@ -15,8 +15,8 @@ describe("parseCosmetic", () => {
     expect(parseCosmetic("a.com##div:has(> .ad):not(.keep)")).toMatchObject({ kind: "hide", selectors: ["div:has(> .ad):not(.keep)"] });
   });
   it("pure-host network flags", () => {
-    expect(parseCosmetic("@@||a.com^$generichide")).toEqual({ kind: "noGeneric", host: "a.com" });
-    expect(parseCosmetic("@@||a.com^$elemhide")).toEqual({ kind: "noCosmetic", host: "a.com" });
+    expect(parseCosmetic("@@||a.com^$generichide")).toEqual({ kind: "noGeneric", hosts: ["a.com"] });
+    expect(parseCosmetic("@@||a.com^$elemhide")).toEqual({ kind: "noCosmetic", hosts: ["a.com"] });
     expect(parseCosmetic("@@||a.com/x^$elemhide")).toBeNull();
     expect(parseCosmetic("@@://localhost/$generichide")).toBeNull();
   });

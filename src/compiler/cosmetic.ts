@@ -1,6 +1,6 @@
 // Cosmetic filters (element hiding) -> generic CSS + per-host selector tables. Pure: no Chrome or Node APIs.
-import { asciiHost, expandDomain } from "./parse.ts";
-import { needsText, parseProcedural, type PNode, type Procedural } from "./procedural.ts";
+import { expandDomain } from "./domains.ts";
+import { needsText, parseProcedural, splitList, type PNode, type Procedural } from "./procedural.ts";
 import type { ListInput } from "./types.ts";
 
 /** Compact per-host table; see docs/COMPILER-SPEC.md "Cosmetic filtering". */
@@ -34,12 +34,14 @@ export interface CosmeticResult {
 type Line =
   | { kind: "hide" | "unhide"; domains: string[]; notDomains: string[]; selectors: string[] }
   | { kind: "proc"; domains: string[]; notDomains: string[]; node: PNode; key: string; exception: boolean }
-  | { kind: "noGeneric" | "noCosmetic"; host: string }
+  | { kind: "many"; lines: Line[] }
+  | { kind: "noGeneric" | "noCosmetic"; hosts: string[] }
   | { kind: "skip"; reason: string };
 
 const PROCEDURAL =
-  /:(?:has-text|xpath|matches-[a-z-]+|upward|remove|style|contains|if|if-not|nth-ancestor|min-text-length|watch-attr|others|-js-[a-z-]+)\(|:-abp-/i;
-const NET_FLAG = /^@@\|\|([a-z0-9][a-z0-9.-]*)\^\$(generichide|elemhide)$/i;
+  /:(?:has-text|xpath|matches-[a-z-]+|upward|remove(?:-attr|-class)?|shadow|style|contains|if|if-not|nth-ancestor|min-text-length|watch-attr|others|-js-[a-z-]+)\(|:-abp-/i;
+/** `@@||host^$generichide`, and the short names and `@@*$ghide,domain=a|b` that uBlock Origin's lists use. */
+const NET_FLAG = /^@@(?:\|\|([a-z0-9][a-z0-9.-]*(?:\.\*)?)\^?|\*)\$(generichide|elemhide|ghide|ehide)(?:,(?:domain|from)=([^,]+))?$/i;
 const DOMAINS = /^[a-z0-9._*~,-]*$/i;
 
 /**
@@ -75,13 +77,15 @@ export function safeSelectors(raw: string): string[] | null {
 }
 
 /** One list line -> a cosmetic line, a skip with reason, or null when it is not a cosmetic filter. */
-export function parseCosmetic(rawLine: string): Line | null {
+export function parseCosmetic(rawLine: string, ubo = false): Line | null {
   const raw = rawLine.trim();
   if (raw === "" || raw.startsWith("!") || raw.startsWith("[") || raw.startsWith("/")) return null;
   const flag = NET_FLAG.exec(raw);
   if (flag) {
-    const host = asciiHost(flag[1]);
-    return host ? { kind: flag[2].toLowerCase() === "generichide" ? "noGeneric" : "noCosmetic", host } : null;
+    const hosts = (flag[3]?.split("|") ?? [flag[1] ?? ""]).map(expandDomain);
+    if (flag[1] && flag[3]) return null; // a page on one site framed by another: neither host alone
+    if (!hosts.length || hosts.some((h) => h === null)) return null;
+    return { kind: /^g/i.test(flag[2]) ? "noGeneric" : "noCosmetic", hosts: hosts.flat() as string[] };
   }
   const hash = raw.indexOf("#");
   if (hash < 0) return null;
@@ -94,12 +98,20 @@ export function parseCosmetic(rawLine: string): Line | null {
   if (op[0].includes("?") && !isProc) return skip("procedural");
   if (op[0].includes("$") || op[0].includes("%") || sel.startsWith("+js(")) return skip("scriptlet");
   if (sel.startsWith("^")) return skip("html-filter");
-  if (!isProc && PROCEDURAL.test(sel)) return skip("procedural");
+  const steps = isProc || (ubo && PROCEDURAL.test(sel));
+  if (!steps && PROCEDURAL.test(sel)) return skip("procedural");
+  if (ubo && steps) {
+    const list = splitList(sel);
+    if (list.length > 1) return { kind: "many", lines: list.map((x) => parseCosmetic(`${domainPart}${op[0]}${x}`, true)).filter((x) => x !== null) };
+  }
   let node: PNode | undefined;
-  if (isProc) {
-    const p = parseProcedural(sel.trim());
+  let css = sel;
+  if (steps) {
+    const p = parseProcedural(sel.trim(), 0, ubo);
     if (typeof p === "string") return skip(p);
-    if (needsText(p)) node = p;
+    // `.a:style(b: c)` is an ordinary CSS rule.
+    if (p.a?.[0] === "style" && !p.o.length && p.p === undefined && p.m === undefined) css = `${p.c}{${p.a[1]}}`;
+    else if (needsText(p)) node = p;
   }
 
   const domains: string[] = [];
@@ -114,10 +126,10 @@ export function parseCosmetic(rawLine: string): Line | null {
   }
   if (node) {
     if (domains.length === 0) return skip("procedural-generic");
-    return { kind: "proc", domains, notDomains, node, key: sel.trim(), exception: op[0] === "#@?#" };
+    return { kind: "proc", domains, notDomains, node, key: sel.trim(), exception: op[0].startsWith("#@") };
   }
   // Plain CSS only (`:has()` with no text matching): ordinary selector, native :has().
-  const selectors = safeSelectors(isProc ? sel.replace(/:-abp-has\(/gi, ":has(") : sel);
+  const selectors = css !== sel ? [css] : safeSelectors(isProc ? sel.replace(/:-abp-has\(/gi, ":has(") : sel);
   if (!selectors) return skip("unsafe-selector");
   return { kind: op[0] === "#@#" || op[0] === "#@?#" ? "unhide" : "hide", domains, notDomains, selectors };
 }
@@ -138,9 +150,13 @@ export function compileCosmetic(lists: ListInput[]): CosmeticResult {
   let specificRules = 0;
   let exceptions = 0;
   for (const l of lists) {
-    for (const text of l.text.split(/\r?\n/)) {
-      const r = parseCosmetic(text);
-      if (!r) continue;
+    const ubo = l.id === "ublock" || l.id === "cookies";
+    const lines = l.text.split(/\r?\n/).flatMap((text) => {
+      const r = parseCosmetic(text, ubo);
+      return r?.kind === "many" ? r.lines : r ? [r] : [];
+    });
+    for (const r of lines) {
+      if (r.kind === "many") continue; // lists hold no lists
       if (r.kind === "skip") skip(r.reason);
       else if (r.kind === "proc") {
         if (r.exception) {
@@ -156,8 +172,8 @@ export function compileCosmetic(lists: ListInput[]): CosmeticResult {
           }
           for (const d of r.notDomains) push(procedural.unhide, d, [r.key]);
         }
-      } else if ("host" in r) {
-        if (!specific[r.kind].includes(r.host)) specific[r.kind].push(r.host);
+      } else if ("hosts" in r) {
+        for (const h of r.hosts) if (!specific[r.kind].includes(h)) specific[r.kind].push(h);
         exceptions++;
       } else if (r.kind === "unhide") {
         if (r.domains.length === 0 && r.notDomains.length > 0) {
@@ -209,5 +225,5 @@ export function compileCosmetic(lists: ListInput[]): CosmeticResult {
   };
 }
 
-/** One rule per selector, so a selector the browser rejects cannot disable the others. */
-export const toCss = (selectors: readonly string[]): string => selectors.map((s) => `${s}{display:none!important}`).join("\n");
+/** One rule per selector, so a selector the browser rejects cannot disable the others. An entry may bring its own block (`.a{b:c}`). */
+export const toCss = (selectors: readonly string[]): string => selectors.map((s) => (s.endsWith("}") ? s : `${s}{display:none!important}`)).join("\n");

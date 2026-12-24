@@ -1,0 +1,21 @@
+/* The side panel's "Hide Shorts and Premium offers" switch (off unless switched on). Nothing is blocked: a link to a Short or to
+   Premium still opens. */
+ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts]),
+ytd-rich-shelf-renderer[is-shorts],
+ytd-reel-shelf-renderer,
+ytd-video-renderer:has(a[href^="/shorts/"]),
+grid-shelf-view-model:has(ytm-shorts-lockup-view-model),
+ytd-guide-entry-renderer:has(a[title="Shorts"]),
+ytd-mini-guide-entry-renderer:has(a[title="Shorts"]),
+ytd-mini-guide-entry-renderer[aria-label="Shorts"],
+ytm-rich-section-renderer:has(ytm-shorts-lockup-view-model),
+ytm-reel-shelf-renderer,
+ytm-pivot-bar-item-renderer:has(.pivot-shorts),
+ytd-mealbar-promo-renderer,
+yt-mealbar-promo-renderer,
+ytmusic-mealbar-promo-renderer,
+ytd-statement-banner-renderer,
+ytd-background-promo-renderer,
+ytd-guide-entry-renderer:has(a[href^="/premium"]) {
+  display: none !important;
+}

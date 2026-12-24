@@ -6,7 +6,7 @@ Contract between the compiler (`src/compiler/`, `scripts/compile.ts`) and the ru
 - `lists/easylist.txt`, `lists/easyprivacy.txt`: pinned snapshots. `lists/SOURCES.json`: `[{ id, url, fetchedAt, sha256, lines }]`. Refreshed only by `npm run lists:update`.
 - `lists/clearslip-sg.txt`: Clearslip's own Singapore list (MIT, ABP syntax, each filter cites benchmark evidence). Never downloaded: `lists:update` only re-records its sha256 in SOURCES.json (`LISTS["clearslip-sg"].url` is `""`).
 - Integrity: `lists:update` records each list file's sha256 in SOURCES.json (it fetches with `node:https`; Node 24's `fetch` asserts on easylist.to); `scripts/check-release.ts` and a unit test fail when a list file's hash differs.
-- EasyList Cookie is not included: its header says CC BY 3.0 (not the EasyList dual licence) and the official easylist.to / adblockplus URLs return 404.
+- `vendor/ubo/lists/` (2.2.0): uBlock Origin's lists and EasyList Cookie, unchanged, copied by `npm run ubo:update`. See "uBlock Origin's lists" at the end.
 - Rule ids stay dense and sequential (maps are arrays indexed by id; hashed ids would change map shape and receipts).
 - `lists/LICENSE`: CC BY-SA 3.0 notice + credit for EasyList/EasyPrivacy; states clearslip-sg.txt is MIT.
 
@@ -42,7 +42,7 @@ Skipped with a reason: cosmetic (`##`, `#@#`, `#?#`), `$redirect`/`$redirect-rul
 | per-site off (dynamic `allowAllRequests` and `allow`, runtime) | 100 |
 
 ## Outputs (written to `dist/rulesets/`, never committed)
-The manifest always declares exactly these five rulesets, in this order:
+The manifest always declares exactly these rulesets (`detail-ublock` and `cookies` came in 2.2.0):
 
 | Ruleset id | File | Enabled by default | Content |
 |---|---|---|---|
@@ -50,7 +50,9 @@ The manifest always declares exactly these five rulesets, in this order:
 | `transforms` | `transforms.json` | yes | Every `redirect` action rule (surrogate redirects and removeParams); `compact` and `detail-*` hold only block/allow rules, so list refreshes there stay "safe". Enabled in both modes. Counts toward the static rule limits; Redirect rules are "unsafe" (limit 5,000, enforced by `scripts/check-release.ts`, which prints the count). Map entries use the compact shape `[listIndex, count, firstFilter]`. A paused site's dynamic `allowAllRequests` rule (priority 100, main_frame + sub_frame) outranks every compiled priority (<= 3), so paused sites bypass transforms too (`tests/compiler/transforms.test.ts`). |
 | `detail-easylist` | `detail-easylist.json` | no | One rule per filter, no merging. |
 | `detail-easyprivacy` | `detail-easyprivacy.json` | no | One rule per filter, no merging. |
-| `detail-clearslip-sg` | `detail-clearslip-sg.json` | no | One rule per filter, no merging. Also merged into `compact`. Detail mode enables all three `detail-*` rulesets. |
+| `detail-ublock` | `detail-ublock.json` | no | uBlock Origin's lists, one rule per filter. |
+| `cookies` | `cookies.json` | no | EasyList Cookie. On only while "Cookie notices" is on; its map shows the blocks as "Cookie notices" in the receipt. |
+| `detail-clearslip-sg` | `detail-clearslip-sg.json` | no | One rule per filter, no merging. Also merged into `compact`. Detail mode enables all `detail-*` rulesets. |
 
 - Rule ids start at 1 and are dense within each ruleset.
 - Regex budget: at most 1,000 regex rules across `detail-*` combined, and the same selection in `compact`.
@@ -160,3 +162,28 @@ Two engines since 2.0.0, one registered at a time (`videoAdScripts` in `src/lib/
 
 ## `$method` (2.0.0)
 `method=get|post` becomes `requestMethods`, `method=~get` becomes `excludedRequestMethods`. A mix of both, or a method Chrome doesn't know, is skipped as `option-method`.
+
+## uBlock Origin's lists (2.2.0)
+Code: `scripts/ubo-lists.ts` (which files, what is left out), `scripts/ubo-build.ts` (page scripts), `src/compiler/*` (rules), `src/lib/sitescripts.ts` + `src/sitescripts.ts` (runtime).
+
+**What goes in.** `ublock` = filters (all years), badware, privacy, quick fixes, unbreak, resource abuse and link shorteners. `cookies` = EasyList Cookie and uBlock Origin's own cookie list. `!#if` parts are read as uBlock Origin Lite's Chrome build reads them. Left out, counted by `leftOut()`:
+- `never`: rules about paywalls, sign-in, paid plans, captchas, age checks or copy protection (`NEVER`, `NEVER_REQUEST`), by CLAUDE.md. The regexes would rather drop a harmless rule than let one of these in.
+- `youtube`: the YouTube engine has its own copy; a rule that names YouTube beside other sites loses only YouTube (`withoutYoutube`), so "Clearslip's own" really runs alone.
+- `dated`: a rule with a date in it goes wrong by itself in a copy that isn't refreshed.
+- The "annoyances" lists apart from cookies: they reach into sign-in walls. Clearslip's own `static/clutter.css` handles YouTube's Shorts shelves and Premium offers instead.
+
+**More options than before.** `from=`/`to=`/`denyallow=` (`requestDomains`, `excludedRequestDomains`), `all`, uBlock Origin's short names (`1p`, `3p`, `css`, `frame`, `xhr`, `ghide`, `ehide`, `shide`), several uses of `redirect=` and all its stand-in files (`surrogates.ts`, copied to `dist/ubo/res/`). Still skipped with a reason: `$csp`, `$permissions`, `$replace`, `$urlskip`, `$header`, `redirect-rule` with a second condition Chrome can't express, HTML filters (`##^`).
+- `redirect-rule=` means "only if another rule blocks it". Chrome can't say that, so it is a plain redirect here. A rule without a pattern of its own would then answer every such request of a page, so those are skipped as `redirect-rule-any`.
+- An option value holding a regex with commas is refused as `option-syntax`, never half-read.
+
+**Regexes.** Chrome refuses a regex rule whose RE2 program is over its memory limit, and then drops the rule without a word. Estimating the size was wrong too often, so it is measured: `npm run regex:measure` asks Chrome's `isRegexSupported` about every candidate and writes the refused ones to `src/compiler/re2-measured.json`. Run it after a list refresh (it holds only the regexes the estimate gets wrong); the differential test fails when Chrome refuses one.
+
+**Hiding steps.** All of uBlock Origin's: `:has-text`, `:upward`, `:matches-css` (`-before`, `-after`), `:matches-attr`, `:matches-path`, `:matches-media`, `:min-text-length`, `:others`, `:xpath`, `:not`, and the actions `:remove`, `:remove-attr`, `:remove-class`, `:style`. Not `:shadow` and `:watch-attr`. A `:style()` alone becomes plain CSS when its declarations are harmless (no `url(`, no `@`).
+
+**Page scripts.** 98 of uBlock Origin's scriptlets for about 23,000 sites. `ubo-build.ts` writes one file per scriptlet, each holding the sites and arguments it is for and doing its own look-up, and `ubo/sites.json`, which says which files a site needs.
+- They must run before the page's first script. Registering all 29,000 address patterns up front costs every page 12 ms and takes Chrome over a second, so a site's files are registered while its page is being fetched (`webRequest.onBeforeRequest`, observe-only), which takes about 5 ms and beats the answer. The last 30 sites stay registered, in memory only. If a file still comes too late, it is injected at once when the frame reports in; `ubo/ran.js` marks frames that already have theirs, in the extension's own world where a page can't see it.
+- Never registered for incognito windows (they get the late injection), paused sites or YouTube.
+- `host>>` rules cover every frame inside that site, through `location.ancestorOrigins`.
+- `scripts/build-id.mjs` covers every file that decides what is in the build; add new ones there.
+
+**Oracle.** The differential test compares with `@ghostery/adblocker` on 97% agreement or better; each difference is in `known-differences.json` with its reason.

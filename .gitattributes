@@ -5,4 +5,4 @@ lists/*.txt text eol=lf
 *.ps1 text eol=crlf
 installer/*.txt text eol=crlf
 # uBlock Origin's files stay byte for byte as they were copied.
-vendor/** text eol=lf
+vendor/** -text

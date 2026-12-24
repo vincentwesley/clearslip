@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.0 — 2026-12-25 (private build, not on the Chrome Web Store)
+- uBlock Origin's lists now work on every site, not only on YouTube: about 11,000 more request rules, hiding rules for thousands more sites, and its page scripts for 23,000 sites, which stop pop-up tabs and "turn off your ad blocker" walls. The scripts load only on the sites that need them, so other pages stay as fast as before.
+- Known scam and malware sites on those lists are blocked. Chrome shows its own "blocked by an extension" page; "Pause on this site" opens it anyway.
+- New in the side panel, "Also hide", both off until you switch them on: cookie notices, and YouTube's Shorts shelves and Premium offers.
+- Left out on purpose: every rule in those lists about paywalls, sign-in, paid plans, age checks or captchas.
+- Hiding rules can now do more than hide: take a box out, give a page its scroll bar back, or look at an element's neighbours. That is what most cookie boxes and overlays need.
+
 ## 2.1.0 — 2026-12-25 (private build, not on the Chrome Web Store)
 - YouTube: if an ad plays anyway, Clearslip mutes it, covers it with "Skipping an ad" and skips it, usually within a second. Your volume is never changed or saved. If it can't tell the ad from your video, it only mutes and covers.
 - The popup also says when YouTube is holding a video back, and "Report a problem" says which kind of YouTube page it was (never which video).

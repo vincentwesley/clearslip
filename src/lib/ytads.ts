@@ -174,6 +174,20 @@ export function isYoutubeDataApi(url: unknown): boolean {
 /** youtube.com (www, m, music, ...) and youtube-nocookie.com, with subdomains. */
 export const isVideoSite = (host: string): boolean => VIDEO_SITES.some((s) => host === s || host.endsWith(`.${s}`));
 
+export const CLUTTER_SCRIPT_ID = "clearslip-video-clutter";
+/** The switch "Hide Shorts and Premium offers": one style sheet for YouTube's pages (static/clutter.css). Nothing is blocked, and links to a Short still open. */
+export const clutterScripts = (off: readonly string[]) => {
+  const exclude = off.filter(isVideoSite).map((h) => `*://*.${h}/*`);
+  return [{
+    id: CLUTTER_SCRIPT_ID,
+    matches: ["*://*.youtube.com/*"],
+    ...(exclude.length ? { excludeMatches: exclude } : {}),
+    css: ["clutter.css"],
+    runAt: "document_start" as const,
+    persistAcrossSessions: true,
+  }];
+};
+
 /**
  * Registrations for the chosen YouTube engine. Hosts the user switched off are excluded (with their subdomains, like the off
  * switch). Only one engine ever runs: two would keep reloading each other's videos.

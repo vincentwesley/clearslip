@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import https from "node:https";
 
-import { LIST_IDS, LISTS } from "../src/compiler/types.ts";
+import { LISTS, MAIN_LISTS } from "../src/compiler/types.ts";
 
 /** GET via node:https (Node 24's fetch asserts in undici when easylist.to closes the socket after the body). */
 const get = (url: string) =>
@@ -34,7 +34,8 @@ function diff(id: string, before: string, after: string) {
 }
 
 const sources = [];
-for (const id of LIST_IDS) {
+for (const id of MAIN_LISTS) {
+  if (id === "ublock") continue; // comes with vendor/ubo/ (npm run ubo:update)
   const l = { id, url: LISTS[id].url };
   let body: string;
   if (l.url) {

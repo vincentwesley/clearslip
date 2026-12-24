@@ -118,7 +118,7 @@ describe("receipt view", () => {
     expect(text).toContain("Site: s.test");
     expect(text).toContain("Loaded: 2026-11-12T");
     expect(text).toContain("Requests blocked: 4");
-    expect(text).toContain("Ads (EasyList)\nib.adnxs.com  2");
+    expect(text).toContain("Ads (EasyList, uBlock Origin filters)\nib.adnxs.com  2");
   });
   it("labels clearslip-sg hits as the Singapore list", () => {
     const i = listIndex([{ rule: { ruleId: 1, rulesetId: "detail-clearslip-sg" } }], { "detail-clearslip-sg": [null, "||copper6.com^$third-party"] });

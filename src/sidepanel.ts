@@ -176,6 +176,23 @@ if (__STRONG__) {
   void show();
 }
 
+// ---- The optional parts (lib/extras.ts). ----
+import { cleanExtras, type Extras } from "./lib/extras";
+const boxes: Record<keyof Extras, HTMLInputElement> = { cookies: $("x-cookies"), clutter: $("x-clutter") };
+async function loadExtras(): Promise<void> {
+  const res = (await chrome.runtime.sendMessage({ type: "getExtras" }).catch(() => undefined)) as { ok?: boolean; extras?: unknown } | undefined;
+  const x = cleanExtras(res?.extras);
+  if (res?.ok) for (const k of Object.keys(boxes) as (keyof Extras)[]) boxes[k].checked = x[k];
+}
+async function saveExtras(): Promise<void> {
+  const extras: Extras = { cookies: boxes.cookies.checked, clutter: boxes.clutter.checked };
+  const res = (await chrome.runtime.sendMessage({ type: "setExtras", extras }).catch(() => undefined)) as { ok?: boolean } | undefined;
+  $("x-status").textContent = res?.ok ? "Saved. Reload a page that is already open to see it." : "Could not change this. Nothing was changed. Try again.";
+  if (!res?.ok) await loadExtras();
+}
+for (const b of Object.values(boxes)) b.addEventListener("change", () => void saveExtras());
+void loadExtras();
+
 // ---- Export and import of the user's own settings (lib/settings.ts). The file is made and read on this PC. ----
 const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 const settingsStatus = (t: string): void => void ($("s-status").textContent = t);

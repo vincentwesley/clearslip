@@ -1,5 +1,5 @@
 // Service worker. Local-only: reads its own packaged files and chrome.storage, makes no network calls.
-import { DETAIL_IDS, RULESET_IDS, type Report } from "./compiler/types.ts";
+import { COOKIE_RULESET, DETAIL_IDS, RULESET_IDS, type Report } from "./compiler/types.ts";
 import { toCss, type Specific } from "./compiler/cosmetic.ts";
 import { planCosmetic } from "./lib/cosmetic";
 import { planProcedural } from "./lib/procedural";
@@ -11,8 +11,11 @@ import { beginPage, commitsPage, pendingFromJson, pendingToJson, recordBlock, re
 import { buildIdOf, shouldReload } from "./lib/selfupdate";
 import { cleanOff, exportText, mergeSettings, readSettings } from "./lib/settings";
 import { hostFromUrl, isValidHost, siteIsOff, siteRules, withSite } from "./lib/site";
+import { cleanExtras, siteLists, type Extras } from "./lib/extras";
+import type { SiteIndex } from "./lib/sitescripts";
+import { siteScripts } from "./sitescripts";
 import { startStrong } from "./strong";
-import { VIDEO_SCRIPT_IDS, videoAdScripts } from "./lib/ytads";
+import { clutterScripts, CLUTTER_SCRIPT_ID, VIDEO_SCRIPT_IDS, videoAdScripts } from "./lib/ytads";
 import { cleanChoice, type YoutubeChoice } from "./lib/ytchoice";
 import { addZap, cleanZaps, narrowZaps, removeZap, validSelector, zapCss, zapsFor, type Zaps } from "./lib/zaps";
 
@@ -102,6 +105,24 @@ async function syncVideoRequests(on: boolean): Promise<void> {
   await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: have.map((r) => r.id), addRules: want });
 }
 
+// The optional parts (src/lib/extras.ts), kept for the worker's lifetime because every frame asks.
+let extrasNow: Promise<Extras> | undefined;
+const readExtras = (): Promise<Extras> => (extrasNow ??= chrome.storage.local.get("extras").then((s) => cleanExtras(s.extras)));
+async function syncExtras(off: string[], x: Extras): Promise<void> {
+  const enabled = await chrome.declarativeNetRequest.getEnabledRulesets();
+  if (enabled.includes(COOKIE_RULESET) !== x.cookies)
+    await chrome.declarativeNetRequest.updateEnabledRulesets(x.cookies ? { enableRulesetIds: [COOKIE_RULESET] } : { disableRulesetIds: [COOKIE_RULESET] });
+  const have = (await chrome.scripting.getRegisteredContentScripts({ ids: [CLUTTER_SCRIPT_ID] })).length > 0;
+  if (have) await chrome.scripting.unregisterContentScripts({ ids: [CLUTTER_SCRIPT_ID] });
+  if (x.clutter) await chrome.scripting.registerContentScripts(clutterScripts(off));
+}
+const sites = siteScripts({
+  index: () => loadSites(),
+  state: async () => ({ off: await readOff(), lists: siteLists(await readExtras()) }),
+  log: (where, e) => logDebug(where, e),
+});
+sites.listen();
+
 const all = async (steps: Promise<unknown>[]): Promise<void> => {
   const failed = (await Promise.allSettled(steps)).find((s) => s.status === "rejected");
   if (failed) throw (failed as PromiseRejectedResult).reason;
@@ -109,7 +130,7 @@ const all = async (steps: Promise<unknown>[]): Promise<void> => {
 
 /** Moves from the paused sites `cur` to `next`, or throws with `cur` still in force. */
 async function applyOff(cur: string[], next: string[]): Promise<void> {
-  const applyAll = (off: string[]) => all([reconcile(off), syncVideoAds(off)]);
+  const applyAll = async (off: string[]) => all([reconcile(off), syncVideoAds(off), syncExtras(off, await readExtras()), sites.reset()]);
   try {
     await applyAll(next); // effects first: `off` is persisted only once every one of them took
     await persistOff(next);
@@ -137,6 +158,7 @@ async function init(): Promise<void> {
     syncVideoAds(off),
     chooseMode().then((mode) => chrome.storage.local.set({ mode })),
     reconcile(off),
+    readExtras().then((x) => syncExtras(off, x)),
   ]);
   await persistOff(off);
   const failed = steps.find((s) => s.status === "rejected");
@@ -181,10 +203,30 @@ const once = <T>(name: string) => {
     ));
 };
 const loadVideoRequests = once<chrome.declarativeNetRequest.Rule[]>("ubo/requests");
-const loadSpecific = once<Specific>("rulesets/cosmetic-specific");
-const loadProcedural = once<Procedural>("rulesets/cosmetic-procedural");
-const loadGeneric = once<string[]>("rulesets/cosmetic-generic"); // only needed when a frame has generic exceptions
-const genericMinus = new Map<string, Promise<string>>(); // generic exceptions (joined) -> CSS of generic minus them
+const loadSites = once<SiteIndex>("ubo/sites");
+/** A set of hiding rules: the main lists, or the cookie notices. */
+const hidingRules = (name: "cosmetic" | "cookies") => {
+  const generic = once<string[]>(`rulesets/${name}-generic`); // only needed when a frame has generic exceptions
+  const minus = new Map<string, Promise<string>>(); // generic exceptions (joined) -> CSS of generic minus them
+  return {
+    file: `rulesets/${name}-generic.css`,
+    specific: once<Specific>(`rulesets/${name}-specific`),
+    procedural: once<Procedural>(`rulesets/${name}-procedural`),
+    genericMinus(off: readonly string[]): Promise<string> {
+      const key = off.join("\n");
+      let css = minus.get(key);
+      if (!css) {
+        const skip = new Set(off);
+        css = generic().then((g) => toCss(g.filter((s) => !skip.has(s))));
+        minus.set(key, css);
+        css.catch(() => minus.delete(key));
+      }
+      return css;
+    },
+  };
+};
+const mainHiding = hidingRules("cosmetic");
+const cookieHiding = hidingRules("cookies");
 
 // A saved zap that now matches many elements (the page changed) would hide too much: once the DOM is ready, count the
 // matches (read-only) and swap the sheet for one without the broad selectors. They stay stored.
@@ -220,30 +262,24 @@ async function injectCosmetic(sender: chrome.runtime.MessageSender): Promise<voi
   const site = hostFromUrl(sender.tab?.url);
   if (tabId === undefined || sender.frameId === undefined || !site) return;
   const frame = hostFromUrl(sender.url) ?? site; // about:blank / srcdoc frames inherit the site
-  const [specific, off, zaps, proc] = await Promise.all([loadSpecific(), readOff(), readZaps(), loadProcedural()]);
+  const [off, zaps, extras] = await Promise.all([readOff(), readZaps(), readExtras()]);
   if (siteIsOff(off, site)) return;
-  const plan = planCosmetic(site, frame, specific);
   const target = { tabId, frameIds: [sender.frameId] };
   const insert = (o: { files: string[] } | { css: string }) => chrome.scripting.insertCSS({ target, origin: "USER", ...o });
-  const calls: Promise<void>[] = [];
+  const calls: Promise<unknown>[] = [sites.frame(target, frame, site, siteLists(extras)).catch((e) => logDebug("page scripts", e))]; // first: every moment counts
   const mine = zapCss(zaps, site); // the user's own rules apply even where a list says noCosmetic
   if (mine) calls.push(insert({ css: mine }).then(() => skipBroadZaps(target, zapsFor(zaps, site), mine)).catch((e) => logDebug("zap sheet", e)));
-  const rules = planProcedural(site, frame, proc, specific.noCosmetic);
+  const on = extras.cookies ? [mainHiding, cookieHiding] : [mainHiding];
+  const text: PRule[][] = await Promise.all(on.map(async (lists) => {
+    const [specific, proc] = await Promise.all([lists.specific(), lists.procedural()]);
+    const plan = planCosmetic(site, frame, specific);
+    if (plan?.file) calls.push(insert({ files: [lists.file] }));
+    else if (plan?.genericOff.length) calls.push(lists.genericMinus(plan.genericOff).then((css) => insert({ css })));
+    if (plan?.css) calls.push(insert({ css: plan.css }));
+    return planProcedural(site, frame, proc, specific.noCosmetic);
+  }));
+  const rules = text.flat();
   if (rules.length) calls.push(runProcedural(target, rules).catch((e) => logDebug("procedural", e)));
-  if (!plan) return void (await Promise.all(calls));
-  if (plan.file) calls.push(insert({ files: ["rulesets/cosmetic-generic.css"] }));
-  else if (plan.genericOff.length) {
-    const key = plan.genericOff.join("\n");
-    let css = genericMinus.get(key);
-    if (!css) {
-      const skip = new Set(plan.genericOff);
-      css = loadGeneric().then((g) => toCss(g.filter((s) => !skip.has(s))));
-      genericMinus.set(key, css);
-      css.catch(() => genericMinus.delete(key));
-    }
-    calls.push(css.then((c) => insert({ css: c })));
-  }
-  if (plan.css) calls.push(insert({ css: plan.css }));
   await Promise.all(calls);
 }
 
@@ -443,6 +479,30 @@ chrome.runtime.onMessage.addListener((msg: unknown, sender, sendResponse) => {
       sendResponse({ ok: true, choice: next });
     }).catch((e) => {
       logDebug("setYoutube", e);
+      sendResponse({ ok: false });
+    });
+    return true;
+  }
+  if (m?.type === "getExtras") {
+    void readExtras().then((extras) => sendResponse({ ok: true, extras }), () => sendResponse({ ok: false }));
+    return true;
+  }
+  if (m?.type === "setExtras") {
+    const next = cleanExtras((m as { extras?: unknown }).extras);
+    void serial(async () => {
+      const [off, cur] = [await readOff(), await readExtras()];
+      try {
+        await syncExtras(off, next); // in force first, saved only once it took
+        await chrome.storage.local.set({ extras: next });
+        extrasNow = Promise.resolve(next);
+        await sites.reset();
+      } catch (e) {
+        await syncExtras(off, cur).catch((e2) => logDebug("restore the optional parts", e2));
+        throw e;
+      }
+      sendResponse({ ok: true, extras: next });
+    }).catch((e) => {
+      logDebug("setExtras", e);
       sendResponse({ ok: false });
     });
     return true;

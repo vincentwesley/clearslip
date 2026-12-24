@@ -1,3 +1,4 @@
+import { surrogatePath } from "./surrogates.ts";
 import type { DnrCondition, Filter, RuleBody } from "./types.ts";
 
 /** A redirect ties with allow rules (2), where DNR lets the allow win, and beats plain blocks (1). */
@@ -18,10 +19,12 @@ export function toRule(f: Filter): RuleBody {
   if (f.thirdParty !== null) c.domainType = f.thirdParty ? "thirdParty" : "firstParty";
   if (f.domains.length) c.initiatorDomains = f.domains;
   if (f.notDomains.length) c.excludedInitiatorDomains = f.notDomains;
+  if (f.to?.length) c.requestDomains = f.to;
+  if (f.notTo?.length) c.excludedRequestDomains = f.notTo;
   if (f.methods?.length) c.requestMethods = f.methods;
   if (f.notMethods?.length) c.excludedRequestMethods = f.notMethods;
   if (f.redirect) {
-    const redirect = { extensionPath: `/surrogates/${f.redirect.file}` };
+    const redirect = { extensionPath: surrogatePath(f.redirect.file) };
     return { priority: f.important ? PRIORITY.important : PRIORITY.redirect, action: { type: "redirect", redirect }, condition: c };
   }
   if (f.removeParam !== undefined) {

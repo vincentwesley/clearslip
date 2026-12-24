@@ -6,7 +6,7 @@ import { parseCosmetic } from "../../src/compiler/cosmetic.ts";
 import { ENTITY_TLDS, parseLine } from "../../src/compiler/parse.ts";
 import { SURROGATES } from "../../src/compiler/surrogates.ts";
 import { PRIORITY } from "../../src/compiler/to-dnr.ts";
-import { LIST_IDS } from "../../src/compiler/types.ts";
+import { MAIN_LISTS } from "../../src/compiler/types.ts";
 import { SITE_RULE_PRIORITY } from "../../src/lib/site";
 
 const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url));
@@ -73,7 +73,7 @@ describe("entity domains", () => {
 describe("list integrity", () => {
   it("every list file matches the sha256 in lists/SOURCES.json", () => {
     const sources: { id: string; sha256: string }[] = JSON.parse(read("lists/SOURCES.json").toString());
-    for (const id of LIST_IDS) {
+    for (const id of MAIN_LISTS.filter((x) => x !== "ublock")) {
       const got = createHash("sha256").update(read(`lists/${id}.txt`)).digest("hex");
       expect(sources.find((s) => s.id === id)?.sha256, id).toBe(got);
     }

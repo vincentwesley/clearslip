@@ -1,5 +1,10 @@
-import { SURROGATES, surrogateFor } from "./surrogates.ts";
+import { asciiHost, expandDomain, NON_ASCII } from "./domains.ts";
+import { re2Safe } from "./re2.ts";
+import { surrogateFor, surrogateTypes } from "./surrogates.ts";
 import type { Filter, ListId, ParseResult } from "./types.ts";
+
+export { ENTITY_TLDS } from "./domains.ts";
+export { re2Cost, RE2_COST_MAX } from "./re2.ts";
 
 export const TYPE_MAP: Record<string, string> = {
   script: "script",
@@ -23,16 +28,17 @@ export const TYPE_MAP: Record<string, string> = {
 
 const UNSUPPORTED = new Set([
   "queryprune", "csp", "popunder", "rewrite",
-  "replace", "header", "generichide", "ghide", "elemhide", "ehide", "genericblock", "denyallow",
-  "inline-script", "inline-font", "empty", "mp4", "all", "to", "permissions", "urltransform",
+  "replace", "header", "generichide", "ghide", "elemhide", "ehide", "shide", "specifichide", "genericblock",
+  "inline-script", "inline-font", "empty", "mp4", "permissions", "urltransform", "uritransform", "urlskip", "ipaddress", "cname",
 ]);
+
+/** `$all`: everything a page asks for, and the page itself (uBlock Origin uses it for scam and malware sites). */
+const ALL_TYPES = [...new Set(Object.values(TYPE_MAP))];
 
 /** The request methods Chrome's rules know. */
 const METHODS = new Set(["connect", "delete", "get", "head", "options", "patch", "post", "put"]);
 
 const OPTIONS_RE = /^[~a-z0-9_-]+(=[^,]*)?(,[~a-z0-9_-]+(=[^,]*)?)*$/i;
-const HOST_RE = /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/;
-const NON_ASCII = /[\u0080-￿]/;
 const COSMETIC_RE = /#[@?$%]*#/;
 const POPUP_HOST_RE = /^\|\|[a-z0-9.-]+\^?$/i;
 
@@ -40,69 +46,6 @@ const POPUP_HOST_RE = /^\|\|[a-z0-9.-]+\^?$/i;
 const splitNeg = (s: string): [boolean, string] => (s.startsWith("~") ? [true, s.slice(1)] : [false, s]);
 
 const fail = (reason: string): ParseResult => ({ ok: false, reason });
-
-/** Lowercase + punycode a hostname; null if it is not a plain ASCII hostname afterwards. */
-export function asciiHost(h: string): string | null {
-  let host = h.toLowerCase();
-  if (NON_ASCII.test(host)) {
-    try {
-      host = new URL(`http://${host}/`).hostname;
-    } catch {
-      return null;
-    }
-  }
-  return HOST_RE.test(host) ? host : null;
-}
-
-/** `google.*` entity domains expand to these TLDs at compile time (the one place to edit). */
-export const ENTITY_TLDS = ["com", "co.uk", "de", "fr", "it", "es", "ca", "com.au", "co.jp", "co.in", "com.br", "com.sg", "nl", "pl", "ru", "com.mx", "co.id", "com.tr"];
-
-/** A domain from a filter's domain list as hosts: `a.com` -> [a.com], `google.*` -> google.<each TLD>; null if invalid. */
-export function expandDomain(bare: string): string[] | null {
-  const entity = bare.endsWith(".*");
-  const base = entity ? bare.slice(0, -2) : bare;
-  if (base.includes("*")) return null;
-  const hosts = (entity ? ENTITY_TLDS.map((t) => `${base}.${t}`) : [base]).map(asciiHost);
-  return hosts.every((h) => h !== null) ? hosts : null;
-}
-
-const ESC_WEIGHT: Record<string, number> = { w: 4, W: 4, s: 2, S: 2, D: 4, d: 1 };
-const escWeight = (a: string): number => ESC_WEIGHT[a[1]] ?? 1;
-const atomWeight = (a: string): number => {
-  if (a.startsWith("\\")) return escWeight(a);
-  if (!a.startsWith("[")) return 1;
-  const items = a.slice(1, -1).replace(/^\^/, "").match(/\\.|[^\\]-[^\\]|[^\\]/g) ?? [];
-  return items.reduce((s, t) => s + (t.startsWith("\\") ? escWeight(t) : 1), 0);
-};
-
-/**
- * Rough size of the compiled program: counted repetitions multiply the atom's weight, long alternations
- * add up. Chrome rejects a regex rule over its ~2 KB RE2 memory limit (`memoryLimitExceeded`), which
- * silently drops the rule. Calibrated against Chrome's isRegexSupported (see tests/e2e/differential.spec.ts).
- */
-export function re2Cost(src: string): number {
-  let worst = 0;
-  for (const m of src.matchAll(/(\\.|\[(?:\\.|[^\]\\])*\]|[^\\])\{(\d+)(?:,(\d*))?\}/g)) {
-    worst = Math.max(worst, atomWeight(m[1]) * Number(m[3] || m[2]));
-  }
-  for (const m of src.matchAll(/\(([^()]*\|[^()]*)\)/g)) worst = Math.max(worst, m[1].length);
-  return worst;
-}
-export const RE2_COST_MAX = 60;
-
-// RE2 has no lookaround or backreferences; Chrome also caps regex size.
-function re2Safe(src: string): boolean {
-  if (re2Cost(src) >= RE2_COST_MAX) return false;
-  if (src.length > 1024 || /[^\x20-\x7e]/.test(src)) return false;
-  if (/\(\?<?[=!]/.test(src) || /\\[1-9]|\\k</.test(src)) return false;
-  if (/\{\d{4,}|,\d{4,}\}/.test(src)) return false;
-  try {
-    new RegExp(src);
-  } catch {
-    return false;
-  }
-  return true;
-}
 
 function fixPattern(p: string): string | null {
   if (!NON_ASCII.test(p)) return p;
@@ -146,16 +89,20 @@ export function parseLine(rawLine: string, list: ListId): ParseResult | null {
     else if (key === "important") f.important = true;
     else if (key === "badfilter") f.badfilter = true;
     else if (key === "popup") popup ||= !neg;
-    else if (key === "domain") {
+    else if (key === "all" && !neg && !exception) f.types.push(...ALL_TYPES);
+    else if (key === "domain" || key === "from" || key === "to" || key === "denyallow") {
+      if (neg) return fail(`option-${key}`);
       for (const d of value.split("|")) {
         if (d === "") continue;
         const [n, bare] = splitNeg(d);
         const hs = expandDomain(bare);
         if (!hs) return fail(bare.includes("*") ? "domain-entity" : "domain-invalid");
-        (n ? f.notDomains : f.domains).push(...hs);
+        if (key === "to") (n ? (f.notTo ??= []) : (f.to ??= [])).push(...hs);
+        else if (key === "denyallow") (f.notTo ??= []).push(...hs); // these addresses are not blocked
+        else (n ? f.notDomains : f.domains).push(...hs);
       }
     } else if (key === "redirect" || key === "redirect-rule") {
-      const file = neg || exception ? undefined : surrogateFor(value);
+      const file = neg || exception ? undefined : surrogateFor(value, list);
       if (!file) return fail(`option-${key}`);
       f.redirect = { file, rule: key === "redirect-rule" };
     } else if (key === "removeparam") {
@@ -182,9 +129,12 @@ export function parseLine(rawLine: string, list: ListId): ParseResult | null {
 
   // $redirect: only the surrogate's own types; $removeparam: navigations unless the filter names types.
   if (f.redirect) {
-    const can = SURROGATES[f.redirect.file];
+    const can = surrogateTypes(f.redirect.file);
     f.types = (f.types.length ? f.types.filter((t) => can.includes(t)) : can).filter((t) => !f.notTypes.includes(t));
     if (f.types.length === 0) return fail("redirect-type");
+    // `redirect-rule` answers only requests that another filter blocks. Chrome can't say that, so one without an address of its
+    // own would answer every script or picture on the site.
+    if (f.redirect.rule && /^\**$/.test(body)) return fail("redirect-rule-any");
   } else if (f.removeParam && f.types.length === 0) f.types = ["main_frame", "sub_frame"];
 
   // $popup: DNR cannot tell a pop-up from any other top-level navigation, so it becomes a main_frame
@@ -198,7 +148,8 @@ export function parseLine(rawLine: string, list: ListId): ParseResult | null {
 
   if (body.length > 1 && body.startsWith("/") && body.endsWith("/")) {
     const src = body.slice(1, -1);
-    if (!re2Safe(src)) return fail("regex-unsupported");
+    if (/\/\$[~a-z0-9_-]+(?:[=,]|$)/i.test(src)) return fail("option-syntax"); // `/regex/$option=/another regex/`, which the options pattern doesn't read
+    if (!re2Safe(src, f.matchCase)) return fail("regex-unsupported");
     f.kind = "regex";
     f.pattern = src;
   } else {
@@ -208,7 +159,7 @@ export function parseLine(rawLine: string, list: ListId): ParseResult | null {
     if (p.startsWith("||*") || /\s/.test(p) || inner.includes("|")) return fail("invalid-pattern");
     const wildcardOnly = /^\*+$/.test(p);
     f.pattern = f.matchCase ? p : p.toLowerCase();
-    if ((p === "" || wildcardOnly) && f.domains.length === 0 && !f.removeParam) return fail("empty-pattern");
+    if ((p === "" || wildcardOnly) && f.domains.length === 0 && !f.to && !f.removeParam) return fail("empty-pattern");
     if (wildcardOnly) f.pattern = "";
   }
   return { ok: true, filter: f };

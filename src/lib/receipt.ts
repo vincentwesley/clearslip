@@ -150,20 +150,21 @@ export interface Row extends HostEntry {
   info?: ListInfo;
 }
 export interface Section {
-  key: "ads" | "trackers" | "sg" | "other";
+  key: "ads" | "trackers" | "sg" | "cookies" | "other";
   title: string;
   rows: Row[];
 }
-const TITLES = { ads: "Ads", trackers: "Trackers", sg: "Singapore list", other: "Not matched to a Clearslip filter (may be another blocker)" } as const;
+const TITLES = { ads: "Ads", trackers: "Trackers", sg: "Singapore list", cookies: "Cookie notices", other: "Not matched to a Clearslip filter (may be another blocker)" } as const;
 
-/** Rows grouped by the list that blocks the host (EasyList = Ads, EasyPrivacy = Trackers, Clearslip Singapore list = Singapore list), busiest first. Empty sections are omitted. */
+const SECTION: Record<ListId, Section["key"]> = { easylist: "ads", ublock: "ads", easyprivacy: "trackers", "clearslip-sg": "sg", cookies: "cookies" };
+/** Rows grouped by the list that blocks the host, busiest first. Empty sections are omitted. */
 export function sections(tab: TabReceipt, index: Map<string, ListInfo>): Section[] {
-  const groups: Record<Section["key"], Row[]> = { ads: [], trackers: [], sg: [], other: [] };
+  const groups: Record<Section["key"], Row[]> = { ads: [], trackers: [], sg: [], cookies: [], other: [] };
   for (const [host, e] of Object.entries(tab.hosts)) {
     const info = hostSuffixes(host)
       .map((h) => index.get(h))
       .find(Boolean);
-    groups[info ? (info.list === "easylist" ? "ads" : info.list === "clearslip-sg" ? "sg" : "trackers") : "other"].push({ host, ...e, info });
+    groups[info ? SECTION[info.list] : "other"].push({ host, ...e, info });
   }
   return (Object.keys(groups) as Section["key"][])
     .filter((k) => groups[k].length)
@@ -180,7 +181,7 @@ export function receiptText(tab: TabReceipt, index: Map<string, ListInfo>): stri
     `Tracker hosts: ${hostCount(tab)}`,
   ];
   for (const s of sections(tab, index)) {
-    lines.push("", s.key === "other" || s.key === "sg" ? s.title : `${s.title} (${LISTS[s.key === "ads" ? "easylist" : "easyprivacy"].name})`);
+    lines.push("", s.key === "ads" ? `${s.title} (${LISTS.easylist.name}, ${LISTS.ublock.name})` : s.key === "trackers" ? `${s.title} (${LISTS.easyprivacy.name})` : s.title);
     for (const r of s.rows) lines.push(`${r.host}  ${r.count}`);
   }
   return lines.join("\n") + "\n";

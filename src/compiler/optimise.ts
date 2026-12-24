@@ -13,7 +13,7 @@ const sorted = (a: string[]) => [...a].sort();
 export function filterKey(f: Filter): string {
   return JSON.stringify([
     f.exception, f.kind, f.pattern, sorted(f.types), sorted(f.notTypes), f.thirdParty,
-    sorted(f.domains), sorted(f.notDomains), f.matchCase, f.important, f.document, f.redirect?.file, f.redirect?.rule, f.removeParam, f.methods, f.notMethods,
+    sorted(f.domains), sorted(f.notDomains), f.matchCase, f.important, f.document, f.redirect?.file, f.redirect?.rule, f.removeParam, f.methods, f.notMethods, f.to, f.notTo,
   ]);
 }
 
@@ -80,7 +80,7 @@ export const MERGE_CHUNK = 1000;
 
 export function pureHost(r: RuleBody): string | null {
   const c = r.condition;
-  if (r.action.type !== "block" || c.regexFilter || c.isUrlFilterCaseSensitive) return null;
+  if (r.action.type !== "block" || c.regexFilter || c.isUrlFilterCaseSensitive || c.requestDomains) return null;
   return c.urlFilter ? (PURE_HOST.exec(c.urlFilter)?.[1] ?? null) : null;
 }
 
@@ -112,11 +112,11 @@ export function mergeHosts(items: Item[]): Item[] {
 }
 
 /**
- * Orders compact items (allow rules, then Clearslip Singapore hosts, EasyPrivacy hosts, EasyList hosts, pattern rules) and
+ * Orders compact items (allow rules, then Clearslip Singapore hosts, EasyPrivacy hosts, EasyList hosts, other hosts, pattern rules) and
  * cuts from the end until at most `max` remain. Allow rules are never cut.
  */
 export function capCompact(items: Item[], max: number) {
-  const isHost = (i: Item) => i.rule.condition.requestDomains !== undefined;
+  const isHost = (i: Item) => i.rule.condition.requestDomains !== undefined && i.rule.condition.urlFilter === undefined;
   const allow = items.filter((i) => i.rule.action.type !== "block");
   const block = items.filter((i) => i.rule.action.type === "block");
   const ordered = [
@@ -124,6 +124,7 @@ export function capCompact(items: Item[], max: number) {
     ...block.filter((i) => isHost(i) && i.list === "clearslip-sg"),
     ...block.filter((i) => isHost(i) && i.list === "easyprivacy"),
     ...block.filter((i) => isHost(i) && i.list === "easylist"),
+    ...block.filter((i) => isHost(i) && i.list !== "clearslip-sg" && i.list !== "easyprivacy" && i.list !== "easylist"),
     ...block.filter((i) => !isHost(i)),
   ];
   const keep = ordered.slice(0, Math.max(max, allow.length));

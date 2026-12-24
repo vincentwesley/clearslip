@@ -1,10 +1,10 @@
 # Clearslip
 
-Clearslip is a Chrome extension that blocks ads and trackers and shows you what it blocked. Click the toolbar icon to see how many requests were blocked on the current page, which tracker hosts they came from, and which list (EasyList or EasyPrivacy) blocked them. A "Pause on this site" switch pauses Clearslip (network blocking and element hiding) on the current site and its subdomains, for sites that refuse visitors with an ad blocker; the tab reloads so it applies at once.
+Clearslip is a Chrome extension that blocks ads and trackers and shows you what it blocked. Click the toolbar icon to see how many requests were blocked on the current page, which tracker hosts they came from, and which list (EasyList, EasyPrivacy or uBlock Origin) blocked them. A "Pause on this site" switch pauses Clearslip (network blocking and element hiding) on the current site and its subdomains, for sites that refuse visitors with an ad blocker; the tab reloads so it applies at once.
 
 **For Vin and his friends only, and never for money.** Clearslip is coming off the Chrome Web Store (Vin's decision, 11 Dec 2026) and is loaded unpacked. Its YouTube part gets past YouTube's ad-blocker checks, which goes against YouTube's Terms of Service, so it must never be published to a store. See [docs/YOUTUBE.md](docs/YOUTUBE.md) and [docs/legal-notes.md](docs/legal-notes.md).
 
-**Live:** nowhere, on purpose: it's for Vin and friends, by a private link · **Stage:** building (2.1 is being tested)
+**Live:** nowhere, on purpose: it's for Vin and friends, by a private link · **Stage:** building (2.2 is being tested)
 
 ![The full receipt: what Clearslip blocked, by tracker and by list](docs/store/2-receipt.png)
 
@@ -22,6 +22,9 @@ Chrome ties the sites you paused and the things you hid to the folder Clearslip 
 ## Build from this folder (Windows, needs Node 24 and Git)
 Double-click `update.cmd`: it pulls the latest version, builds into `dist\`, and keeps your current copy if anything fails. The first time, load `dist` as in step 2 above. After that, Clearslip switches to the new build by itself.
 
+## What's new in 2.2
+uBlock Origin's lists now work on every site: fewer ads, no pop-up tabs and fewer "turn off your ad blocker" walls. Two new switches in the side panel under "Also hide", both off until you want them: cookie notices, and YouTube's Shorts and Premium offers.
+
 ## What's new in 2.0
 YouTube's ads are now removed by uBlock Origin's own rules, kept up by the people who do this daily. Clearslip's own script is one click away in the side panel, next to a switch for asking YouTube again when it refuses a video. See [CHANGELOG.md](CHANGELOG.md).
 
@@ -32,10 +35,14 @@ Click the toolbar icon, then "Report a problem". Clearslip copies a short text (
 Click the toolbar icon, then "Hide something on this page". Move the pointer over the page, click the box you want gone, adjust its size with the Up and Down arrow keys, then press "Hide" (Esc cancels). Clearslip saves a CSS rule for that exact site and hides the element at once and on every later visit. The rule is stored only on your device (`chrome.storage.local`), applies to that exact site only (not its subdomains), and stops while Clearslip is paused there. To undo: open the side panel ("Full receipt"), find "Hidden by you on this site", and press "Show again" next to a rule or "Show all again"; the tab reloads. Up to 100 rules per site and 500 sites. The picker code runs on a page only after you click that button.
 
 ## What it blocks, and what it does not
-- Blocks network requests to ad and tracker hosts using the EasyList and EasyPrivacy filter lists plus Clearslip's own small Singapore list (`lists/clearslip-sg.txt`), compiled at build time into Chrome's declarativeNetRequest rules.
+- Blocks network requests to ad and tracker hosts using the EasyList, EasyPrivacy and uBlock Origin filter lists plus Clearslip's own small Singapore list (`lists/clearslip-sg.txt`), compiled at build time into Chrome's declarativeNetRequest rules.
 - Counts shown are real, measured by Chrome. Nothing is estimated.
 - Stops pop-up and pop-under ad tabs: a click that opens a tab on a known ad host (EasyList `$popup` hosts) is blocked, and Chrome shows its "blocked" page in that tab instead of the ad. Only whole ad hosts, and only when another site opens them. Pop-ups built from a site's own pages are not caught.
-- Hides leftover ad boxes with CSS from the EasyList element-hiding rules (site-specific rules that match on text, such as `:has-text(...)`, are supported; rules needing scripts, `:xpath` and similar are skipped). Hidden elements are not counted in the popup.
+- Hides leftover ad boxes with the lists' hiding rules, including the ones that look at an element's text, style or neighbours, or take an overlay away. Hidden elements are not counted in the popup.
+- Runs uBlock Origin's page scripts on the sites its lists name (`vendor/ubo/`): they stop pop-up tabs and ad-block walls. A site gets only the scripts it needs, and other sites get none.
+- Blocks the scam and malware sites on uBlock Origin's list, the page itself included.
+- Leaves out every rule about paywalls, sign-in, paid plans, age checks or captchas, on purpose.
+- Two extras, off until you switch them on in the side panel: **cookie notices** (hidden, and answered with no where the list knows how; on some sites the list can only say yes) and **Shorts and Premium offers** on YouTube.
 - When a filter list blocks an ad script that a page's video player or layout depends on (Google's ad tag and IMA video-ad SDK, a few others), Clearslip answers with its own tiny stand-in file (`static/surrogates/`, written for Clearslip) so the page keeps working without the ad. Filter-list rules that strip tracking parameters from links are supported too (the current EasyList and EasyPrivacy have none). Nothing else in a URL is rewritten.
 - Two scripts can remove YouTube's ads, one at a time: **uBlock Origin's rules** (the default) or **Clearslip's own**. Switch in the side panel under "YouTube" if videos stall or an ad gets through. The next two points hold for both, except where they say otherwise.
 - When an ad plays anyway, mutes it, covers it with "Skipping an ad" and skips it, usually within a second. It never touches a video without YouTube's own ad mark on it.
@@ -44,7 +51,7 @@ Click the toolbar icon, then "Hide something on this page". Move the pointer ove
 - Filter features that declarativeNetRequest cannot express are skipped at build time; the build report lists every skip with a reason.
 
 ## Privacy
-Clearslip collects nothing and sends nothing: no analytics, no remote rules, no remote code. The extension itself makes no network calls. The Windows updater, a separate script, downloads two files from one address: a version number and `Clearslip.zip`. Filter lists are fetched only on the developer's machine when rules are rebuilt. Stored locally in `chrome.storage.local`: the list of sites you paused Clearslip on, the rules you created with "Hide something on this page", which ruleset mode is active, and your two YouTube choices. The privacy receipt (blocked hosts, request types and up to five URL paths per host with query strings removed) is kept in `chrome.storage.session`: in memory only, per tab, cleared when you close the browser or the tab, never written to disk, and not recorded for paused sites or incognito. The theme choice is kept in the extension's `localStorage`.
+Clearslip collects nothing and sends nothing: no analytics, no remote rules, no remote code. The extension itself makes no network calls. The Windows updater, a separate script, downloads two files from one address: a version number and `Clearslip.zip`. Filter lists are fetched only on the developer's machine when rules are rebuilt. Stored locally in `chrome.storage.local`: the list of sites you paused Clearslip on, the rules you created with "Hide something on this page", which ruleset mode is active, your two YouTube choices and the two "Also hide" switches. The privacy receipt (blocked hosts, request types and up to five URL paths per host with query strings removed) is kept in `chrome.storage.session`: in memory only, per tab, cleared when you close the browser or the tab, never written to disk, and not recorded for paused sites or incognito. The theme choice is kept in the extension's `localStorage`.
 
 Full policy: [docs/PRIVACY.md](docs/PRIVACY.md). The old store listing text (history only) is in [docs/STORE-LISTING.md](docs/STORE-LISTING.md).
 
@@ -56,7 +63,7 @@ Full policy: [docs/PRIVACY.md](docs/PRIVACY.md). The old store listing text (his
 - `scripting` and access to all sites: needed to hide leftover ad boxes by adding a stylesheet to the pages you visit, and to run the YouTube video-ad script on YouTube. Clearslip sends nothing anywhere.
 - `webRequest`: to list the requests Clearslip blocked on the page; observed locally, never sent anywhere. Clearslip does not change or delay any request with it.
 
-The one content script declared in the manifest only asks the extension to add the stylesheet; it never reads or changes the page itself. On the few sites whose list rules match on text, Clearslip injects a small script (`procedural.js`) that reads element text locally and only sets `display:none` on matches. The YouTube scripts (`vendor/ubo/` or `src/youtube.ts`) are registered with `scripting` on YouTube only and run in the page's own context so they can see the player's data, and remove ad entries from it. uBlock Origin's also change one of the page's inline scripts before it runs, to ask again after a refusal. The element picker is not a content script: it is injected with `scripting` into the current tab only after you click "Hide something on this page", and needs no extra permission.
+The one content script declared in the manifest only asks the extension to add the stylesheet; it never reads or changes the page itself. On sites whose list rules match on text or need more than hiding, Clearslip injects a small script (`procedural.js`) that reads the page locally and hides, removes or restyles only the matches. On sites uBlock Origin's lists have page scripts for, it registers those for that site while the page is being fetched, in memory only. The YouTube scripts (`vendor/ubo/` or `src/youtube.ts`) are registered with `scripting` on YouTube only and run in the page's own context so they can see the player's data, and remove ad entries from it. uBlock Origin's also change one of the page's inline scripts before it runs, to ask again after a refusal. The element picker is not a content script: it is injected with `scripting` into the current tab only after you click "Hide something on this page", and needs no extra permission.
 
 ## Build by hand (any OS)
 ```bash
@@ -76,12 +83,12 @@ node scripts/render-icons.mjs   # re-render icon PNGs from static/icons/icon.svg
 ## Credits
 Designed and built by Vin, Vin's Atelier (https://vwesley.dev). Logo by @portus_workstation / @wason25_pz (Instagram); the logo is all rights reserved (see [NOTICE.md](NOTICE.md)).
 
-YouTube rules and scriptlets: [uBlock Origin](https://github.com/gorhill/uBlock) by Raymond Hill and the uBlock Origin contributors, who have nothing to do with Clearslip and don't endorse it.
+Filter lists, YouTube rules and scriptlets: [uBlock Origin](https://github.com/gorhill/uBlock) by Raymond Hill and the uBlock Origin contributors, who have nothing to do with Clearslip and don't endorse it.
 
 ## Licences
-- **A built Clearslip is GPL-3.0 as a whole**, because it includes uBlock Origin's YouTube part (`vendor/ubo/`, GPL-3.0). Its source goes out with it.
+- **A built Clearslip is GPL-3.0 as a whole**, because it includes uBlock Origin's lists and scriptlets (`vendor/ubo/`, GPL-3.0). Its source goes out with it.
 - Clearslip's own code, by itself: MIT, Copyright (c) 2026 Vincent Wesley.
-- Filter rules: EasyList and EasyPrivacy, CC BY-SA 3.0. Credit: The EasyList authors (https://easylist.to/). Compiled rulesets are derived data under the same licence as a whole. `lists/clearslip-sg.txt` (Clearslip's own Singapore list) is MIT, Copyright (c) 2026 Vincent Wesley.
+- Filter rules: EasyList, EasyPrivacy and EasyList Cookie, CC BY-SA 3.0 or GPL-3.0; uBlock Origin's, GPL-3.0. Credit: The EasyList authors (https://easylist.to/). The compiled rulesets mix them, so they are GPL-3.0. `lists/clearslip-sg.txt` (Clearslip's own Singapore list) is MIT, Copyright (c) 2026 Vincent Wesley.
 - Fonts: OFL (see `src/fonts/OFL.txt`). Character art in the credits card is all rights reserved.
 
 Provided as is, without warranty.

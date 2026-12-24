@@ -69,7 +69,7 @@ A store version has to pass review, do one narrow thing, ask for few permissions
 ## Architecture
 | Part | What it is | State |
 |---|---|---|
-| Network rules | EasyList, EasyPrivacy and our Singapore list compiled into Chrome's blocking rules by our own compiler | Built. M5 adds uBlock Origin's lists |
+| Network rules | EasyList, EasyPrivacy and our Singapore list compiled into Chrome's blocking rules by our own compiler | Built, uBlock Origin's lists included (2.2.0) |
 | Hiding rules | CSS, text-matching rules, "Hide something on this page" | Built (text matching is in PR #4). M5 adds layout repairs |
 | YouTube engine | Two engines behind one switch: `upstream` (uBlock Origin's scriptlets and YouTube rules, built from a pinned commit) and `own` (today's `src/youtube.ts`). Only one ever runs, because two would keep reloading each other's videos | Both built (2.0.0): uBlock Origin's by default, the switch is in the side panel |
 | Fix packs | One versioned file holding the YouTube rules, applied through `userScripts`, for YouTube addresses only. The packaged copy is the baseline when no pack is present | M3 |
@@ -169,7 +169,8 @@ The switch for asking again after a refusal is part of this.
 *Done when* a leaked ad on a stand-in page is muted, covered and skipped within a second, and normal videos are never touched in a one-hour run. Strong mode stays only if a week on Vin's PC shows fewer stalls or leaks than without it; otherwise it is removed, permission included.
 *Built 25 Dec 2026 (2.1.0).* The safety net (`src/ytnet.ts`) runs with both engines. Strong mode (`src/strong.ts`) is only in a build made with `update-strong.cmd`: the ordinary build and the installer have neither its code nor its permission, so friends are never asked for it.
 
-**M5. Everything else on the web (2.3).** uBlock Origin's lists and scriptlets for other sites, refreshed daily, optional annoyance and YouTube clutter lists, the exact receipt, empty-box repairs for CNA and Mothership, frame and keyboard support in "Hide something".
+**M5. Everything else on the web (2.2 and 2.3).** *Built in 2.2.0:* the lists, the scriptlets and the two switches. *Left for 2.3.0:* the exact receipt, empty boxes, "Hide something" in frames and by keyboard, the benchmark. Daily refresh waits for the download address (M3).
+ uBlock Origin's lists and scriptlets for other sites, refreshed daily, optional annoyance and YouTube clutter lists, the exact receipt, empty-box repairs for CNA and Mothership, frame and keyboard support in "Hide something".
 *Done when* the benchmark is rerun against uBlock Origin Lite and Clearslip is level or better on blocked third parties with no broken page, and both news sites use the freed space.
 
 **M6. Finish (2.4).** Lower the page cost of the generic hiding rules (about 35 ms on a heavy page), a security review of the updater, packs and Strong mode, a one-page guide for friends with pictures.
