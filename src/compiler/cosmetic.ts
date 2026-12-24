@@ -184,6 +184,10 @@ export function compileCosmetic(lists: ListInput[]): CosmeticResult {
         if (r.domains.length === 0) r.selectors.forEach((s) => globalUnhide.add(s));
         for (const d of r.domains) push(specific.unhide, d, r.selectors);
       } else {
+        if (r.domains.length === 0 && r.selectors.some((s) => ANYTHING.test(s))) {
+          skip("any-element");
+          continue;
+        }
         if (r.domains.length === 0) {
           r.selectors.forEach((s) => generic.add(s));
           for (const d of r.notDomains) push(specific.unhide, d, r.selectors); // generic rule that excludes a host
@@ -225,5 +229,31 @@ export function compileCosmetic(lists: ListInput[]): CosmeticResult {
   };
 }
 
-/** One rule per selector, so a selector the browser rejects cannot disable the others. An entry may bring its own block (`.a{b:c}`). */
-export const toCss = (selectors: readonly string[]): string => selectors.map((s) => (s.endsWith("}") ? s : `${s}{display:none!important}`)).join("\n");
+const PLAIN = /^[.#]-?[A-Za-z_][\w-]*$/;
+const HIDE = "{display:none!important}";
+/**
+ * One rule per selector, so a selector the browser rejects cannot disable the others. Only plain names (`.ad-box`, `#ad`), which
+ * no browser rejects and which are most of the list, share a rule, 100 at a time: that is a third of the text to send to every page
+ * and to read there. (One rule for all would not do: Chrome ignores what comes after the 8,192nd.) An entry may bring its own
+ * block (`.a{b:c}`); what stands before it stays before it.
+ */
+export function toCss(selectors: readonly string[]): string {
+  const out: string[] = [];
+  let names: string[] = [];
+  const flush = () => {
+    if (names.length) out.push(names.join(",") + HIDE);
+    names = [];
+  };
+  for (const s of selectors) {
+    if (PLAIN.test(s)) {
+      if (names.push(s) === 100) flush();
+    } else if (s.endsWith("}")) {
+      flush();
+      out.push(s);
+    } else out.push(s + HIDE);
+  }
+  flush();
+  return out.join("\n");
+}
+/** `#x ~ *` on every site: Chrome would have to try it on each element of each page (4 ms of the 11 ms that all 13,900 rules take together). */
+const ANYTHING = /(?:^|[\s>+~])\*$/;

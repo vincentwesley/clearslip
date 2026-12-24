@@ -19,6 +19,7 @@ $Extension = Join-Path $Root 'extension'        # the folder Chrome loads
 $Marker = Join-Path $Root 'clearslip-folder.txt' # this file is what allows Uninstall to delete the folder
 $MarkerText = 'This folder belongs to Clearslip. Uninstall Clearslip.cmd removes it.'
 $Commands = @('Update Clearslip.cmd', 'Uninstall Clearslip.cmd')
+$MaxAnswer = 10KB
 $MaxBytes = 30MB
 $MaxUnpacked = 150MB
 
@@ -113,13 +114,36 @@ function Get-DownloadAddress([string]$Folder) {
   if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { return $null }
   try { $url = [string](Read-Json $file).url } catch { return $null }
   # Always encrypted. The other form is this same PC, for the automatic tests.
-  if ($url -match '^https://[a-z0-9.-]+/[A-Za-z0-9/_-]+/$' -or $url -match '^http://127\.0\.0\.1:\d+/[A-Za-z0-9/_-]+/$') { return $url }
+  if ($url -match '^https://[a-z0-9.-]+/[A-Za-z0-9/_-]+/\z' -or $url -match '^http://127\.0\.0\.1:\d+/[A-Za-z0-9/_-]+/\z') { return $url }
   return $null
 }
 
-function Get-File([string]$Url, [string]$To) {
+# Downloads one file, and stops as soon as it is larger than it can rightly be. No redirects: only the one address.
+function Get-File([string]$Url, [string]$To, [long]$Max) {
   [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-  Invoke-WebRequest -UseBasicParsing -Uri $Url -OutFile $To -TimeoutSec 60 -MaximumRedirection 0
+  $request = [Net.WebRequest]::Create($Url)
+  $request.AllowAutoRedirect = $false
+  $request.UserAgent = 'Clearslip'
+  $request.Timeout = 60000
+  $request.ReadWriteTimeout = 60000
+  try { $response = $request.GetResponse() }
+  catch { throw "The download address could not be reached ($($_.Exception.GetBaseException().Message)). Nothing was changed. Try again later." }
+  try {
+    if ([int]$response.StatusCode -ne 200) { throw 'The download address did not answer as expected. Nothing was changed.' }
+    $in = $response.GetResponseStream()
+    $out = [IO.File]::Create($To)
+    try {
+      $buffer = New-Object byte[] 65536
+      $total = 0
+      while (($count = $in.Read($buffer, 0, $buffer.Length)) -gt 0) {
+        $total += $count
+        if ($total -gt $Max) { throw 'The download is larger than Clearslip ever is, so it was thrown away. Nothing was changed.' }
+        $out.Write($buffer, 0, $count)
+      }
+    }
+    finally { $out.Dispose() }
+  }
+  finally { $response.Dispose() }
 }
 
 function Expand-Checked([string]$Zip, [string]$To) {
@@ -153,14 +177,14 @@ function Update-Clearslip {
   [void](New-Item -ItemType Directory -Force -Path $work)
   try {
     $latestFile = Join-Path $work 'latest.json'
-    Get-File ($url + 'latest.json') $latestFile
+    Get-File ($url + 'latest.json') $latestFile $MaxAnswer
     $latest = Read-Json $latestFile
     $sha = [string]$latest.sha256
     if ([string]$latest.version -notmatch '^\d+\.\d+\.\d+$' -or $sha -notmatch '^[0-9a-f]{64}$') { throw 'The download address did not answer as expected. Nothing was changed.' }
     if ([version]$latest.version -le $current) { return "You have the newest Clearslip ($current)." }
     $zip = Join-Path $work 'Clearslip.zip'
-    Get-File ($url + 'Clearslip.zip') $zip
-    if ((Get-Item -LiteralPath $zip).Length -gt $MaxBytes -or (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $sha) { throw 'The download was incomplete or changed on the way, so it was thrown away. Nothing was changed. Try again later.' }
+    Get-File ($url + 'Clearslip.zip') $zip $MaxBytes
+    if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $sha) { throw 'The download was incomplete or changed on the way, so it was thrown away. Nothing was changed. Try again later.' }
     $unpacked = Join-Path $work 'new'
     Expand-Checked $zip $unpacked
     $from = Join-Path $unpacked 'Clearslip'
@@ -240,12 +264,27 @@ function Invoke-Uninstall {
   Remove-DailyTask
   if (-not (Test-Path -LiteralPath $Root)) { Say 'Clearslip was not installed on this PC.'; return }
   if (-not (Test-OurFolder)) { throw "$Root does not look like the folder Clearslip made, so it was left alone." }
+  # Deleting a folder can go on into what a link in it leads to. Clearslip never makes one.
+  if (@(Get-ChildItem -LiteralPath $Root -Recurse -Force | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint }).Count) { throw "Something in $Root leads to another folder, so nothing was deleted. Ask Vin." }
   Remove-Item -LiteralPath $Root -Recurse -Force
   Say 'Clearslip is gone from this PC.'
 }
 
+# One at a time: the daily check and a double-click would undo each other's work. A file only one of them can have open;
+# Windows closes and deletes it when this ends, however it ends.
+$Turn = $null
+function Wait-Turn {
+  $file = Join-Path ([IO.Path]::GetTempPath()) 'clearslip-setup.lock'
+  for ($tries = 0; $tries -lt 120; $tries++) {
+    try { return New-Object IO.FileStream($file, 'OpenOrCreate', 'ReadWrite', 'None', 8, 'DeleteOnClose') }
+    catch { Start-Sleep -Milliseconds 500 }
+  }
+  throw 'Another Clearslip window or its daily check is still busy. Close it, or try again in a few minutes.'
+}
+
 $code = 0
 try {
+  $Turn = Wait-Turn
   switch ($Action) {
     'install' { Invoke-Install }
     'update' { Say (Update-Clearslip) }
@@ -262,5 +301,6 @@ catch {
   Say
   Say "It did not work: $($_.Exception.Message)"
 }
+if ($Turn) { $Turn.Dispose() } # before the window waits for its Enter
 if ($Action -ne 'daily') { Say; Wait-Enter 'Press Enter to close this window' }
 exit $code

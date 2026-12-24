@@ -1,6 +1,6 @@
 // Redirect surrogates and the list names that map to them: ours (static/surrogates/, MIT, written from scratch), and for the
 // uBlock Origin lists also a few of uBlock Origin's own (vendor/ubo/, GPL-3.0, copied to dist/ubo/res/).
-import type { ListId } from "./types.ts";
+import type { DnrRule, ListId } from "./types.ts";
 
 const SCRIPT = ["script"];
 const IMAGE = ["image"];
@@ -101,3 +101,21 @@ export const surrogateFor = (value: string, list?: ListId): string | undefined =
 export const surrogateTypes = (file: string): string[] => (file.startsWith(UBO) ? UBO_SURROGATES[file.slice(UBO.length)] : SURROGATES[file]);
 /** Where the file is inside the extension. */
 export const surrogatePath = (file: string): string => (file.startsWith(UBO) ? `/${file}` : `/surrogates/${file}`);
+
+const MIME: Record<string, string> = { txt: "text/plain", xml: "text/xml", mp3: "audio/mpeg", mp4: "video/mp4" };
+/**
+ * A page that fetches an address itself can read where the answer came from. For a file inside the extension that is the
+ * extension's own address, whose id Chrome makes from the folder's path: different on every PC, the same on every site, so any
+ * site could recognise the person by it. Rules that work on every site therefore answer a fetch with the file's content in the
+ * address (`data:`) instead. Rules for a few named sites keep the file, because a site's security policy may refuse `data:`.
+ */
+export function hideId(rules: readonly DnrRule[], read: (path: string) => Uint8Array): DnrRule[] {
+  return rules.map((r) => {
+    const to = r.action.redirect;
+    if (!to || !("extensionPath" in to) || r.condition.initiatorDomains || !r.condition.resourceTypes?.some((t) => t === "xmlhttprequest" || t === "other")) return r;
+    const body = read(to.extensionPath);
+    const type = MIME[/\.(\w+)$/.exec(to.extensionPath)?.[1] ?? "txt"];
+    const url = `data:${type}${body.length ? `;base64,${btoa(String.fromCharCode(...body))}` : ","}`;
+    return { ...r, action: { type: "redirect", redirect: { url } } };
+  });
+}

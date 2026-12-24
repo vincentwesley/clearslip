@@ -9,6 +9,8 @@ Clearslip is a Chrome extension that blocks ads and trackers and shows you what 
 ![The full receipt: what Clearslip blocked, by tracker and by list](docs/store/2-receipt.png)
 
 ## Install (Windows, no developer tools)
+With pictures: open `Guide.html` from the zip ([source](installer/Guide.html)).
+
 1. Right-click `Clearslip.zip`, choose **Extract All**, and double-click **Install Clearslip.cmd** in the new folder. It copies Clearslip to `%LOCALAPPDATA%\Clearslip` (no administrator rights) and shows the steps in Chrome.
 2. In `chrome://extensions`, turn on **Developer mode** and leave it on: Chrome switches unpacked extensions off without it. Press **Load unpacked** and paste the folder the installer copied.
 3. **Update:** say yes to the daily check and there is nothing to do. Otherwise double-click `Update Clearslip.cmd` in that folder. Clearslip switches to new files by itself.

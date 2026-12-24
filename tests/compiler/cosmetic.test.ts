@@ -78,8 +78,13 @@ describe("compileCosmetic", () => {
     expect(x.report.skipped).toEqual({ "exception-negated-only": 1 });
     expect(x.report).toMatchObject({ generic: 2, specificHosts: 1, exceptions: 3 });
   });
-  it("css has one rule per selector", () => {
-    expect(toCss([".a", "b"])).toBe(".a{display:none!important}\nb{display:none!important}");
+  it("plain names share a rule, 100 at a time; anything else has its own, so one the browser rejects can't disable others", () => {
+    const D = "{display:none!important}";
+    expect(toCss([".a", "b", "#c-d", ".970x250", "a[href^='x']"])).toBe(`b${D}\n.970x250${D}\na[href^='x']${D}\n.a,#c-d${D}`);
+    expect(toCss(Array.from({ length: 150 }, (_, i) => `.n${i}`)).split("\n").map((r) => r.split(",").length)).toEqual([100, 50]);
+  });
+  it("a rule with a block of its own keeps its place", () => {
+    expect(toCss([".a", ".b{color:red}", ".c"])).toBe(".a{display:none!important}\n.b{color:red}\n.c{display:none!important}");
   });
 });
 describe("procedural filters", () => {

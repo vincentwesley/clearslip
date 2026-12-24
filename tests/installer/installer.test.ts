@@ -25,6 +25,7 @@ let server: http.Server;
 let base: string;
 let served: Record<string, Buffer | string> = {};
 let asked: string[] = [];
+let sent = 0; // bytes of a download that never ends
 
 /** The files of a small Clearslip of this version. */
 const extension = (version: string, more: Record<string, string> = {}): Record<string, string> => ({
@@ -80,6 +81,12 @@ describe.skipIf(!have)("installer", { timeout: 120_000 }, () => {
     server = http.createServer((req, res) => {
       asked.push(`${req.method} ${req.url} cookie=${req.headers.cookie ?? ""} referer=${req.headers.referer ?? ""}`);
       const body = served[req.url ?? ""];
+      if (body === "endless") {
+        const more = () => void (sent += 1e6, res.write(Buffer.alloc(1e6), () => (res.destroyed ? undefined : setImmediate(more))));
+        res.writeHead(200);
+        return more();
+      }
+      if (typeof body === "string" && body.startsWith("http")) return void res.writeHead(302, { location: body }).end();
       res.writeHead(body === undefined ? 404 : 200).end(body);
     });
     await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
@@ -169,7 +176,10 @@ describe.skipIf(!have)("installer", { timeout: 120_000 }, () => {
       ["a way out of the folder", () => publish("1.5.1", { extra: { "../../../escaped.txt": "x" } }), /not a Clearslip zip/],
       ["a web page instead", () => (served = { [`/${FOLDER}/latest.json`]: "<html>sign in</html>" }), /did not work/],
       ["nonsense values", () => (served = { [`/${FOLDER}/latest.json`]: '{"version":"9.9.9; rm","sha256":"x"}' }), /did not answer as expected/],
-      ["nothing there", () => (served = {}), /did not work/],
+      ["nothing there", () => (served = {}), /could not be reached/],
+      ["an answer that sends you elsewhere", () => (served[`/${FOLDER}/latest.json`] = `${base}elsewhere/latest.json`), /did not answer as expected/],
+      ["a list of versions that never ends", () => (served = { [`/${FOLDER}/latest.json`]: "endless" }), /larger than/],
+      ["a zip that never ends", () => (publish("1.5.1"), (served[`/${FOLDER}/Clearslip.zip`] = "endless")), /larger than/],
     ];
     for (const [what, spoil, says] of bad) {
       spoil();
@@ -179,8 +189,19 @@ describe.skipIf(!have)("installer", { timeout: 120_000 }, () => {
       expect(version(), what).toBe("1.5.0");
       expect(installed("background.js"), what).toBe("// 1.5.0");
     }
+    expect(asked.some((a) => a.includes("elsewhere"))).toBe(false);
+    expect(sent).toBeLessThan(60e6);
     const strays = fs.readdirSync(tmp, { recursive: true }).filter((f) => String(f).includes("escaped"));
     expect(strays).toEqual([]);
+  });
+
+  it("two at the same time take turns", async () => {
+    await run(unzipped("1.5.0", url()), "install");
+    publish("1.5.1");
+    const both = await Promise.all([run(root, "update"), run(root, "daily"), run(root, "update")]);
+    expect(both.map((r) => r.code), both.map((r) => r.out).join("\n")).toEqual([0, 0, 0]);
+    expect(asked.filter((a) => a.includes("Clearslip.zip"))).toHaveLength(1);
+    expect(version()).toBe("1.5.1");
   });
 
   it("the daily check is silent and leaves one line about how it went", async () => {
@@ -224,6 +245,19 @@ describe.skipIf(!have)("installer", { timeout: 120_000 }, () => {
     expect(other.code).toBe(1);
     expect(other.out).toContain("left alone");
     expect(fs.readdirSync(root)).toEqual(["holiday.jpg"]);
+  });
+
+  it("uninstall stops at a link to another folder, whose files would go too", async () => {
+    await run(unzipped("1.5.0"), "install");
+    const outside = path.join(tmp, "photos");
+    fs.mkdirSync(outside, { recursive: true });
+    fs.writeFileSync(path.join(outside, "one.jpg"), "x");
+    fs.symlinkSync(outside, path.join(root, "extension", "link"), "junction");
+    const r = await run(root, "uninstall");
+    expect(r.code).toBe(1);
+    expect(r.out).toContain("leads to another folder");
+    expect(fs.existsSync(path.join(outside, "one.jpg"))).toBe(true);
+    expect(version()).toBe("1.5.0");
   });
 
   it.runIf(win)("Windows: the daily task is made for this user, runs the update, and goes with uninstall", async () => {

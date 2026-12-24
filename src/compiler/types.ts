@@ -26,7 +26,7 @@ export type RuleActionType = "block" | "allow" | "allowAllRequests" | "redirect"
 
 export interface DnrAction {
   type: RuleActionType;
-  redirect?: { extensionPath: string } | { transform: { queryTransform: { removeParams: string[] } } };
+  redirect?: { extensionPath: string } | { url: string } | { transform: { queryTransform: { removeParams: string[] } } };
 }
 
 export interface DnrCondition {

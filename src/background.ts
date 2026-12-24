@@ -21,6 +21,10 @@ import { addZap, cleanZaps, narrowZaps, removeZap, validSelector, zapCss, zapsFo
 
 const DETAIL: string[] = [...DETAIL_IDS];
 
+// Paused sites and hidden things say something about the person, so only this extension's own pages may read them, not the small
+// part of Clearslip that runs inside every web page.
+void chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" }).catch(console.error);
+
 async function ruleCounts(): Promise<Record<string, number>> {
   try {
     // Packaged extension file, not a network request.
@@ -228,9 +232,12 @@ const hidingRules = (name: "cosmetic" | "cookies") => {
 const mainHiding = hidingRules("cosmetic");
 const cookieHiding = hidingRules("cookies");
 
+/** The very document that asked, not the frame: by the time a script or a style gets there, the frame may show another page. */
+type Frame = { tabId: number; documentIds: string[] };
+
 // A saved zap that now matches many elements (the page changed) would hide too much: once the DOM is ready, count the
 // matches (read-only) and swap the sheet for one without the broad selectors. They stay stored.
-async function skipBroadZaps(target: { tabId: number; frameIds: number[] }, sels: string[], css: string): Promise<void> {
+async function skipBroadZaps(target: Frame, sels: string[], css: string): Promise<void> {
   const [res] = await chrome.scripting.executeScript({
     target,
     args: [sels],
@@ -248,7 +255,7 @@ async function skipBroadZaps(target: { tabId: number; frameIds: number[] }, sels
 }
 
 // Procedural rules (text matching): inject the isolated-world matcher, then hand it this frame's rules. Same world, so the global persists between calls.
-async function runProcedural(target: { tabId: number; frameIds: number[] }, rules: PRule[]): Promise<void> {
+async function runProcedural(target: Frame, rules: PRule[]): Promise<void> {
   await chrome.scripting.executeScript({ target, files: ["procedural.js"] });
   await chrome.scripting.executeScript({
     target,
@@ -258,20 +265,27 @@ async function runProcedural(target: { tabId: number; frameIds: number[] }, rule
 }
 
 /** Once the page has settled: close the boxes ads left behind, and let text use the room of a column the person hid (src/boxes.ts). */
-async function tidyBoxes(tabId: number, zaps: string[], auto: boolean): Promise<void> {
-  const target = { tabId, frameIds: [0] };
+async function tidyBoxes(target: Frame | { tabId: number }, zaps: string[], auto: boolean): Promise<void> {
   await chrome.scripting.executeScript({ target, files: ["boxes.js"] }); // waits for the document to be ready
   await chrome.scripting.executeScript({ target, args: [zaps, auto], func: (z: string[], a: boolean) => (globalThis as { clearslipBoxes?: (z: string[], a: boolean) => void }).clearslipBoxes?.(z, a) });
 }
 
-async function injectCosmetic(sender: chrome.runtime.MessageSender): Promise<void> {
+/** Boxes for the page in front of the person: not for frames, and not for a page Chrome only loads ahead. */
+async function boxesFor(target: Frame, site: string): Promise<void> {
+  const [off, zaps, extras] = await Promise.all([readOff(), readZaps(), readExtras()]);
+  if (isVideoSite(site) || siteIsOff(off, site) || !(extras.boxes || zapsFor(zaps, site).length)) return;
+  await tidyBoxes(target, zapsFor(zaps, site), extras.boxes && !siteIsOff((await mainHiding.specific()).noCosmetic, site));
+}
+
+async function injectCosmetic(sender: chrome.runtime.MessageSender, page: unknown): Promise<void> {
   const tabId = sender.tab?.id;
-  const site = hostFromUrl(sender.tab?.url);
-  if (tabId === undefined || sender.frameId === undefined || !site) return;
+  // While a page loads ahead of a click, its tab still shows the page before it: then only the page itself knows its site.
+  const site = hostFromUrl(sender.documentLifecycle === "prerender" ? page : sender.tab?.url);
+  if (tabId === undefined || !sender.documentId || !site) return;
   const frame = hostFromUrl(sender.url) ?? site; // about:blank / srcdoc frames inherit the site
   const [off, zaps, extras] = await Promise.all([readOff(), readZaps(), readExtras()]);
   if (siteIsOff(off, site)) return;
-  const target = { tabId, frameIds: [sender.frameId] };
+  const target = { tabId, documentIds: [sender.documentId] };
   const insert = (o: { files: string[] } | { css: string }) => chrome.scripting.insertCSS({ target, origin: "USER", ...o });
   const calls: Promise<unknown>[] = [sites.frame(target, frame, site, siteLists(extras)).catch((e) => logDebug("page scripts", e))]; // first: every moment counts
   const mine = zapCss(zaps, site); // the user's own rules apply even where a list says noCosmetic
@@ -287,10 +301,7 @@ async function injectCosmetic(sender: chrome.runtime.MessageSender): Promise<voi
   }));
   const rules = text.flat();
   if (rules.length) calls.push(runProcedural(target, rules).catch((e) => logDebug("procedural", e)));
-  if (sender.frameId === 0 && !isVideoSite(site) && (extras.boxes || mine)) {
-    const auto = extras.boxes && !siteIsOff((await mainHiding.specific()).noCosmetic, site);
-    calls.push(tidyBoxes(tabId, zapsFor(zaps, site), auto).catch((e) => logDebug("boxes", e)));
-  }
+  if (sender.frameId === 0) calls.push(boxesFor(target, site).catch((e) => logDebug("boxes", e)));
   await Promise.all(calls);
 }
 
@@ -392,13 +403,26 @@ function count({ request: d, rule: matched }: Blocked): void {
     recordBlock(r, d.tabId, { url: d.url, type: d.type, rule }, Date.now(), siteIsOff(await readOff(), r[d.tabId].site));
   });
 }
+/** What was blocked on a page Chrome loads ahead of a click, until the person opens it. In this worker's memory only. */
+const ahead = new Map<number, Blocked[]>();
+function shown(tabId: number, site: string, incognito: boolean): void {
+  record(async (r) => beginPage(r, tabId, site, Date.now(), incognito));
+  ahead.get(tabId)?.forEach(count);
+  ahead.delete(tabId);
+}
 chrome.declarativeNetRequest.onRuleMatchedDebug?.addListener((m) => {
   if (m.request.tabId < 0 || m.request.type === "main_frame") return;
+  if (m.request.documentLifecycle === "prerender") {
+    const list = ahead.get(m.request.tabId) ?? [];
+    if (list.length < 500) ahead.set(m.request.tabId, [...list, m]);
+    return;
+  }
   const held = early.get(m.request.tabId);
   if (held) held.push(m);
   else count(m);
 });
 chrome.tabs.onRemoved.addListener((tabId) => {
+  ahead.delete(tabId);
   void pendingLoaded.then(() => {
     if (pending.delete(tabId)) return savePending();
   });
@@ -412,7 +436,16 @@ chrome.tabs.onRemoved.addListener((tabId) => {
 chrome.runtime.onMessage.addListener((msg: unknown, sender, sendResponse) => {
   // The content script: trust only `sender`, never the message body.
   if ((msg as { type?: unknown } | null)?.type === "cosmetic") {
-    if (sender.tab && sender.id === chrome.runtime.id) void injectCosmetic(sender).catch((e) => logDebug("cosmetic", e));
+    if (sender.tab && sender.id === chrome.runtime.id) void injectCosmetic(sender, (msg as { page?: unknown }).page).catch((e) => logDebug("cosmetic", e));
+    return false;
+  }
+  // A page that was loaded ahead is now the one in front.
+  if ((msg as { type?: unknown } | null)?.type === "shown") {
+    const tabId = sender.tab?.id;
+    const site = hostFromUrl(sender.url);
+    if (tabId === undefined || sender.frameId !== 0 || sender.id !== chrome.runtime.id || !site || !sender.documentId) return false;
+    shown(tabId, site, sender.tab?.incognito === true);
+    void boxesFor({ tabId, documentIds: [sender.documentId] }, site).catch((e) => logDebug("boxes", e));
     return false;
   }
   // bfcache restore: top frame only, and the claimed URL must be on the tab's own site.
@@ -453,7 +486,7 @@ chrome.runtime.onMessage.addListener((msg: unknown, sender, sendResponse) => {
       // Saved: a failed injection (tab gone, navigated) must not report failure; the rule applies on next load.
       await chrome.scripting.insertCSS({ target: { tabId, allFrames: true }, origin: "USER", css: zapCss(r.zaps, site) }).catch((e) => logDebug("zap inject", e));
       const extras = await readExtras();
-      void tidyBoxes(tabId, zapsFor(r.zaps, site), extras.boxes).catch((e) => logDebug("boxes", e));
+      void tidyBoxes({ tabId }, zapsFor(r.zaps, site), extras.boxes).catch((e) => logDebug("boxes", e));
       sendResponse({ ok: true });
     }).catch(() => sendResponse({ ok: false, reason: "error" }));
     return true;

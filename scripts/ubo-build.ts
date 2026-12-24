@@ -121,7 +121,12 @@ export async function buildUbo(out: URL): Promise<void> {
   const blocks = requests();
   writeFileSync(new URL("requests.json", out), JSON.stringify(blocks));
   mkdirSync(new URL("res/", out), { recursive: true });
-  for (const f of Object.keys(UBO_SURROGATES)) cpSync(new URL(`uBlock/src/web_accessible_resources/${f}`, vendor), new URL(`res/${f}`, out));
+  for (const f of Object.keys(UBO_SURROGATES)) {
+    const from = new URL(`uBlock/src/web_accessible_resources/${f}`, vendor);
+    // One line added at the end of a script: without it, a page that imports the script as a module can read Clearslip's id in an error.
+    if (f.endsWith(".js")) writeFileSync(new URL(`res/${f}`, out), `${readFileSync(from, "utf8")}\n//# sourceURL=<anonymous>\n`);
+    else cpSync(from, new URL(`res/${f}`, out));
+  }
   await buildSites(out);
   for (const f of ["LICENSE", "SOURCES.json"]) cpSync(new URL(f, vendor), new URL(f, out));
   console.log(`YouTube: ${all.length} of uBlock Origin's page rules (${all.filter((c) => c.asks).length} ask again), ${pages.length} hiding, ${blocks.length} request`);

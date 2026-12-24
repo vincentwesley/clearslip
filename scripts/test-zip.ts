@@ -26,7 +26,7 @@ try {
   for (const f of ["page.css", "requests.json", "LICENSE", "SOURCES.json"]) refs.add(`ubo/${f}`);
   const missing = [...refs].filter((p) => !(`Clearslip/extension/${p}` in files));
   if (missing.length) throw new Error(`zip is missing files named in manifest.json: ${missing.join(", ")}`);
-  for (const f of ["Install Clearslip.cmd", "Update Clearslip.cmd", "Uninstall Clearslip.cmd", "READ ME FIRST.txt", "PRIVACY.txt", "LICENSES.txt", "setup/clearslip.ps1", "setup/download.json"])
+  for (const f of ["Install Clearslip.cmd", "Update Clearslip.cmd", "Uninstall Clearslip.cmd", "READ ME FIRST.txt", "Guide.html", "PRIVACY.txt", "LICENSES.txt", "setup/clearslip.ps1", "setup/download.json"])
     if (!files[`Clearslip/${f}`]) throw new Error(`zip is missing ${f}`);
   console.log(`zip ok: ${Object.keys(files).length} files, ${refs.size} manifest refs present`);
   const r = spawnSync("npx", ["playwright", "test", "smoke.spec.ts"], {

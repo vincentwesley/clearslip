@@ -4,13 +4,13 @@
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { credits, installerFiles, zip } from "./package.mjs";
+import { credits, guide, installerFiles, zip } from "./package.mjs";
 
 const { url } = JSON.parse(readFileSync("installer/setup/download.json", "utf8"));
 rmSync("site", { recursive: true, force: true });
 mkdirSync("site", { recursive: true });
 writeFileSync("site/robots.txt", "User-agent: *\nDisallow: /\n");
-writeFileSync("site/_headers", "/*\n  X-Robots-Tag: noindex, nofollow, noarchive\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  Cache-Control: no-cache\n");
+writeFileSync("site/_headers", "/*\n  X-Robots-Tag: noindex, nofollow, noarchive\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  Cache-Control: no-cache\n  Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'\n");
 
 if (!url) {
   console.log("site/: no download address yet (installer/setup/download.json), so nothing is offered");
@@ -24,6 +24,7 @@ if (!url) {
   const source = Object.fromEntries(tracked.split("\0").filter(Boolean).map((f) => [`clearslip-${version}/${f}`, readFileSync(f)]));
   const dir = `site/${folder}`;
   mkdirSync(dir);
+  writeFileSync(`${dir}/index.html`, guide(true)); // the address itself: the one link Vin sends
   writeFileSync(`${dir}/Clearslip.zip`, data);
   writeFileSync(`${dir}/Clearslip-source.zip`, zip(source));
   writeFileSync(`${dir}/credits.txt`, credits());

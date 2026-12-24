@@ -58,7 +58,7 @@ export function siteScripts({ index, state, log }: Deps) {
       );
     },
     /** A frame has started: run what it needs, unless it was registered in time. */
-    async frame(target: { tabId: number; frameIds: number[] }, host: string, site: string, lists: readonly string[]): Promise<void> {
+    async frame(target: { tabId: number; documentIds: string[] }, host: string, site: string, lists: readonly string[]): Promise<void> {
       const files = filesFor(await index(), lists, host, [site]);
       if (!files.length) return;
       const [res] = await chrome.scripting.executeScript({

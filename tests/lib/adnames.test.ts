@@ -16,6 +16,9 @@ describe("isAdName", () => {
 describe("isLabel", () => {
   it("accepts an ad's label and nothing that could be content", () => {
     for (const t of ["Advertisement", "ADVERTISEMENT", "Ads by our partners", "Ad", "Iklan", "广告", "- Advertisement -", "Sponsored"]) expect(isLabel(t), t).toBe(true);
-    for (const t of ["Add to cart", "Ad blockers explained", "Read more", "", "Advertisement Prime Minister speaks", "3"]) expect(isLabel(t), t).toBe(false);
+    const t0 = performance.now();
+    expect(isLabel(`${"广告".repeat(29)}x`)).toBe(false); // used to try every way to read it
+    expect(performance.now() - t0).toBeLessThan(200);
+    for (const t of ["Add to cart", "Ad blockers explained", "Read more", "", "Advertisement Prime Minister speaks", "3", "新闻", "最新消息", "ข่าว", "ニュース 広告"]) expect(isLabel(t), t).toBe(false);
   });
 });

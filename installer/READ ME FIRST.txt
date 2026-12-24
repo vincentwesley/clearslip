@@ -1,6 +1,8 @@
 CLEARSLIP
 An ad blocker for Chrome on Windows. By Vin, Vin's Atelier, for Vin and his friends. Free, never for sale.
 
+Guide.html, beside this file, shows every step with a picture.
+
 BEFORE YOU INSTALL
 Clearslip removes ads on YouTube, which YouTube's terms of service do not allow.
 YouTube may act on the account you watch with, up to suspending it.

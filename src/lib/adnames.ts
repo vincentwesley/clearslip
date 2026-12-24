@@ -10,6 +10,6 @@ const NOT = /(?:^|[\s_-])(?:no|non|without|hide|post|classified|my|create|new)-?
 export const isAdName = (id: string, classes: string): boolean =>
   [id, ...classes.split(/\s+/)].some((n) => n !== "" && n.length < 120 && (TOKEN.test(n) || CAMEL.test(n)) && !NOT.test(n));
 
-const LABEL = /^(?:\W|ads?|advert(?:isement|isment|ising|orial)?s?|publicit(?:y|é|à)|publicidad|publicidade|anzeige|werbung|reklame?|iklan|sponsored|sponsor|promoted|by|our|partners?|continue reading below|story continues below|scroll to continue|广告|廣告|広告|광고)+$/i;
+const LABEL = /^(?:[^\p{L}\p{N}]|ads?|advert(?:isement|isment|ising|orial)?s?|publicit(?:y|é|à)|publicidad|publicidade|anzeige|werbung|reklame?|iklan|sponsored|sponsor|promoted|by|our|partners?|continue reading below|story continues below|scroll to continue|广告|廣告|広告|광고)+$/iu;
 /** Only an ad's label: "Advertisement", "ADS", "Iklan". */
 export const isLabel = (text: string): boolean => text.length <= 60 && LABEL.test(text.trim().replace(/\s+/g, " "));

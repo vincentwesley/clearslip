@@ -133,11 +133,12 @@ test.describe("rules", () => {
   test("popup lists what was blocked on the page", async () => {
     test.skip(zipRun, "needs the e2e popup hooks");
     await adOutcome(true); // page stays open so matches keep their tab id
-    const tabId = await sw.evaluate(async () => {
+    const find = () => sw.evaluate(async () => {
       const { rulesMatchedInfo } = await chrome.declarativeNetRequest.getMatchedRules({});
-      return rulesMatchedInfo.filter((m) => m.tabId >= 0).at(-1)?.tabId; // earlier tests' closed tabs are listed as -1, in no fixed order
+      return rulesMatchedInfo.filter((m) => m.tabId >= 0).at(-1)?.tabId ?? -1; // earlier tests' closed tabs are listed as -1, in no fixed order
     });
-    expect(tabId).toBeGreaterThanOrEqual(0);
+    await expect.poll(find).toBeGreaterThanOrEqual(0); // the page can hear of a block a moment before Chrome lists it
+    const tabId = await find();
     const p = await ctx.newPage();
     await p.goto(`chrome-extension://${extId}/popup.html?url=${encodeURIComponent(origin)}&tabId=${tabId}`);
     await expect(p.locator("#groups li").first()).toContainText(/adnxs|Easy/i);

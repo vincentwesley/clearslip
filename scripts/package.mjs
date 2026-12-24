@@ -24,13 +24,21 @@ const plain = (s) => s.replaceAll("—", "-").replaceAll("–", "-").replaceAll(
 export const zip = (files) =>
   Buffer.from(zipSync(Object.fromEntries(Object.keys(files).sort().map((n) => [n, [files[n], { mtime: MTIME }]])), { level: 9 }));
 
+/** The guide for friends. Its download button belongs on the download page only: whoever reads it in the zip has the file already. */
+export const guide = (withDownload) => {
+  const page = text("installer/Guide.html");
+  const cut = page.replace(/<!-- download -->[^]*?<!-- \/download -->\n/, "");
+  if (cut === page) throw new Error("installer/Guide.html: the download button is not where it should be");
+  return withDownload ? page : cut;
+};
+
 /** The files of Clearslip.zip. Needs a normal build in dist/ (never the test build, which has test-only popup hooks). */
 export function installerFiles() {
   const built = existsSync("dist/build.json") ? JSON.parse(text("dist/build.json")) : undefined;
   if (built?.build !== buildId()) throw new Error("dist/ is not a build of these files: run npm run build first");
   const files = {};
   for (const p of walk("dist")) files[`Clearslip/extension/${p.slice(5)}`] = readFileSync(p);
-  for (const p of walk("installer")) files[`Clearslip/${p.slice(10)}`] = windows(text(p), p);
+  for (const p of walk("installer")) files[`Clearslip/${p.slice(10)}`] = windows(p.endsWith("/Guide.html") ? guide(false) : text(p), p);
   files["Clearslip/PRIVACY.txt"] = windows(plain(text("docs/PRIVACY.md")), "docs/PRIVACY.md");
   files["Clearslip/LICENSES.txt"] = windows(plain(credits()), "credits");
   return { version: built.version, files };

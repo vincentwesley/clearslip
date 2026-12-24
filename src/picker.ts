@@ -114,8 +114,9 @@ if (!g[FLAG]) {
 
   const listeners: [string, (e: never) => void, AddEventListenerOptions][] = [];
   const on = <K extends keyof WindowEventMap>(type: K, fn: (e: WindowEventMap[K]) => void, opts: AddEventListenerOptions = { capture: true }): void => {
-    window.addEventListener(type, fn, opts);
-    listeners.push([type, fn as (e: never) => void, opts]);
+    const real = (e: WindowEventMap[K]): void => (e.isTrusted ? fn(e) : undefined); // the person's own clicks and keys, not ones the page makes up
+    window.addEventListener(type, real, opts);
+    listeners.push([type, real as (e: never) => void, opts]);
   };
   const stop = (e: Event): void => {
     e.preventDefault();

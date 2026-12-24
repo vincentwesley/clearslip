@@ -1,6 +1,6 @@
 # Clearslip 2: plan
 
-Written 2026-12-24, updated the same day with Vin's answers. **M1, M2 and M4 are built** (1.5.0, 2.0.0 and 2.1.0, waiting in one draft); the rest is still a plan. Evidence and links: [RESEARCH.md](RESEARCH.md), section "2026-12-24". What the law says: [legal-notes.md](legal-notes.md). The first plan, finished with 1.3.0, is in [PLAN-1.0.md](PLAN-1.0.md).
+Written 2026-12-24, updated the same day with Vin's answers. **M1, M2, M4, M5 and M6 are built** (1.5.0 to 2.4.0, waiting in one draft); M3 (fix packs) is still a plan. Evidence and links: [RESEARCH.md](RESEARCH.md), section "2026-12-24". What the law says: [legal-notes.md](legal-notes.md). The first plan, finished with 1.3.0, is in [PLAN-1.0.md](PLAN-1.0.md).
 
 ## In short
 Clearslip becomes a private-use ad blocker for Vin and a few friends, on Chrome and Edge on Windows, off the Chrome Web Store. It already blocks ads and trackers on ordinary sites about as well as uBlock Origin Lite in our own benchmark. What it lacks is a YouTube part that is fixed quickly every time YouTube changes, and an install and update that needs no developer tools.
@@ -173,7 +173,7 @@ The switch for asking again after a refusal is part of this.
  uBlock Origin's lists and scriptlets for other sites, refreshed daily, optional annoyance and YouTube clutter lists, the exact receipt, empty-box repairs for CNA and Mothership, frame and keyboard support in "Hide something".
 *Done when* the benchmark is rerun against uBlock Origin Lite and Clearslip is level or better on blocked third parties with no broken page, and both news sites use the freed space.
 
-**M6. Finish (2.4).** Lower the page cost of the generic hiding rules (about 35 ms on a heavy page), a security review of the updater, packs and Strong mode, a one-page guide for friends with pictures.
+**M6. Finish (2.4).** *Built in 2.4.0:* a third off the hiding rules' cost (COMPILER-SPEC, "Generic cosmetic CSS cost"), [SECURITY-REVIEW.md](SECURITY-REVIEW.md), `installer/Guide.html`. *Left:* fix packs get their own review when M3 is built, and a friend who has never done this tries the guide. Lower the page cost of the generic hiding rules (about 35 ms on a heavy page), a security review of the updater, packs and Strong mode, a one-page guide for friends with pictures.
 *Done when* the guide gets someone who has never installed an unpacked extension through without help.
 
 After M6: only YouTube fixes and real bugs.

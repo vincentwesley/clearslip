@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.4.0 — 2026-12-25 (private build, not on the Chrome Web Store)
+- A guide with pictures, `Guide.html`: install, update, report a problem, remove. It is in the zip, and it is the page people see when they open the download link.
+- A security review of everything (`docs/SECURITY-REVIEW.md`). What it found is fixed:
+  - A web page could read Clearslip's own id, which is different on every PC, through the empty answers Clearslip gives to some blocked requests. Now it can't.
+  - Pages Chrome loads before you click (from search results, for example) were cleaned with the rules of the page you came from. Now each gets its own: your hidden items, its lists and its empty ad boxes. What was blocked on such a page is counted once you open it.
+  - "Empty ad boxes" took short texts in Chinese, Thai and other scripts for the word "Advertisement" and could hide them.
+  - The updater stops a download that is far too large while it is still coming in, and the daily check and a double-click wait for each other.
+- Faster: all hiding rules together now cost a third less on every page. One of the 13,900 rules alone took a third of the time and is left out.
+
 ## 2.3.0 — 2026-12-25 (private build, not on the Chrome Web Store)
 - Empty ad boxes close, and where a whole ad column is empty, the text uses the room. A box goes only when it is named like an ad and has nothing in it to see, and comes back if something arrives in it. Switch: side panel > "Also hide" > "Empty ad boxes", on by default.
 - "Hide something on this page" can hide a whole frame, which most ads are, and works without a mouse: arrow keys move, Enter chooses. Hiding an empty column gives its room to the text too.

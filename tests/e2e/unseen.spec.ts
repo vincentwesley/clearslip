@@ -97,3 +97,41 @@ for (const engine of ["ubo", "own"]) test(`a page sees nothing of Clearslip's ow
     }
   }
 });
+
+// Chrome makes the id from the folder Clearslip is in, so it is different on every PC: a site that could read it would know the
+// person again anywhere, with every cookie cleared.
+test("no answer to a blocked request gives away Clearslip's id", async () => {
+  const { ctx, dir, id } = await open(true);
+  try {
+    const page = await ctx.newPage();
+    await page.goto("https://plain.example/");
+    const got = await page.evaluate(async () => {
+      const out: string[] = [];
+      for (const mode of ["cors", "no-cors"] as const) {
+        const r = await fetch("https://ads.doubleclick.net/x", { mode });
+        out.push(`fetch ${r.url} ${await r.text()}`);
+      }
+      const x = new XMLHttpRequest();
+      x.open("GET", "https://ads.doubleclick.net/x");
+      await new Promise((done) => ((x.onloadend = done), x.send()));
+      out.push(`xhr ${x.responseURL}`);
+      await import("https://www.googletagservices.com/tag/js/gpt.js" as string); // a module knows its own real address
+      type Tag = { googletag: { cmd: { push(f: () => void): void } } };
+      (window as unknown as Tag).googletag.cmd.push(() => void out.push(`module ${new Error("here").stack}`));
+      return out;
+    });
+    expect(got.map((l) => l.split(" ")[0])).toEqual(["fetch", "fetch", "xhr", "module"]);
+    expect(got.join("\n")).not.toContain(id as string);
+    expect(got.join("\n")).not.toContain("chrome-extension:");
+    // Nor can Clearslip's own small script in a page read what the person paused or hid.
+    const saved = await ctx.serviceWorkers()[0].evaluate(async () => {
+      const [tab] = await chrome.tabs.query({ url: "https://plain.example/*" });
+      const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id as number }, func: () => chrome.storage.local.get(null).then(() => "read it", () => "refused") });
+      return r.result;
+    });
+    expect(saved).toBe("refused");
+  } finally {
+    await ctx.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
