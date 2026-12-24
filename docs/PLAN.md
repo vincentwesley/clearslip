@@ -169,7 +169,7 @@ The switch for asking again after a refusal is part of this.
 *Done when* a leaked ad on a stand-in page is muted, covered and skipped within a second, and normal videos are never touched in a one-hour run. Strong mode stays only if a week on Vin's PC shows fewer stalls or leaks than without it; otherwise it is removed, permission included.
 *Built 25 Dec 2026 (2.1.0).* The safety net (`src/ytnet.ts`) runs with both engines. Strong mode (`src/strong.ts`) is only in a build made with `update-strong.cmd`: the ordinary build and the installer have neither its code nor its permission, so friends are never asked for it.
 
-**M5. Everything else on the web (2.2 and 2.3).** *Built in 2.2.0:* the lists, the scriptlets and the two switches. *Left for 2.3.0:* the exact receipt, empty boxes, "Hide something" in frames and by keyboard, the benchmark. Daily refresh waits for the download address (M3).
+**M5. Everything else on the web (2.2 and 2.3).** *Built in 2.2.0:* the lists, the scriptlets and the two switches. *Built in 2.3.0:* the exact receipt, empty boxes and columns, "Hide something" on frames and by keyboard, the comparison with uBlock Origin Lite (level). *Left:* a daily refresh, which waits for the download address (M3), and a look at CNA and Mothership in a real Chrome (no cloud session can open them).
  uBlock Origin's lists and scriptlets for other sites, refreshed daily, optional annoyance and YouTube clutter lists, the exact receipt, empty-box repairs for CNA and Mothership, frame and keyboard support in "Hide something".
 *Done when* the benchmark is rerun against uBlock Origin Lite and Clearslip is level or better on blocked third parties with no broken page, and both news sites use the freed space.
 

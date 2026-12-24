@@ -1,6 +1,6 @@
 {
   "name": "clearslip",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
   "description": "Manifest V3 ad and tracker blocker for Chrome that shows what it blocked",
   "type": "module",
@@ -31,6 +31,7 @@
     "test:real": "npm run build && playwright test -c playwright.real.config.ts real-sites.spec.ts",
     "test:yt": "npm run build && playwright test -c playwright.real.config.ts youtube-real.spec.ts",
     "bench": "npm run build && node scripts/bench-fetch.ts --if-missing && playwright test -c playwright.real.config.ts bench.spec.ts && node scripts/bench-report.ts",
+    "bench:rules": "npm run build && node scripts/bench-rules.ts .bench/tracker-radar/domains/US",
     "knip": "knip"
   },
   "devDependencies": {

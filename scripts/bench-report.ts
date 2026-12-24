@@ -1,4 +1,4 @@
-// Turns .bench/results.json (raw, gitignored) into docs/benchmark/results.json and docs/benchmark/README.md.
+// Turns .bench/results.json (raw, gitignored) into docs/benchmark/results.json and docs/benchmark/live.md.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const root = new URL("../", import.meta.url);
@@ -97,4 +97,4 @@ ${excluded.length ? `\nExcluded:\n${excluded.join("\n")}\n` : ""}
 - YouTube is not tested.
 - Numbers are reported as measured, including where Clearslip is behind.
 `;
-writeFileSync(new URL("docs/benchmark/README.md", root), text);
+writeFileSync(new URL("docs/benchmark/live.md", root), text);

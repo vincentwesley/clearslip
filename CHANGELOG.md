@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.3.0 — 2026-12-25 (private build, not on the Chrome Web Store)
+- Empty ad boxes close, and where a whole ad column is empty, the text uses the room. A box goes only when it is named like an ad and has nothing in it to see, and comes back if something arrives in it. Switch: side panel > "Also hide" > "Empty ad boxes", on by default.
+- "Hide something on this page" can hide a whole frame, which most ads are, and works without a mouse: arrow keys move, Enter chooses. Hiding an empty column gives its room to the text too.
+- The receipt is exact: Chrome now tells Clearslip which rule stopped which request, so another blocker's work is no longer counted, and every host shows its list and filter.
+- Fixed: 51 of uBlock Origin's rules mean "answer this with an empty file, but only if another rule blocks it". Clearslip 2.2 left out the "only if", which could have emptied all pictures on indiatimes.com or the scripts of college sports sites. Now such a rule stays only where something really is blocked.
+- Lists from 24 December, put together from EasyList's own repository. Thirteen ad and tracking addresses added to Clearslip's own list.
+- Measured against uBlock Origin Lite on 11,140 of the web's busiest third-party requests: each stops 98.8% of ads and trackers, and neither blocks a needed file the other lets through (`docs/benchmark/`).
+
 ## 2.2.0 — 2026-12-25 (private build, not on the Chrome Web Store)
 - uBlock Origin's lists now work on every site, not only on YouTube: about 11,000 more request rules, hiding rules for thousands more sites, and its page scripts for 23,000 sites, which stop pop-up tabs and "turn off your ad blocker" walls. The scripts load only on the sites that need them, so other pages stay as fast as before.
 - Known scam and malware sites on those lists are blocked. Chrome shows its own "blocked by an extension" page; "Pause on this site" opens it anyway.

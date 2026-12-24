@@ -7,7 +7,7 @@ import type { PRule, Procedural } from "./compiler/procedural.ts";
 import { offCache } from "./lib/offcache";
 import { issueToken, PICKER_TOKEN_KEY, tokenValid, type Tokens } from "./lib/pickertoken";
 import { pickMode, type Mode } from "./lib/mode";
-import { beginPage, commitsPage, pendingFromJson, pendingToJson, recordBlock, restorePage, saveReceipts, setPending, type Receipts } from "./lib/receipt";
+import { beginPage, blockingRule, commitsPage, pendingFromJson, pendingToJson, recordBlock, restorePage, saveReceipts, setPending, type Quiet, type Receipts } from "./lib/receipt";
 import { buildIdOf, shouldReload } from "./lib/selfupdate";
 import { cleanOff, exportText, mergeSettings, readSettings } from "./lib/settings";
 import { hostFromUrl, isValidHost, siteIsOff, siteRules, withSite } from "./lib/site";
@@ -15,7 +15,7 @@ import { cleanExtras, siteLists, type Extras } from "./lib/extras";
 import type { SiteIndex } from "./lib/sitescripts";
 import { siteScripts } from "./sitescripts";
 import { startStrong } from "./strong";
-import { clutterScripts, CLUTTER_SCRIPT_ID, VIDEO_SCRIPT_IDS, videoAdScripts } from "./lib/ytads";
+import { clutterScripts, CLUTTER_SCRIPT_ID, VIDEO_SCRIPT_IDS, videoAdScripts, isVideoSite } from "./lib/ytads";
 import { cleanChoice, type YoutubeChoice } from "./lib/ytchoice";
 import { addZap, cleanZaps, narrowZaps, removeZap, validSelector, zapCss, zapsFor, type Zaps } from "./lib/zaps";
 
@@ -257,6 +257,13 @@ async function runProcedural(target: { tabId: number; frameIds: number[] }, rule
   });
 }
 
+/** Once the page has settled: close the boxes ads left behind, and let text use the room of a column the person hid (src/boxes.ts). */
+async function tidyBoxes(tabId: number, zaps: string[], auto: boolean): Promise<void> {
+  const target = { tabId, frameIds: [0] };
+  await chrome.scripting.executeScript({ target, files: ["boxes.js"] }); // waits for the document to be ready
+  await chrome.scripting.executeScript({ target, args: [zaps, auto], func: (z: string[], a: boolean) => (globalThis as { clearslipBoxes?: (z: string[], a: boolean) => void }).clearslipBoxes?.(z, a) });
+}
+
 async function injectCosmetic(sender: chrome.runtime.MessageSender): Promise<void> {
   const tabId = sender.tab?.id;
   const site = hostFromUrl(sender.tab?.url);
@@ -280,6 +287,10 @@ async function injectCosmetic(sender: chrome.runtime.MessageSender): Promise<voi
   }));
   const rules = text.flat();
   if (rules.length) calls.push(runProcedural(target, rules).catch((e) => logDebug("procedural", e)));
+  if (sender.frameId === 0 && !isVideoSite(site) && (extras.boxes || mine)) {
+    const auto = extras.boxes && !siteIsOff((await mainHiding.specific()).noCosmetic, site);
+    calls.push(tidyBoxes(tabId, zapsFor(zaps, site), auto).catch((e) => logDebug("boxes", e)));
+  }
   await Promise.all(calls);
 }
 
@@ -329,10 +340,27 @@ chrome.webRequest.onBeforeRequest.addListener(
   },
   { urls: ["<all_urls>"], types: ["main_frame"] },
 );
+// A fast page asks for its first files a moment before Chrome says that the page is there. What is blocked between the answer to a
+// page's own request and that moment belongs to the new page, so it waits here.
+const early = new Map<number, Blocked[]>();
+const takeEarly = (tabId: number): Blocked[] => {
+  const list = early.get(tabId) ?? [];
+  early.delete(tabId);
+  return list;
+};
+chrome.webRequest.onResponseStarted.addListener(
+  (d) => {
+    if (d.tabId < 0 || d.documentLifecycle !== "active" || d.frameType !== "outermost_frame" || early.has(d.tabId)) return;
+    early.set(d.tabId, []);
+    setTimeout(() => takeEarly(d.tabId).forEach(count), 3000); // no page came of it, such as a download: they were the old page's
+  },
+  { urls: ["<all_urls>"], types: ["main_frame"] },
+);
 chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
   lookForNewerBuild();
   const url = tab.url;
   if (change.status !== "loading" || !url) return;
+  const waiting = takeEarly(tabId);
   record(async (r) => {
     await pendingLoaded;
     const had = pending.has(tabId);
@@ -343,23 +371,33 @@ chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
     if (!site) return void delete r[tabId];
     beginPage(r, tabId, site, Date.now(), tab.incognito);
   });
+  waiting.forEach(count);
 });
-chrome.webRequest.onErrorOccurred.addListener(
-  (d) => {
-    if (d.error !== "net::ERR_BLOCKED_BY_CLIENT" || d.tabId < 0 || d.type === "main_frame") return;
-    record(async (r) => {
-      if (!r[d.tabId]) {
-        // Worker woke mid-page: adopt the tab's current page.
-        const tab = await chrome.tabs.get(d.tabId).catch(() => undefined);
-        const site = hostFromUrl(tab?.url);
-        if (!tab || !site) return;
-        beginPage(r, d.tabId, site, Date.now(), tab.incognito);
-      }
-      recordBlock(r, d.tabId, d, Date.now(), siteIsOff(await readOff(), r[d.tabId].site));
-    });
-  },
-  { urls: ["<all_urls>"] },
-);
+// Chrome names the exact rule it applied to each request, though only to an extension loaded from a folder, which is the only way
+// Clearslip is installed.
+let quiet: Promise<Quiet> | undefined;
+const readQuiet = (): Promise<Quiet> => (quiet ??= fetch(chrome.runtime.getURL("rulesets/quiet.json")).then((x) => x.json() as Promise<Quiet>));
+type Blocked = chrome.declarativeNetRequest.MatchedRuleInfoDebug;
+function count({ request: d, rule: matched }: Blocked): void {
+  record(async (r) => {
+    const rule = blockingRule(matched, await readQuiet());
+    if (!rule) return;
+    if (!r[d.tabId]) {
+      // Worker woke mid-page: adopt the tab's current page.
+      const tab = await chrome.tabs.get(d.tabId).catch(() => undefined);
+      const site = hostFromUrl(tab?.url);
+      if (!tab || !site) return;
+      beginPage(r, d.tabId, site, Date.now(), tab.incognito);
+    }
+    recordBlock(r, d.tabId, { url: d.url, type: d.type, rule }, Date.now(), siteIsOff(await readOff(), r[d.tabId].site));
+  });
+}
+chrome.declarativeNetRequest.onRuleMatchedDebug?.addListener((m) => {
+  if (m.request.tabId < 0 || m.request.type === "main_frame") return;
+  const held = early.get(m.request.tabId);
+  if (held) held.push(m);
+  else count(m);
+});
 chrome.tabs.onRemoved.addListener((tabId) => {
   void pendingLoaded.then(() => {
     if (pending.delete(tabId)) return savePending();
@@ -414,6 +452,8 @@ chrome.runtime.onMessage.addListener((msg: unknown, sender, sendResponse) => {
       await chrome.storage.session.set({ picker: tokens }).catch((e) => logDebug("clear picker token", e));
       // Saved: a failed injection (tab gone, navigated) must not report failure; the rule applies on next load.
       await chrome.scripting.insertCSS({ target: { tabId, allFrames: true }, origin: "USER", css: zapCss(r.zaps, site) }).catch((e) => logDebug("zap inject", e));
+      const extras = await readExtras();
+      void tidyBoxes(tabId, zapsFor(r.zaps, site), extras.boxes).catch((e) => logDebug("boxes", e));
       sendResponse({ ok: true });
     }).catch(() => sendResponse({ ok: false, reason: "error" }));
     return true;

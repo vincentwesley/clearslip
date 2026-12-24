@@ -8,7 +8,7 @@ export type ListId = (typeof LIST_IDS)[number];
 export const LISTS: Record<ListId, { name: string; url: string }> = {
   easylist: { name: "EasyList", url: "https://easylist.to/easylist/easylist.txt" },
   easyprivacy: { name: "EasyPrivacy", url: "https://easylist.to/easylist/easyprivacy.txt" },
-  "clearslip-sg": { name: "Clearslip Singapore list", url: "" },
+  "clearslip-sg": { name: "Clearslip's own list", url: "" },
   ublock: { name: "uBlock Origin filters", url: "" },
   cookies: { name: "Cookie notices", url: "" },
 };

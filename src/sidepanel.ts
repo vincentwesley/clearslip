@@ -30,7 +30,8 @@ btn.addEventListener("click", () => {
 });
 // ---- Privacy receipt. All page data (hosts, paths, filters) is untrusted: textContent only. ----
 import { loadMaps } from "./lib/maps";
-import { hostCount, listIndex, receiptText, sections, type ListInfo, type TabReceipt, type Receipts } from "./lib/receipt";
+import type { Maps } from "./lib/matched";
+import { hostCount, receiptText, rulesetsOf, sections, type TabReceipt, type Receipts } from "./lib/receipt";
 import { MAX_SETTINGS_TEXT } from "./lib/settings";
 import { hostFromUrl, siteIsOff } from "./lib/site";
 
@@ -52,33 +53,11 @@ async function pickTab(): Promise<chrome.tabs.Tab | undefined> {
   }
 }
 
-// Which list blocks which host comes from getMatchedRules, throttled to stay inside its quota.
-let index = new Map<string, ListInfo>();
-let indexKey = "";
-let lastResolve = 0;
-let retry: ReturnType<typeof setTimeout> | undefined;
-async function resolveLists(tabId: number, tab: TabReceipt, key: string): Promise<void> {
-  if (key !== indexKey) {
-    index = new Map();
-    indexKey = key;
-    lastResolve = 0;
-  }
-  const unknown = Object.keys(tab.hosts).some((h) => ![...index.keys()].some((k) => h === k || h.endsWith(`.${k}`)));
-  if (!unknown) return;
-  const wait = lastResolve + 30000 - Date.now();
-  if (wait > 0) {
-    clearTimeout(retry);
-    retry = setTimeout(() => void refresh(), wait);
-    return;
-  }
-  lastResolve = Date.now();
-  try {
-    const { rulesMatchedInfo } = await chrome.declarativeNetRequest.getMatchedRules({ tabId });
-    const matches = rulesMatchedInfo.filter((m) => !m.rule.rulesetId.startsWith("_"));
-    index = listIndex(matches, await loadMaps([...new Set(matches.map((m) => m.rule.rulesetId))]));
-  } catch {
-    /* rows stay under "Other" */
-  }
+// The filter behind each rule in the receipt; the files are loaded once, when first needed.
+const maps: Maps = {};
+async function resolveRules(tab: TabReceipt): Promise<void> {
+  const missing = rulesetsOf(tab).filter((id) => !id.startsWith("_") && !Object.hasOwn(maps, id));
+  if (missing.length) Object.assign(maps, await loadMaps(missing));
 }
 
 function row(r: ReturnType<typeof sections>[number]["rows"][number], open: boolean): HTMLDetailsElement {
@@ -108,14 +87,14 @@ function render(note: string | null, site: string, tab?: TabReceipt): void {
   $("r-hosts").textContent = hostCount(tab);
   const open = new Set([...document.querySelectorAll("#r-sections details[open] .name")].map((n) => n.textContent));
   $("r-sections").replaceChildren(
-    ...sections(tab, index).map((s) => {
+    ...sections(tab, maps).map((s) => {
       const sec = el("section", "group");
       sec.append(el("h3", undefined, `${s.title} (${s.rows.length})`));
       for (const r of s.rows) sec.append(row(r, open.has(r.host)));
       return sec;
     }),
   );
-  current = { text: receiptText(tab, index) };
+  current = { text: receiptText(tab, maps) };
 }
 
 // ---- Selectors the user hid with the zapper (saved per exact host by the service worker). ----
@@ -178,14 +157,14 @@ if (__STRONG__) {
 
 // ---- The optional parts (lib/extras.ts). ----
 import { cleanExtras, type Extras } from "./lib/extras";
-const boxes: Record<keyof Extras, HTMLInputElement> = { cookies: $("x-cookies"), clutter: $("x-clutter") };
+const boxes: Record<keyof Extras, HTMLInputElement> = { cookies: $("x-cookies"), clutter: $("x-clutter"), boxes: $("x-boxes") };
 async function loadExtras(): Promise<void> {
   const res = (await chrome.runtime.sendMessage({ type: "getExtras" }).catch(() => undefined)) as { ok?: boolean; extras?: unknown } | undefined;
   const x = cleanExtras(res?.extras);
   if (res?.ok) for (const k of Object.keys(boxes) as (keyof Extras)[]) boxes[k].checked = x[k];
 }
 async function saveExtras(): Promise<void> {
-  const extras: Extras = { cookies: boxes.cookies.checked, clutter: boxes.clutter.checked };
+  const extras: Extras = { cookies: boxes.cookies.checked, clutter: boxes.clutter.checked, boxes: boxes.boxes.checked };
   const res = (await chrome.runtime.sendMessage({ type: "setExtras", extras }).catch(() => undefined)) as { ok?: boolean } | undefined;
   $("x-status").textContent = res?.ok ? "Saved. Reload a page that is already open to see it." : "Could not change this. Nothing was changed. Try again.";
   if (!res?.ok) await loadExtras();
@@ -244,7 +223,7 @@ async function refresh(): Promise<void> {
   const rec = (stored.receipts as Receipts | undefined)?.[tab.id];
   if (!rec || rec.skip || rec.site !== host || rec.blocked === 0)
     return render(rec?.restored && !rec.skip && rec.site === host ? "This page was restored from history; requests blocked before it was restored are not listed." : "Nothing blocked on this page yet.", host);
-  await resolveLists(tab.id, rec, `${tab.id}:${rec.loadedAt}`);
+  await resolveRules(rec);
   if (mine === seq) render(null, host, rec);
 }
 

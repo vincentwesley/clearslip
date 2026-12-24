@@ -6,6 +6,7 @@ Creative Commons Attribution-ShareAlike 3.0 Unported licence
 Sources:
   https://easylist.to/easylist/easylist.txt
   https://easylist.to/easylist/easyprivacy.txt
+(put together from the same lists' own repository, https://github.com/easylist/easylist, when SOURCES.json says so)
 
 Snapshot dates and checksums are in SOURCES.json. The files are unmodified
 copies of the upstream lists.

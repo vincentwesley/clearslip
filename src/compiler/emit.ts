@@ -1,4 +1,5 @@
 import { compileCosmetic } from "./cosmetic.ts";
+import { coverRedirectRules } from "./covered.ts";
 import { applyBadfilter, applyRegexBudget, capCompact, dedupe, mergeHosts, mergeParams } from "./optimise.ts";
 import type { Item } from "./optimise.ts";
 import { parseLine } from "./parse.ts";
@@ -49,7 +50,9 @@ export function compile(
   const bf = applyBadfilter(filters);
   bf.badLines.forEach((f) => skip(perList, f.list, "badfilter"));
   bf.cancelled.forEach((f) => skip(perList, f.list, "badfiltered"));
-  const rb = applyRegexBudget(bf.kept, REGEX_MAX);
+  const cover = coverRedirectRules(bf.kept);
+  cover.uncovered.forEach((f) => skip(perList, f.list, "redirect-rule-uncovered"));
+  const rb = applyRegexBudget(cover.kept, REGEX_MAX);
   rb.over.forEach((f) => skip(perList, f.list, "regex-budget"));
 
   const isTransform = (f: Filter) => f.redirect !== undefined || f.removeParam !== undefined;

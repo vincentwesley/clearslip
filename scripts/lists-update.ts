@@ -1,4 +1,9 @@
-// Refreshes the downloaded lists/*.txt (not clearslip-sg.txt, our own) and lists/SOURCES.json. Run by `npm run lists:update` on the developer machine only.
+// Refreshes lists/easylist.txt, lists/easyprivacy.txt and lists/SOURCES.json. Run by hand:
+//   npm run lists:update                     downloads both from easylist.to
+//   npm run lists:update -- ../easylist      puts them together from a clone of github.com/easylist/easylist, the lists' own
+//                                            repository, the way easylist.to does (each `%include` replaced by its file)
+// clearslip-sg.txt is our own: only its hash is written down.
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import https from "node:https";
@@ -18,6 +23,25 @@ const get = (url: string) =>
     }).on("error", reject);
   });
 
+/** A list as easylist.to publishes it, from the repository's template. `commit` defaults to what is checked out. */
+export function assemble(clone: string, id: string, commit = "HEAD"): string {
+  const git = (...a: string[]): string => execFileSync("git", ["-C", clone, ...a], { encoding: "utf8", maxBuffer: 1 << 28 });
+  const text = (file: string): string => git("show", `${commit}:${file}`).replace(/\r\n/g, "\n").replace(/\n$/, "");
+  const [sha, when] = git("show", "-s", "--format=%H %ct", commit).trim().split(" ");
+  const iso = new Date(Number(when) * 1000).toISOString();
+  const month = new Date(iso).toLocaleString("en-GB", { month: "short", timeZone: "UTC" });
+  const out: string[] = [];
+  for (const line of text(`${id}.template`).split("\n")) {
+    const inc = /^%include easylist:(.+)%$/.exec(line);
+    if (inc) out.push(`! *** easylist:${inc[1]} ***`, ...text(inc[1]).split("\n"));
+    else if (line.startsWith("! Title:")) out.push(`! Version: ${iso.slice(0, 16).replace(/\D/g, "")}`, line);
+    else if (line.startsWith("! Expires:")) out.push(line, `! Commit: ${sha}`);
+    else out.push(line.replace("%timestamp%", `${iso.slice(8, 10)} ${month} ${iso.slice(0, 4)} ${iso.slice(11, 16)} UTC`));
+  }
+  return out.map((l) => l.replace(/^! */, "! ")).join("\n");
+}
+
+const clone = process.argv[2];
 const dir = new URL("../lists/", import.meta.url);
 mkdirSync(dir, { recursive: true });
 
@@ -39,7 +63,7 @@ for (const id of MAIN_LISTS) {
   const l = { id, url: LISTS[id].url };
   let body: string;
   if (l.url) {
-    body = await get(l.url);
+    body = clone ? assemble(clone, id) : await get(l.url);
     if (!body.startsWith("[Adblock")) throw new Error(`${l.url}: body does not start with [Adblock`);
     diff(l.id, existsSync(new URL(`${l.id}.txt`, dir)) ? readFileSync(new URL(`${l.id}.txt`, dir), "utf8") : "", body);
     writeFileSync(new URL(`${l.id}.txt`, dir), body);
@@ -48,7 +72,7 @@ for (const id of MAIN_LISTS) {
   }
   sources.push({
     id: l.id,
-    url: l.url || `local: lists/${l.id}.txt (own list, not downloaded)`,
+    url: (clone && l.url ? `https://github.com/easylist/easylist (${id}.template)` : l.url) || `local: lists/${l.id}.txt (own list, not downloaded)`,
     fetchedAt: new Date().toISOString(),
     sha256: createHash("sha256").update(body).digest("hex"),
     lines: body.split("\n").length,

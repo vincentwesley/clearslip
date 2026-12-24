@@ -46,10 +46,11 @@ describe("registrationsFor", () => {
 });
 
 describe("extras", () => {
-  it("everything is off until it is exactly true", () => {
-    for (const v of [undefined, null, 1, "x", [], {}, { cookies: 1, clutter: "true" }]) expect(cleanExtras(v)).toEqual({ cookies: false, clutter: false });
-    expect(cleanExtras({ cookies: true, other: 1 })).toEqual({ cookies: true, clutter: false });
-    expect(siteLists({ cookies: false, clutter: true })).toEqual(["ublock"]);
-    expect(siteLists({ cookies: true, clutter: false })).toEqual(["ublock", "cookies"]);
+  it("the extra lists are off until exactly true, tidying up is on until exactly false", () => {
+    for (const v of [undefined, null, 1, "x", [], {}, { cookies: 1, clutter: "true" }]) expect(cleanExtras(v)).toEqual({ cookies: false, clutter: false, boxes: true });
+    expect(cleanExtras({ cookies: true, other: 1 })).toEqual({ cookies: true, clutter: false, boxes: true });
+    expect(cleanExtras({ boxes: false }).boxes).toBe(false);
+    expect(siteLists({ cookies: false, clutter: true, boxes: true })).toEqual(["ublock"]);
+    expect(siteLists({ cookies: true, clutter: false, boxes: true })).toEqual(["ublock", "cookies"]);
   });
 });

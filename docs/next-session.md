@@ -3,8 +3,8 @@
 ## Status
 - Status: In review
 - Updated: 2026-12-25
-- This session: M2, M4 and the first half of M5 of `docs/PLAN.md`, in the same draft as M1 (#10). **2.0.0:** uBlock Origin's YouTube rules in `vendor/ubo/` (GPL-3.0), on by default. **2.1.0:** the safety net (`src/ytnet.ts`) and Strong mode (`src/strong.ts`, only in a `--strong` build). **2.2.0:** uBlock Origin's lists and page scripts on every site (`docs/COMPILER-SPEC.md`, last chapter), "Also hide" switches for cookie notices and YouTube's Shorts and Premium offers. 437 unit and installer tests, 82 browser tests, plus the update from 1.0.1, the zip and the strong build.
-- Next step: Vin tries it on real YouTube and merges #10; then the download address (docs/INSTALLER.md, "Turning it on") once the repo is private. Meanwhile the rest of M5 goes on here (2.3.0: exact receipt, empty boxes, "Hide something" in frames and by keyboard, benchmark); M3 (fix packs) waits for Vin Steps 59, 60 and 1 January.
+- This session: M2, M4 and M5 of `docs/PLAN.md`, in the same draft as M1 (#10). **2.0.0:** uBlock Origin's YouTube rules in `vendor/ubo/` (GPL-3.0), on by default. **2.1.0:** the safety net (`src/ytnet.ts`) and Strong mode (`src/strong.ts`, only in a `--strong` build). **2.2.0:** uBlock Origin's lists and page scripts on every site (`docs/COMPILER-SPEC.md`, last chapter), "Also hide" switches for cookie notices and YouTube's Shorts and Premium offers. **2.3.0:** empty ad boxes and columns close (`src/boxes.ts`), exact receipt, "Hide something" on frames and by keyboard, redirect-rules only where something is blocked (`src/compiler/covered.ts`), lists of 24 Dec from EasyList's own repository, level with uBlock Origin Lite in `npm run bench:rules`. 449 unit and installer tests, 92 browser tests, plus the update from 1.0.1, the zip and the strong build.
+- Next step: Vin tries it on real YouTube and merges #10; then the download address (docs/INSTALLER.md, "Turning it on") once the repo is private. Then look at CNA and Mothership in a real Chrome: the empty columns should be gone; if one isn't, hide it with "Hide something" and the text takes its room. M6 (speed, security review, guide) is next here; M3 (fix packs) waits for Vin Steps 59, 60 and 1 January.
 - Waiting on Vin: Vin Steps 59 (store listing down, repo private), 54 (try it, merge #10), then 60 (connect Cloudflare).
 
 Continue work on **Clearslip** (folder `C:\Coding Projects\clearslip`; public repo github.com/vincentwesley/clearslip). **For Vin and his friends, loaded unpacked; coming off the Chrome Web Store (owner, 2026-12-11). Never publish it to a store.**
@@ -63,7 +63,7 @@ Continue work on **Clearslip** (folder `C:\Coding Projects\clearslip`; public re
 - Receipt undercount on very fast pages (seen in a test on a page served from the same PC, old code too): requests blocked before `tabs.onUpdated` reports the new page are counted for the old one and then dropped. M5's exact receipt replaces this path.
 0. YouTube video ads: not yet confirmed on real YouTube. Expect breakage when YouTube changes its player data; fixes need a store review.
 1. `webRequest` receipt not yet seen in the store-signed build: check once it is live.
-2. Empty right-hand ad columns on CNA and Mothership stay as white space: hiding them does not reclaim space (CNA) or would hide real content and reflow the page (Mothership). Checked 2026-11-14.
+2. Empty right-hand ad columns on CNA and Mothership: 2.3.0 closes such columns in general and widens the text, tested on stand-ins for the usual layouts. Not yet seen on the two real sites: cloud sessions can't open them.
 
 ## Later
 - 1.4: own clean-room scriptlets (set-constant, json-prune) for non-YouTube sites; procedural `:has-text`; YouTube: delete-then-assign gap, cross-realm toString of Proxies.

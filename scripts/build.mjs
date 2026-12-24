@@ -44,7 +44,7 @@ try {
   });
   // Injected with executeScript({ files }) or registerContentScripts, so classic scripts, not modules.
   const classic = { outdir: "dist", bundle: true, format: "iife", target: "chrome121", minify: true };
-  await build({ ...classic, entryPoints: ["src/picker.ts", "src/procedural.ts"] });
+  await build({ ...classic, entryPoints: ["src/picker.ts", "src/procedural.ts", "src/boxes.ts"] });
   // youtube.js runs in the page's own world, so its file address (with the extension's id) would show up in the stack of
   // every error that passes through a hook. This names it the way Chrome names code without an address.
   for (const [name, from, ask] of [["youtube", "youtube", "true"], ["youtube-once", "youtube", "false"], ["ytnet", "ytnet", "false"]]) {

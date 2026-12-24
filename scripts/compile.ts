@@ -3,7 +3,7 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { toCss } from "../src/compiler/cosmetic.ts";
 import { compile, compileCookies } from "../src/compiler/emit.ts";
 import type { CosmeticResult } from "../src/compiler/cosmetic.ts";
-import { COOKIE_RULESET, RULESET_IDS, type SourceInfo } from "../src/compiler/types.ts";
+import { COOKIE_RULESET, RULESET_IDS, type DnrRule, type SourceInfo } from "../src/compiler/types.ts";
 import { mainLists, uboText } from "./ubo-lists.ts";
 
 const lists = new URL("../lists/", import.meta.url);
@@ -33,6 +33,9 @@ const cssBytes = hiding("cosmetic", r.cosmetic);
 const cookies = compileCookies(uboText("cookies"));
 writeFileSync(new URL(`${COOKIE_RULESET}.json`, out), JSON.stringify(cookies.rules));
 writeFileSync(new URL(`map-${COOKIE_RULESET}.json`, out), JSON.stringify(cookies.map));
+/** Rules that block nothing, for the receipt (src/lib/receipt.ts). */
+const quietIds = (rules: DnrRule[]): number[] => rules.filter((x) => x.action.type !== "block" && !(x.action.redirect && "extensionPath" in x.action.redirect)).map((x) => x.id);
+writeFileSync(new URL("quiet.json", out), JSON.stringify({ ...Object.fromEntries(RULESET_IDS.map((id) => [id, quietIds(r.rulesets[id])])), [COOKIE_RULESET]: quietIds(cookies.rules) }));
 const cookieCss = hiding("cookies", cookies.cosmetic);
 writeFileSync(new URL("report.json", out), JSON.stringify({ ...r.report, rulesets: { ...r.report.rulesets, [COOKIE_RULESET]: { rules: cookies.rules.length, regexRules: cookies.rules.filter((x) => x.condition.regexFilter).length } } }, null, 2));
 copyFileSync(new URL("LICENSE", lists), new URL("LICENSE", out));

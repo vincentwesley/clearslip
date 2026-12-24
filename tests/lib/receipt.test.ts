@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { beginPage, commitsPage, listIndex, MAX_HOSTS, MAX_PATHS, MAX_TABS, receiptText, recordBlock, restorePage, sections, splitUrl, type Receipts } from "../../src/lib/receipt";
+import { beginPage, blockingRule, commitsPage, MAX_HOSTS, MAX_PATHS, MAX_RULES, MAX_TABS, receiptText, recordBlock, restorePage, ruleInfo, rulesetsOf, sections, splitUrl, type Receipts } from "../../src/lib/receipt";
 
-const req = (url: string, type = "script") => ({ url, type });
+const req = (url: string, type = "script", rule = "detail-easylist#1") => ({ url, type, rule });
 
 describe("receipt store", () => {
   it("strips query and fragment, groups by host, caps paths", () => {
@@ -96,47 +96,54 @@ describe("commitsPage", () => {
 
 describe("receipt view", () => {
   const maps = { "detail-easylist": [null, "||adnxs.com^$third-party"], "detail-easyprivacy": [null, "||tracker.example^"] };
-  const index = listIndex(
-    [
-      { rule: { ruleId: 1, rulesetId: "detail-easylist" } },
-      { rule: { ruleId: 1, rulesetId: "detail-easyprivacy" } },
-    ],
-    maps,
-  );
-  it("groups into Ads, Trackers and Other by host suffix", () => {
+  it("groups by the list whose rule blocked it", () => {
     const r: Receipts = {};
     beginPage(r, 1, "s.test", Date.UTC(2026, 10, 12));
-    for (const u of ["https://ib.adnxs.com/a", "https://ib.adnxs.com/b", "https://tracker.example/t", "https://unknown.example/u"]) recordBlock(r, 1, req(u), 5, false);
-    const s = sections(r[1], index);
+    for (const [u, rule] of [["https://ib.adnxs.com/a", "detail-easylist#1"], ["https://ib.adnxs.com/b", "detail-easylist#1"], ["https://tracker.example/t", "detail-easyprivacy#1"], ["https://unknown.example/u", "gone#9"]])
+      recordBlock(r, 1, req(u, "script", rule), 5, false);
+    expect(rulesetsOf(r[1])).toEqual(["detail-easylist", "detail-easyprivacy", "gone"]);
+    const s = sections(r[1], maps);
     expect(s.map((x) => [x.key, x.rows.map((y) => [y.host, y.count])])).toEqual([
       ["ads", [["ib.adnxs.com", 2]]],
       ["trackers", [["tracker.example", 1]]],
       ["other", [["unknown.example", 1]]],
     ]);
     expect(s[0].rows[0].info?.filter).toBe("||adnxs.com^$third-party");
-    const text = receiptText(r[1], index);
+    const text = receiptText(r[1], maps);
     expect(text).toContain("Site: s.test");
     expect(text).toContain("Loaded: 2026-11-12T");
     expect(text).toContain("Requests blocked: 4");
     expect(text).toContain("Ads (EasyList, uBlock Origin filters)\nib.adnxs.com  2");
   });
-  it("labels clearslip-sg hits as the Singapore list", () => {
-    const i = listIndex([{ rule: { ruleId: 1, rulesetId: "detail-clearslip-sg" } }], { "detail-clearslip-sg": [null, "||copper6.com^$third-party"] });
+  it("labels hits of Clearslip's own list", () => {
+    const i = { "detail-clearslip-sg": [null, "||copper6.com^$third-party"] };
     const r: Receipts = {};
     beginPage(r, 1, "s.test", Date.UTC(2026, 10, 12));
-    recordBlock(r, 1, req("https://bidder.copper6.com/x"), 5, false);
-    expect(sections(r[1], i).map((x) => [x.key, x.title])).toEqual([["sg", "Singapore list"]]);
-    expect(receiptText(r[1], i)).toContain("\nSingapore list\nbidder.copper6.com  1");
+    recordBlock(r, 1, req("https://bidder.copper6.com/x", "script", "detail-clearslip-sg#1"), 5, false);
+    expect(sections(r[1], i).map((x) => [x.key, x.title])).toEqual([["sg", "Clearslip's own list"]]);
+    expect(receiptText(r[1], i)).toContain("\nClearslip's own list\nbidder.copper6.com  1");
   });
-  it("skips merged and allow entries", () => {
-    const i = listIndex(
-      [
-        { rule: { ruleId: 1, rulesetId: "compact" } },
-        { rule: { ruleId: 2, rulesetId: "compact" } },
-      ],
-      { compact: [null, [0, 5, "||merged.example^"], [1, 1, "@@||allowed.example^"]] },
-    );
-    expect(i.size).toBe(0);
+  it("knows the list of a merged rule, a stand-in and a YouTube rule", () => {
+    const m = { compact: [null, [0, 5, "||merged.example^"], [1, 1, "||one.example^"]], transforms: [null, [3, 1, "||x.example^$redirect=noopjs"]] } as never;
+    expect(ruleInfo("compact#1", m)).toEqual({ list: "easylist", filter: "||merged.example^ (and 4 more like it)" });
+    expect(ruleInfo("compact#2", m)).toEqual({ list: "easyprivacy", filter: "||one.example^" });
+    expect(ruleInfo("transforms#1", m)?.list).toBe("ublock");
+    expect(ruleInfo("_session#1", m)?.list).toBe("ublock");
+    expect(ruleInfo("compact#9", m)).toBeUndefined();
+    expect(ruleInfo("elsewhere#1", m)).toBeUndefined();
+  });
+  it("counts only rules that block", () => {
+    const quiet = { "detail-easylist": [2, 3] };
+    expect(blockingRule({ rulesetId: "detail-easylist", ruleId: 1 }, quiet)).toBe("detail-easylist#1");
+    expect(blockingRule({ rulesetId: "detail-easylist", ruleId: 2 }, quiet)).toBeNull();
+    expect(blockingRule({ rulesetId: "_dynamic", ruleId: 1 }, quiet)).toBeNull();
+    expect(blockingRule({ rulesetId: "_session", ruleId: 1 }, quiet)).toBe("_session#1");
+  });
+  it("keeps a few rules per host", () => {
+    const r: Receipts = {};
+    beginPage(r, 1, "s.test", 1);
+    for (let i = 0; i < 20; i++) recordBlock(r, 1, req("https://a.example/", "script", `compact#${i % 9}`), 2, false);
+    expect(r[1].hosts["a.example"].rules).toHaveLength(MAX_RULES);
   });
 });
 
@@ -162,7 +169,7 @@ describe("receipt cap and quota", () => {
     recordBlock(r, 1, req("https://extra.example/x.js"), 3, false);
     expect(r[1].capped).toBe(true);
     expect(hostCount(r[1])).toBe(`${MAX_HOSTS}+`);
-    expect(receiptText(r[1], new Map())).toContain(`Tracker hosts: ${MAX_HOSTS}+`);
+    expect(receiptText(r[1], {})).toContain(`Tracker hosts: ${MAX_HOSTS}+`);
   });
   it("on a failed write trims the oldest tabs and retries once", async () => {
     const r: Receipts = {};
