@@ -31,13 +31,13 @@ const readJson = <T>(p: string, fallback: T): T => {
 const rs = (id: string) => path.join(dist, "rulesets", id);
 const corpus = readJson<Tuple[]>(path.join(here, "corpus.json"), []);
 const known = readJson<{ key: string; reason: string }[]>(path.join(here, "known-differences.json"), []);
-const IDS = ["compact", "detail-easylist", "detail-easyprivacy", "detail-clearslip-sg"] as const;
+const DETAIL = ["detail-easylist", "detail-easyprivacy", "detail-clearslip-sg", "detail-ublock"];
+const IDS = ["compact", "transforms", ...DETAIL]; // transforms stays on in both modes
 const rules = Object.fromEntries(IDS.map((id) => [id, readJson<Rule[]>(rs(`${id}.json`), [])]));
 const maps = Object.fromEntries(IDS.map((id) => [id, readJson<(string | [number, number, string] | null)[]>(rs(`map-${id}.json`), [])]));
 const skip = corpus.length === 0 || rules.compact.length === 0;
 
 const key = (t: Tuple) => `${t.type} ${t.url} <- ${t.initiator}`;
-const DETAIL = ["detail-easylist", "detail-easyprivacy", "detail-clearslip-sg"];
 /** Filter text of a rule (compact: its first filter). */
 const filterOf = (rulesetId: string, ruleId: number): string => {
   const e = maps[rulesetId][ruleId];
@@ -81,7 +81,7 @@ interface Result {
 async function chrome_(enable: string[]): Promise<Result[]> {
   await sw.evaluate(
     ([on, off]) => chrome.declarativeNetRequest.updateEnabledRulesets({ enableRulesetIds: on, disableRulesetIds: off }),
-    [enable, IDS.filter((i) => !enable.includes(i))] as [string[], string[]],
+    [[...enable, "transforms"], IDS.filter((i) => i !== "transforms" && !enable.includes(i))] as [string[], string[]],
   );
   const matched = await sw.evaluate(
     (ts) =>
@@ -92,21 +92,23 @@ async function chrome_(enable: string[]): Promise<Result[]> {
             type: t.type as chrome.declarativeNetRequest.ResourceType,
             initiator: t.initiator,
           });
-          return r.matchedRules.map((m) => ({ rulesetId: m.rulesetId, ruleId: m.ruleId }));
+          // "_session": the YouTube engine's own requests, which are not in these rulesets.
+          return r.matchedRules.filter((m) => !m.rulesetId.startsWith("_")).map((m) => ({ rulesetId: m.rulesetId, ruleId: m.ruleId }));
         }),
       ),
     corpus,
   );
   return matched.map((ms) => {
-    // Highest priority wins; at equal priority allow beats block.
+    // Highest priority wins; at equal priority allow beats block beats redirect.
     const rank = (m: { rulesetId: string; ruleId: number }) => {
       const r = rules[m.rulesetId][m.ruleId - 1];
-      return r.priority * 10 + (r.action.type === "block" ? 0 : 1);
+      return r.priority * 10 + (r.action.type === "block" ? 1 : r.action.type === "redirect" ? 0 : 2);
     };
     const top = [...ms].sort((a, b) => rank(b) - rank(a))[0];
     if (!top) return { blocked: false };
     return {
-      blocked: rules[top.rulesetId][top.ruleId - 1].action.type === "block",
+      // A stand-in file answers instead of the ad's server: that counts as blocked. Taking a parameter off an address doesn't.
+      blocked: ["block", "redirect"].includes(rules[top.rulesetId][top.ruleId - 1].action.type) && !/removeparam/.test(filterOf(top.rulesetId, top.ruleId)),
       ruleset: top.rulesetId,
       ruleId: top.ruleId,
     };
@@ -116,6 +118,7 @@ async function chrome_(enable: string[]): Promise<Result[]> {
 function oracle(): FiltersEngine {
   const lines = new Set<string>();
   for (const id of DETAIL) for (const e of maps[id]) if (typeof e === "string") lines.add(e);
+  for (const e of maps.transforms) if (Array.isArray(e)) lines.add(e[2]);
   return FiltersEngine.parse([...lines].join("\n"), { loadCosmeticFilters: false });
 }
 

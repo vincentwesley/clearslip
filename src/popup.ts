@@ -3,7 +3,9 @@ import { loadMaps } from "./lib/maps";
 import { groupMatches, type Maps } from "./lib/matched";
 import { hostFromUrl, siteIsOff } from "./lib/site";
 import { isVideoSite } from "./lib/ytads";
-import { browserName, buildDiagnostics, reportUrl } from "./lib/diagnostics";
+import { browserName, buildDiagnostics } from "./lib/diagnostics";
+import { cleanChoice, describeChoice } from "./lib/ytchoice";
+import { readYoutube, YOUTUBE_TEXT, youtubeState, type YoutubeState } from "./lib/ytstatus";
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
@@ -26,7 +28,7 @@ async function currentTab(): Promise<{ id?: number; url?: string; windowId?: num
 async function loadMatched(tabId: number) {
   try {
     const { rulesMatchedInfo } = await chrome.declarativeNetRequest.getMatchedRules({ tabId });
-    const matches = rulesMatchedInfo.filter((m) => m.rule.rulesetId !== "_dynamic");
+    const matches = rulesMatchedInfo.filter((m) => !m.rule.rulesetId.startsWith("_"));
     return { matches, maps: await loadMaps([...new Set(matches.map((m) => m.rule.rulesetId))]) };
   } catch (e) {
     console.warn("Clearslip: could not read matched rules", e);
@@ -51,12 +53,25 @@ function renderGroups(maps: Maps, matches: chrome.declarativeNetRequest.MatchedR
   );
 }
 
-// ---- Report a problem (workstream D). User click only: copies diagnostics, opens a prefilled GitHub issue form. ----
+async function describeEngine(): Promise<string | undefined> {
+  try {
+    const choice = cleanChoice((await chrome.storage.local.get("youtube")).youtube);
+    const from = (await (await fetch(chrome.runtime.getURL("ubo/SOURCES.json"))).json()) as { lists?: { date?: string } }; // a packaged file
+    const strong = __STRONG__ ? `, Strong mode: ${(await chrome.storage.local.get("strong")).strong === true ? "on" : "off"}` : "";
+    return describeChoice(choice, from.lists?.date) + strong;
+  } catch {
+    return undefined;
+  }
+}
+
+// ---- Report a problem. User click only: copies a short text for the person to send to Vin. Nothing is sent or opened. ----
+let youtube: YoutubeState | undefined;
 function setupReport(pageUrl: string | undefined): void {
   const btn = $("report");
   const state = $("report-state");
   btn.addEventListener("click", async () => {
     const mode = ((await chrome.storage.local.get("mode").catch(() => ({}))) as { mode?: string }).mode;
+    const engine = youtube && (await describeEngine());
     const text = buildDiagnostics({
       version: chrome.runtime.getManifest().version,
       mode,
@@ -65,26 +80,46 @@ function setupReport(pageUrl: string | undefined): void {
       pageUrl,
       blocked: Number($("total").textContent) || 0,
       hosts: $("groups").children.length,
+      youtube,
+      engine,
     });
-    let copied = true;
     try {
       await navigator.clipboard.writeText(text);
+      state.textContent = "Copied. Paste it in a message to Vin and say what went wrong. Nothing was sent.";
     } catch {
-      const ta = Object.assign(document.createElement("textarea"), { value: text });
-      document.body.append(ta);
-      ta.select();
-      copied = document.execCommand("copy");
-      ta.remove();
+      const box = $<HTMLTextAreaElement>("report-text");
+      box.value = text;
+      box.hidden = false;
+      box.select();
+      state.textContent = "Copy the text below and send it to Vin with what went wrong. Nothing was sent.";
     }
-    await chrome.tabs.create({ url: reportUrl(pageUrl, text) });
-    state.textContent = copied ? "Details copied. A GitHub page opened; nothing was sent." : "A GitHub page opened; nothing was sent.";
   });
+}
+
+// ---- YouTube status. Read from YouTube's own player when the popup opens, then every second while it stays open. ----
+function watchYoutube(tabId: number, paused: () => boolean): () => void {
+  let waited = 0;
+  const show = async (): Promise<void> => {
+    const seen = paused()
+      ? undefined
+      : await chrome.scripting.executeScript({ target: { tabId }, world: "MAIN", func: readYoutube }).then(([r]) => r?.result, () => undefined);
+    waited = seen?.waiting ? waited + 1 : 0;
+    youtube = seen ? youtubeState(seen, waited) : undefined;
+    $("yt").hidden = youtube === undefined;
+    if (!youtube) return;
+    if ($("yt-text").textContent !== YOUTUBE_TEXT[youtube]) $("yt-text").textContent = YOUTUBE_TEXT[youtube]; // a status line: only speak on a change
+    $("yt-pause").hidden = youtube !== "refused" && youtube !== "unplayable";
+  };
+  void show();
+  setInterval(() => void show(), 1000);
+  return () => void show();
 }
 
 async function main(): Promise<void> {
   const { id, url, windowId, incognito } = await currentTab();
   const host = hostFromUrl(url);
   setupReport(url);
+  $("version").textContent = `Version ${chrome.runtime.getManifest().version}`;
   $("about").addEventListener("click", () => {
     const opts = windowId === undefined ? {} : { windowId };
     void chrome.sidePanel.open(opts as { windowId: number }).then(() => window.close(), console.error);
@@ -141,18 +176,14 @@ async function main(): Promise<void> {
       toggle.focus();
     }
   });
-  // --- YouTube playback notice (workstream B) ---
-  // The content script holds a flag set by src/youtube.ts when YouTube still refused playback after pruning.
-  if (isVideoSite(host) && id !== undefined && toggle.getAttribute("aria-checked") === "false") {
-    chrome.scripting
-      .executeScript({ target: { tabId: id }, func: () => (globalThis as { clearslipYtBlocked?: boolean }).clearslipYtBlocked === true })
-      .then(([r]) => ($("yt-blocked").hidden = r?.result !== true), () => undefined);
+  if (isVideoSite(host) && id !== undefined) {
+    const refresh = watchYoutube(id, () => toggle.getAttribute("aria-checked") === "true");
+    toggle.addEventListener("click", refresh);
   }
   $("yt-pause").addEventListener("click", () => {
-    $("yt-blocked").hidden = true;
+    $("yt").hidden = true;
     toggle.click(); // same path as the switch: pauses this host and reloads the tab
   });
-  // --- end YouTube playback notice ---
   $("zap").addEventListener("click", async () => {
     if (id === undefined) return;
     const res = (await chrome.runtime.sendMessage({ type: "startPicker", tabId: id }).catch(() => undefined)) as { ok?: boolean } | undefined;

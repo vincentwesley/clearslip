@@ -20,9 +20,10 @@
         <span id="toggle-label">Pause on this site</span>
       </button>
       <p id="state" class="hint" role="status"></p>
-      <!-- YouTube playback notice (workstream B): shown only when YouTube still refuses to play -->
-      <p id="yt-blocked" class="hint" role="status" hidden>YouTube is blocking playback — pause Clearslip on YouTube? <button id="yt-pause" class="hs-btn" type="button">Pause on YouTube</button></p>
-      <!-- end YouTube playback notice -->
+      <div id="yt" class="yt" hidden>
+        <p id="yt-text" class="hint" role="status"></p>
+        <button id="yt-pause" class="hs-btn" type="button" hidden>Pause on YouTube</button>
+      </div>
       <button id="zap" class="hs-btn" type="button">Hide something on this page</button>
       <section class="hs-card" aria-labelledby="h-blocked">
         <h2 id="h-blocked">Blocked on this page: <output id="total" class="mono">0</output></h2>
@@ -32,10 +33,12 @@
     </div>
   </main>
   <footer>
-    <p class="hint">EasyList and EasyPrivacy rules: The EasyList authors (CC BY-SA 3.0)</p>
+    <p class="hint">EasyList and EasyPrivacy rules: The EasyList authors (CC BY-SA 3.0). YouTube rules: uBlock Origin (GPLv3).</p>
     <button id="about" class="hs-btn" type="button">Full receipt</button>
     <button id="report" class="hs-btn" type="button">Report a problem</button>
     <p id="report-state" class="hint" role="status"></p>
+    <textarea id="report-text" class="mono" aria-label="Details to copy" rows="7" readonly hidden></textarea>
+    <p id="version" class="hint mono"></p>
   </footer>
   <script src="popup.js" type="module"></script>
 </body>

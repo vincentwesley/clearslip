@@ -1,4 +1,5 @@
-// "Report a problem": pure builders, no chrome.*. Only the page host is ever included, never a path or query.
+// "Report a problem": pure builders, no chrome.*. Only the page host is ever included, never a path, query or video.
+// The text is only copied; the person sends it to Vin themselves.
 import { hostFromUrl } from "./site";
 
 export interface DiagnosticsInput {
@@ -9,10 +10,19 @@ export interface DiagnosticsInput {
   pageUrl: string | undefined;
   blocked: number;
   hosts: number;
+  /** How YouTube is doing (lib/ytstatus.ts), on YouTube only. */
+  youtube?: string;
+  /** Which YouTube engine runs, and how old its rules are. */
+  engine?: string;
 }
 
-const REPO_ISSUES = "https://github.com/vincentwesley/clearslip/issues/new";
 export const MAX_DIAGNOSTICS = 1500;
+
+/** The kind of YouTube page, as one of these words; the address itself never goes in. */
+function pageKind(url: string | undefined): string {
+  const first = /^https?:\/\/[^/]+\/([a-z]+)/.exec(url ?? "")?.[1] ?? "home";
+  return { watch: "video", shorts: "Short", live: "live", embed: "embedded video", home: "home page", results: "search" }[first] ?? "other page";
+}
 
 export function buildDiagnostics(d: DiagnosticsInput): string {
   const host = hostFromUrl(d.pageUrl) ?? "(not a web page)";
@@ -23,15 +33,10 @@ export function buildDiagnostics(d: DiagnosticsInput): string {
     `Browser: ${d.browser}`,
     `Page host: ${host}`,
     `Blocked on this page: ${d.blocked} requests from ${d.hosts} sources`,
+    ...(d.youtube ? [`YouTube: ${d.youtube} (${pageKind(d.pageUrl)})`] : []),
+    ...(d.engine ? [`YouTube engine: ${d.engine}`] : []),
   ].join("\n");
   return text.slice(0, MAX_DIAGNOSTICS);
-}
-
-/** Prefills the issue form (`site-broken.yml`): `host` and `diagnostics` are its field ids. */
-export function reportUrl(pageUrl: string | undefined, diagnostics: string): string {
-  const host = hostFromUrl(pageUrl) ?? "";
-  const q = new URLSearchParams({ template: "site-broken.yml", title: host ? `Site broken: ${host}` : "Site broken", host, diagnostics });
-  return `${REPO_ISSUES}?${q}`;
 }
 
 export function browserName(

@@ -3,10 +3,10 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { unzipSync } from "fflate";
 import { compile } from "../src/compiler/emit.ts";
-import { LIST_IDS, RULESET_IDS, type DnrRule } from "../src/compiler/types.ts";
+import { mainLists } from "./ubo-lists.ts";
+import { RULESET_IDS, type DnrRule } from "../src/compiler/types.ts";
 
 const TOP = 10_000;
-const lists = new URL("../lists/", import.meta.url);
 const cache = new URL("../.cache/", import.meta.url);
 const csv = new URL("tranco-top-1m.csv", cache);
 
@@ -24,7 +24,7 @@ for (const line of readFileSync(csv, "utf8").split(/\r?\n/)) {
 }
 
 const r = compile(
-  LIST_IDS.map((id) => ({ id, text: readFileSync(new URL(`${id}.txt`, lists), "utf8") })),
+  mainLists(),
   { generatedAt: "audit", sources: [] },
 );
 const rules: DnrRule[] = RULESET_IDS.filter((id) => id !== "compact").flatMap((id) => r.rulesets[id] as DnrRule[]);

@@ -1,10 +1,11 @@
 import { compileCosmetic } from "./cosmetic.ts";
+import { coverRedirectRules } from "./covered.ts";
 import { applyBadfilter, applyRegexBudget, capCompact, dedupe, mergeHosts, mergeParams } from "./optimise.ts";
 import type { Item } from "./optimise.ts";
 import { parseLine } from "./parse.ts";
 import { toRule } from "./to-dnr.ts";
 import { LIST_IDS, RULESET_IDS } from "./types.ts";
-import type { CompileResult, DnrRule, Filter, ListId, ListInput, Report, RuleMap, RulesetId, SourceInfo } from "./types.ts";
+import type { CompactMap, CompileResult, DnrRule, Filter, ListId, ListInput, Report, RuleMap, RulesetId, SourceInfo } from "./types.ts";
 
 export const COMPACT_MAX = 30000;
 export const REGEX_MAX = 1000;
@@ -49,7 +50,9 @@ export function compile(
   const bf = applyBadfilter(filters);
   bf.badLines.forEach((f) => skip(perList, f.list, "badfilter"));
   bf.cancelled.forEach((f) => skip(perList, f.list, "badfiltered"));
-  const rb = applyRegexBudget(bf.kept, REGEX_MAX);
+  const cover = coverRedirectRules(bf.kept);
+  cover.uncovered.forEach((f) => skip(perList, f.list, "redirect-rule-uncovered"));
+  const rb = applyRegexBudget(cover.kept, REGEX_MAX);
   rb.over.forEach((f) => skip(perList, f.list, "regex-budget"));
 
   const isTransform = (f: Filter) => f.redirect !== undefined || f.removeParam !== undefined;
@@ -58,7 +61,7 @@ export function compile(
   );
   transforms.forEach((i) => (perList[i.list].converted += i.f.length));
 
-  const detail: Record<ListId, Item[]> = { easylist: [], easyprivacy: [], "clearslip-sg": [] };
+  const detail = Object.fromEntries(LIST_IDS.map((id) => [id, []])) as unknown as Record<ListId, Item[]>;
   for (const { id } of lists) {
     const items = rb.kept.filter((f) => f.list === id && !isTransform(f)).map((f): Item => ({ list: id, rule: toRule(f), f: [f.raw] }));
     const d = dedupe(items, false);
@@ -67,7 +70,7 @@ export function compile(
     perList[id].converted += d.items.length;
   }
 
-  const merged = dedupe(mergeHosts([...detail.easylist, ...detail.easyprivacy, ...detail["clearslip-sg"]]), true).items;
+  const merged = dedupe(mergeHosts(LIST_IDS.flatMap((id) => detail[id])), true).items;
   const capped = capCompact(merged, COMPACT_MAX);
 
   const built = {
@@ -76,6 +79,7 @@ export function compile(
     "detail-easylist": build(detail.easylist, detailEntry),
     "detail-easyprivacy": build(detail.easyprivacy, detailEntry),
     "detail-clearslip-sg": build(detail["clearslip-sg"], detailEntry),
+    "detail-ublock": build(detail.ublock, detailEntry),
   };
   const each = <T>(pick: (b: (typeof built)[RulesetId]) => T) =>
     Object.fromEntries(RULESET_IDS.map((id) => [id, pick(built[id])])) as Record<RulesetId, T>;
@@ -93,4 +97,13 @@ export function compile(
       cosmetic: cosmetic.report,
     },
   };
+}
+
+/** The cookie-notice lists on their own: one ruleset (every kind of rule in it) with its map, and hiding rules. */
+export function compileCookies(text: string): { rules: DnrRule[]; map: RuleMap; cosmetic: CompileResult["cosmetic"]; report: Report } {
+  const r = compile([{ id: "cookies", text }], { generatedAt: "" });
+  const { compact, transforms } = r.rulesets;
+  const rules = [...compact, ...transforms.map((x) => ({ ...x, id: x.id + compact.length }))];
+  const map = [...(r.maps.compact as CompactMap), ...(r.maps.transforms as CompactMap).slice(1)];
+  return { rules, map, cosmetic: r.cosmetic, report: r.report };
 }

@@ -1,2 +1,8 @@
 # Lists are hashed byte for byte (lists/SOURCES.json), so never convert their line endings.
 lists/*.txt text eol=lf
+# Windows scripts must keep CRLF line endings.
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+installer/*.txt text eol=crlf
+# uBlock Origin's files stay byte for byte as they were copied.
+vendor/** -text

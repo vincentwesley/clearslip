@@ -1,18 +1,18 @@
 # Real-site check
 
-Headless Chromium 159.0.8154.6, unpacked `dist` build, Clearslip commit 2ed16dc, 2026-12-06. Each site: one fresh profile without the extension, one with Clearslip; load, then 5 s settle. Single run per condition: **timing and request counts are indicative only** (ads, A/B tests and CDN choice vary per load). Reproduce with `npm run test:real` (live network, local only, never CI).
+Headless Chromium 159.0.8154.6, unpacked `dist` build, Clearslip commit 97633c1, 2026-12-06. Each site: one fresh profile without the extension, one with Clearslip; load, then 5 s settle. Single run per condition: **timing and request counts are indicative only** (ads, A/B tests and CDN choice vary per load). Reproduce with `npm run test:real` (live network, local only, never CI).
 
 "Selectors matched" = how many of the generic cosmetic selectors match at least one element on the settled page (Clearslip run). "Page OK" = HTTP status below 400, non-empty title, body text over 500 characters. "Errors" = uncaught page errors, plain -> Clearslip.
 
 | Site | Requests | Blocked | Transferred | Load event | Selectors matched | Page OK | Errors |
 |---|---|---|---|---|---|---|---|
-| www.theguardian.com/international | 109 -> 110 | 12 | 1596 kB -> 1616 kB | 1829 -> 1501 ms | 12 | yes | 0 -> 11 |
-| www.bbc.com/news | 251 -> 116 | 21 | 3251 kB -> 1828 kB | 4130 -> 2044 ms | 1 | yes | 0 -> 0 |
-| www.straitstimes.com | 534 -> 142 | 31 | 7629 kB -> 4086 kB | 10614 -> 3174 ms | 3 | yes | 0 -> 1 |
-| www.channelnewsasia.com | 375 -> 168 | 29 | 11487 kB -> 7576 kB | 8084 -> 3561 ms | 3 | yes | 1 -> 2 |
-| mothership.sg | 174 -> 67 | 11 | 17908 kB -> 14784 kB | 3737 -> 1949 ms | 0 | yes | 4 -> 0 |
-| www.speedtest.net | 56 -> 43 | 6 | 2945 kB -> 1710 kB | 1984 -> 2033 ms | 4 | yes | 0 -> 0 |
-| en.wikipedia.org/wiki/Ad_blocking | 38 -> 38 | 1 | 502 kB -> 501 kB | 535 -> 451 ms | 0 | yes | 0 -> 0 |
+| www.theguardian.com/international | 109 -> 111 | 12 | 1600 kB -> 1622 kB | 1615 -> 1483 ms | 12 | yes | 0 -> 11 |
+| www.bbc.com/news | 255 -> 116 | 21 | 3253 kB -> 1828 kB | 4763 -> 1770 ms | 1 | yes | 0 -> 0 |
+| www.straitstimes.com | 615 -> 143 | 32 | 7627 kB -> 4086 kB | 15443 -> 2489 ms | 3 | yes | 0 -> 1 |
+| www.channelnewsasia.com | 379 -> 168 | 29 | 11529 kB -> 7496 kB | 8275 -> 3080 ms | 3 | yes | 1 -> 2 |
+| mothership.sg | 193 -> 67 | 11 | 18426 kB -> 14785 kB | 2601 -> 1707 ms | 0 | yes | 4 -> 0 |
+| www.speedtest.net | 56 -> 35 | 6 | 2943 kB -> 1707 kB | 1770 -> 1806 ms | 4 | yes | 0 -> 0 |
+| en.wikipedia.org/wiki/Ad_blocking | 38 -> 38 | 1 | 502 kB -> 501 kB | 499 -> 424 ms | 0 | yes | 0 -> 0 |
 
 ## Problems seen
 

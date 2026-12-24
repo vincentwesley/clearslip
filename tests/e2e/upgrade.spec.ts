@@ -105,12 +105,13 @@ test("state saved by v1.0.1 survives the update to this build", async () => {
 
   // Dynamic rules match the paused list.
   const rules = await sw.evaluate(() => chrome.declarativeNetRequest.getDynamicRules());
-  expect(rules.map((r) => r.condition.requestDomains?.[0]).sort()).toEqual(both);
+  expect(rules.flatMap((r) => r.condition.requestDomains ?? []).sort()).toEqual(both);
+  expect(rules.flatMap((r) => r.condition.initiatorDomains ?? []).sort()).toEqual(both);
 
   // New in this build: the YouTube script is registered, minus the paused host.
   await expect
-    .poll(() => sw.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).map((s) => [s.matches?.sort(), s.excludeMatches])))
-    .toEqual([[["*://*.youtube-nocookie.com/*", "*://*.youtube.com/*"], [`*://*.${YT}/*`]]]);
+    .poll(() => sw.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).map((s) => [s.id, s.matches?.sort(), s.excludeMatches]).sort()))
+    .toEqual(["dom", "net", "page"].map((part) => [`clearslip-video-${part}`, ["*://*.youtube-nocookie.com/*", "*://*.youtube.com/*"], [`*://*.${YT}/*`]]));
 
   // Migrated state still edits cleanly through the new code.
   expect((await send({ type: "setSiteOff", host: PAUSED, off: false }))?.off).toEqual([YT]);

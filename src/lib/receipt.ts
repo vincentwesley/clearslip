@@ -1,17 +1,19 @@
 // Privacy receipt store and formatting. Pure: no chrome.* so it is unit-testable.
 import { LISTS, LIST_IDS, type ListId } from "../compiler/types.ts";
-import { filterHost, type Maps, type Match } from "./matched";
-import { hostFromUrl, hostSuffixes, isValidHost } from "./site";
+import type { Maps } from "./matched";
+import { hostFromUrl, isValidHost } from "./site";
 
 export const MAX_HOSTS = 200; // per tab, oldest host dropped
 export const MAX_TABS = 50; // oldest tab dropped
 export const MAX_PATHS = 5; // distinct paths kept per host
+export const MAX_RULES = 5; // distinct rules kept per host
 const MAX_PATH_LEN = 200;
 
 export interface HostEntry {
   count: number;
   types: Record<string, number>;
   paths: string[]; // pathname only: no query, no fragment
+  rules: string[]; // the rules that blocked it, as "ruleset#id", first one first
 }
 export interface TabReceipt {
   site: string;
@@ -106,7 +108,7 @@ export async function saveReceipts(set: (v: { receipts: Receipts }) => Promise<v
 }
 
 /** Count one blocked request. False when nothing was recorded (no page, incognito, paused, unusable URL). */
-export function recordBlock(r: Receipts, tabId: number, req: { url: string; type: string }, now: number, paused: boolean): boolean {
+export function recordBlock(r: Receipts, tabId: number, req: { url: string; type: string; rule: string }, now: number, paused: boolean): boolean {
   const tab = r[tabId];
   const u = splitUrl(req.url);
   if (!tab || tab.skip || paused || !u) return false;
@@ -117,11 +119,12 @@ export function recordBlock(r: Receipts, tabId: number, req: { url: string; type
       delete tab.hosts[keys[0]]; // insertion order = first seen
       tab.capped = true;
     }
-    e = tab.hosts[u.host] = { count: 0, types: {}, paths: [] };
+    e = tab.hosts[u.host] = { count: 0, types: {}, paths: [], rules: [] };
   }
   e.count++;
   e.types[req.type] = (Object.hasOwn(e.types, req.type) ? e.types[req.type] : 0) + 1;
   if (e.paths.length < MAX_PATHS && !e.paths.includes(u.path)) e.paths.push(u.path);
+  if (e.rules.length < MAX_RULES && !e.rules.includes(req.rule)) e.rules.push(req.rule);
   tab.blocked++;
   tab.touched = now;
   return true;
@@ -131,18 +134,24 @@ export interface ListInfo {
   list: ListId;
   filter: string;
 }
-/** Hosts named by block filters that fired, from getMatchedRules + the build-time maps. Merged (compact) rules and allow rules stay unknown. */
-export function listIndex(matches: Match[], maps: Maps): Map<string, ListInfo> {
-  const out = new Map<string, ListInfo>();
-  for (const { rule } of matches) {
-    const entry = maps[rule.rulesetId]?.[rule.ruleId];
-    if (!entry) continue;
-    const [list, n, filter] =
-      typeof entry === "string" ? [rule.rulesetId.slice("detail-".length) as ListId, 1, entry] : [LIST_IDS[entry[0]], entry[1], entry[2]];
-    const host = n > 1 || filter.startsWith("@@") ? null : filterHost(filter);
-    if (host && !out.has(host)) out.set(host, { list, filter });
-  }
-  return out;
+/** `rulesets/quiet.json`: the rules that block nothing (allow rules, and the ones that only tidy an address). */
+export type Quiet = Record<string, number[]>;
+/** "ruleset#id" of a rule Chrome says it applied, or null when that rule blocked nothing. Session rules are uBlock Origin's for YouTube; the dynamic ones are paused sites. */
+export function blockingRule(rule: { rulesetId: string; ruleId: number }, quiet: Quiet): string | null {
+  if (rule.rulesetId === "_dynamic" || quiet[rule.rulesetId]?.includes(rule.ruleId)) return null;
+  return `${rule.rulesetId}#${rule.ruleId}`;
+}
+/** The rulesets named in a receipt, to load their maps. */
+export const rulesetsOf = (tab: TabReceipt): string[] => [...new Set(Object.values(tab.hosts).flatMap((e) => e.rules.map((r) => r.split("#")[0])))];
+/** The list and the filter text behind "ruleset#id". */
+export function ruleInfo(ref: string, maps: Maps): ListInfo | undefined {
+  const [set, id] = ref.split("#");
+  if (set === "_session") return { list: "ublock", filter: "one of uBlock Origin's rules for YouTube" };
+  const entry = maps[set]?.[Number(id)];
+  if (!entry) return undefined;
+  if (typeof entry === "string") return { list: set.slice("detail-".length) as ListId, filter: entry };
+  const [list, n, filter] = entry;
+  return { list: LIST_IDS[list], filter: n > 1 ? `${filter} (and ${n - 1} more like it)` : filter };
 }
 
 export interface Row extends HostEntry {
@@ -150,20 +159,19 @@ export interface Row extends HostEntry {
   info?: ListInfo;
 }
 export interface Section {
-  key: "ads" | "trackers" | "sg" | "other";
+  key: "ads" | "trackers" | "sg" | "cookies" | "other";
   title: string;
   rows: Row[];
 }
-const TITLES = { ads: "Ads", trackers: "Trackers", sg: "Singapore list", other: "Not matched to a Clearslip filter (may be another blocker)" } as const;
+const TITLES = { ads: "Ads", trackers: "Trackers", sg: "Clearslip's own list", cookies: "Cookie notices", other: "Other" } as const;
 
-/** Rows grouped by the list that blocks the host (EasyList = Ads, EasyPrivacy = Trackers, Clearslip Singapore list = Singapore list), busiest first. Empty sections are omitted. */
-export function sections(tab: TabReceipt, index: Map<string, ListInfo>): Section[] {
-  const groups: Record<Section["key"], Row[]> = { ads: [], trackers: [], sg: [], other: [] };
+const SECTION: Record<ListId, Section["key"]> = { easylist: "ads", ublock: "ads", easyprivacy: "trackers", "clearslip-sg": "sg", cookies: "cookies" };
+/** Rows grouped by the list that blocks the host, busiest first. Empty sections are omitted. */
+export function sections(tab: TabReceipt, maps: Maps): Section[] {
+  const groups: Record<Section["key"], Row[]> = { ads: [], trackers: [], sg: [], cookies: [], other: [] };
   for (const [host, e] of Object.entries(tab.hosts)) {
-    const info = hostSuffixes(host)
-      .map((h) => index.get(h))
-      .find(Boolean);
-    groups[info ? (info.list === "easylist" ? "ads" : info.list === "clearslip-sg" ? "sg" : "trackers") : "other"].push({ host, ...e, info });
+    const info = e.rules.map((r) => ruleInfo(r, maps)).find(Boolean);
+    groups[info ? SECTION[info.list] : "other"].push({ host, ...e, info });
   }
   return (Object.keys(groups) as Section["key"][])
     .filter((k) => groups[k].length)
@@ -171,7 +179,7 @@ export function sections(tab: TabReceipt, index: Map<string, ListInfo>): Section
 }
 
 /** Plain-text receipt for the clipboard. */
-export function receiptText(tab: TabReceipt, index: Map<string, ListInfo>): string {
+export function receiptText(tab: TabReceipt, maps: Maps): string {
   const lines = [
     "Clearslip privacy receipt",
     `Site: ${tab.site}`,
@@ -179,8 +187,8 @@ export function receiptText(tab: TabReceipt, index: Map<string, ListInfo>): stri
     `Requests blocked: ${tab.blocked}`,
     `Tracker hosts: ${hostCount(tab)}`,
   ];
-  for (const s of sections(tab, index)) {
-    lines.push("", s.key === "other" || s.key === "sg" ? s.title : `${s.title} (${LISTS[s.key === "ads" ? "easylist" : "easyprivacy"].name})`);
+  for (const s of sections(tab, maps)) {
+    lines.push("", s.key === "ads" ? `${s.title} (${LISTS.easylist.name}, ${LISTS.ublock.name})` : s.key === "trackers" ? `${s.title} (${LISTS.easyprivacy.name})` : s.title);
     for (const r of s.rows) lines.push(`${r.host}  ${r.count}`);
   }
   return lines.join("\n") + "\n";

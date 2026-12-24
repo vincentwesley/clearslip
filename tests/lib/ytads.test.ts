@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AD_KEYS, AD_RENDERERS, isAdItem, isVideoSite, isYoutubeDataApi, isYoutubeApi, mightHaveAds, playbackBlocked, pruneAds, videoAdScript } from "../../src/lib/ytads";
+import { AD_KEYS, AD_RENDERERS, isAdItem, isVideoSite, isYoutubeDataApi, isYoutubeApi, isPremium, mightBePremium, mightHaveAds, pruneAds, videoAdScripts } from "../../src/lib/ytads";
 
 describe("pruneAds", () => {
   it("removes the ad schedule at the top level and keeps the video", () => {
@@ -126,22 +126,29 @@ describe("mightHaveAds covers everything pruneAds removes", () => {
   });
 });
 
-describe("playbackBlocked", () => {
-  it("is true only for a refused player response that carries the ad-blocker message", () => {
-    const wall = { playabilityStatus: { status: "ERROR", errorScreen: { enforcementMessageViewModel: {} } } };
-    expect(playbackBlocked(wall)).toBe(true);
-    expect(playbackBlocked({ playerResponse: { playabilityStatus: { status: "UNPLAYABLE" } }, auxiliaryUi: { bkaEnforcementMessageViewModel: {} } })).toBe(true);
-    expect(playbackBlocked({ playabilityStatus: { status: "LOGIN_REQUIRED", reason: "Sign in to confirm your age" } })).toBe(false);
-    expect(playbackBlocked({ playabilityStatus: { status: "OK" }, streamingData: {}, auxiliaryUi: { enforcementMessageViewModel: {} } })).toBe(false);
-    expect(playbackBlocked({ contents: [] })).toBeUndefined();
-    expect(playbackBlocked(null)).toBeUndefined();
+describe("isPremium", () => {
+  const page = (iconType: string, bar = "desktopTopbarRenderer") => ({ contents: {}, topbar: { [bar]: { logo: { topbarLogoRenderer: { iconImage: { iconType } } } } } });
+  it("goes by the logo in the top bar, on desktop and mobile data", () => {
+    expect(isPremium(page("YOUTUBE_PREMIUM_LOGO"))).toBe(true);
+    expect(isPremium(page("YOUTUBE_PREMIUM_LOGO", "mobileTopbarRenderer"))).toBe(true);
+    expect(isPremium(page("YOUTUBE_LOGO"))).toBe(false);
   });
-  it("pruning keeps the playback data and the refused status", () => {
+  it("says nothing about data without a top bar, and is not fooled by the word elsewhere", () => {
+    for (const v of [null, 1, "x", {}, { topbar: null }, { topbar: {} }, { contents: ["YOUTUBE_PREMIUM_LOGO"] }]) expect(isPremium(v)).toBeUndefined();
+    expect(isPremium({ ...page("YOUTUBE_LOGO"), promo: { iconType: "YOUTUBE_PREMIUM_LOGO" } })).toBe(false);
+  });
+  it("the text test never misses one", () => {
+    expect(mightBePremium(JSON.stringify(page("YOUTUBE_PREMIUM_LOGO")))).toBe(true);
+    expect(mightBePremium(JSON.stringify(page("YOUTUBE_LOGO")))).toBe(false);
+  });
+});
+
+describe("pruning a player response", () => {
+  it("keeps the playback data and the refused status", () => {
     const ok = { playabilityStatus: { status: "OK", playableInEmbed: true }, streamingData: { adaptiveFormats: [{ itag: 1 }] }, adPlacements: [{}] };
     pruneAds(ok);
     expect(ok).toEqual({ playabilityStatus: { status: "OK", playableInEmbed: true }, streamingData: { adaptiveFormats: [{ itag: 1 }] } });
     const wall = { playabilityStatus: { status: "ERROR", errorScreen: { enforcementMessageViewModel: {} } } };
-    expect(playbackBlocked(wall)).toBe(true);
     pruneAds(wall);
     expect(wall.playabilityStatus.status).toBe("ERROR");
   });
@@ -173,9 +180,11 @@ describe("pruneAds fails open", () => {
   });
 });
 
-describe("videoAdScript", () => {
-  it("runs early in the page's own world on YouTube", () => {
-    expect(videoAdScript([])).toEqual({
+describe("videoAdScripts", () => {
+  const own = { engine: "own", askAgain: true } as const;
+  const ubo = { engine: "ubo", askAgain: true } as const;
+  it("runs Clearslip's own script early in the page's own world on YouTube", () => {
+    expect(videoAdScripts([], own)[0]).toEqual({
       id: "clearslip-video-ads",
       js: ["youtube.js"],
       matches: ["*://*.youtube.com/*", "*://*.youtube-nocookie.com/*"],
@@ -186,13 +195,18 @@ describe("videoAdScript", () => {
       persistAcrossSessions: true,
     });
   });
-  it("excludes YouTube hosts the user switched off, with subdomains, and ignores other sites", () => {
-    expect(videoAdScript(["example.com", "youtube.com", "m.youtube.com", "music.youtube.com", "www.youtube-nocookie.com", "notyoutube.com"]).excludeMatches).toEqual([
-      "*://*.youtube.com/*",
-      "*://*.m.youtube.com/*",
-      "*://*.music.youtube.com/*",
-      "*://*.www.youtube-nocookie.com/*",
-    ]);
+  it("runs uBlock Origin's rules in the page and beside it, and never both engines", () => {
+    const got = videoAdScripts([], ubo);
+    expect(got.map((s) => [s.world, ...s.js])).toEqual([["MAIN", "ubo/page.js"], ["ISOLATED", "ubo/dom.js"], ["MAIN", "ytnet.js"]]);
+    expect(got.some((s) => s.id === "clearslip-video-ads")).toBe(false);
+  });
+  it("uses the files that never ask again when that is switched off", () => {
+    expect(videoAdScripts([], { ...own, askAgain: false }).flatMap((s) => s.js)).toEqual(["youtube-once.js", "ytnet.js"]);
+    expect(videoAdScripts([], { ...ubo, askAgain: false }).flatMap((s) => s.js)).toEqual(["ubo/page-once.js", "ubo/dom-once.js", "ytnet.js"]);
+  });
+  it.each([own, ubo])("excludes YouTube hosts the user switched off, with subdomains, and ignores other sites ($engine)", (yt) => {
+    for (const s of videoAdScripts(["example.com", "youtube.com", "m.youtube.com", "music.youtube.com", "www.youtube-nocookie.com", "notyoutube.com"], yt))
+      expect(s.excludeMatches).toEqual(["*://*.youtube.com/*", "*://*.m.youtube.com/*", "*://*.music.youtube.com/*", "*://*.www.youtube-nocookie.com/*"]);
   });
 });
 

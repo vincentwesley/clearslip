@@ -6,6 +6,7 @@ Creative Commons Attribution-ShareAlike 3.0 Unported licence
 Sources:
   https://easylist.to/easylist/easylist.txt
   https://easylist.to/easylist/easyprivacy.txt
+(put together from the same lists' own repository, https://github.com/easylist/easylist, when SOURCES.json says so)
 
 Snapshot dates and checksums are in SOURCES.json. The files are unmodified
 copies of the upstream lists.
@@ -13,8 +14,11 @@ copies of the upstream lists.
 clearslip-sg.txt is Clearslip's own Singapore list: MIT licence, Copyright (c) 2026
 Vincent Wesley. It is not part of EasyList and is not downloaded.
 
-Compiled rulesets derived from this data (the generated files in
-rulesets/ and their maps) are adaptations of the EasyList data and, as a
-whole, carry the same licence, CC BY-SA 3.0, with the same credit: "The
-EasyList authors (https://easylist.to/)". The Clearslip source code itself is
-MIT-licensed and is not covered by this notice.
+The EasyList authors also offer their lists under the GNU General Public
+License, version 3 or later (https://easylist.to/pages/licence.html). The
+compiled rulesets (the generated files in rulesets/ and their maps) are made
+from these lists together with uBlock Origin's (vendor/ubo/, GPL-3.0), so as a
+whole they are GPL-3.0, full text in vendor/ubo/LICENSE, with this credit: "The
+EasyList authors (https://easylist.to/)" and "Raymond Hill and the uBlock
+Origin contributors (https://github.com/uBlockOrigin/uAssets)". The Clearslip
+source code itself is MIT-licensed and is not covered by this notice.

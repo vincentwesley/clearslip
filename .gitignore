@@ -27,3 +27,5 @@ qa-output/
 .playwright-mcp/
 .bench/
 .cache/
+dist-prev/
+site/

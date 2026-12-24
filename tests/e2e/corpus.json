@@ -24,975 +24,1251 @@
   "kind": "doubleclick"
  },
  {
-  "url": "https://static.parsely.com/",
+  "url": "https://amazonaws.com/homad-global-configs.schneevonmorgen.com/global_config.json",
+  "type": "xmlhttprequest",
+  "initiator": "https://n-tv.de",
+  "kind": "domain"
+ },
+ {
+  "url": "https://amazonaws.com/homad-global-configs.schneevonmorgen.com/global_config.json",
+  "type": "xmlhttprequest",
+  "initiator": "https://example.com",
+  "kind": "domain"
+ },
+ {
+  "url": "https://wdr.de/x/tracker/tracker.min.js",
+  "type": "script",
+  "initiator": "https://sportschau.de",
+  "kind": "domain"
+ },
+ {
+  "url": "https://wdr.de/x/tracker/tracker.min.js",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "domain"
+ },
+ {
+  "url": "https://appboycdn.com/",
+  "type": "script",
+  "initiator": "https://animates.co.nz",
+  "kind": "domain"
+ },
+ {
+  "url": "https://appboycdn.com/",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "domain"
+ },
+ {
+  "url": "https://scorecardresearch.com/plugins/streaming-jwplayer/",
+  "type": "script",
+  "initiator": "https://newstak.in",
+  "kind": "domain"
+ },
+ {
+  "url": "https://scorecardresearch.com/plugins/streaming-jwplayer/",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "domain"
+ },
+ {
+  "url": "https://doubleclick.net/",
+  "type": "sub_frame",
+  "initiator": "https://play.aidungeon.io",
+  "kind": "domain"
+ },
+ {
+  "url": "https://doubleclick.net/",
+  "type": "sub_frame",
+  "initiator": "https://example.com",
+  "kind": "domain"
+ },
+ {
+  "url": "https://imasdk.googleapis.com/js/sdkloader/ima3.js",
+  "type": "script",
+  "initiator": "https://i24news.tv",
+  "kind": "domain"
+ },
+ {
+  "url": "https://imasdk.googleapis.com/js/sdkloader/ima3.js",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "domain"
+ },
+ {
+  "url": "https://events.paramount.tech/",
+  "type": "xmlhttprequest",
+  "initiator": "https://nickjr.com",
+  "kind": "domain"
+ },
+ {
+  "url": "https://events.paramount.tech/",
+  "type": "xmlhttprequest",
+  "initiator": "https://example.com",
+  "kind": "domain"
+ },
+ {
+  "url": "https://sprzedaz2.oczarjk.pl/img/ads/banner.gif",
   "type": "image",
-  "initiator": "https://spiegel.de",
+  "initiator": "https://im9.eu",
   "kind": "domain"
  },
  {
-  "url": "https://static.parsely.com/",
+  "url": "https://sprzedaz2.oczarjk.pl/img/ads/banner.gif",
   "type": "image",
   "initiator": "https://example.com",
   "kind": "domain"
  },
  {
-  "url": "https://ntm.pstatic.net/scripts/ntm_",
-  "type": "script",
-  "initiator": "https://naver.com",
+  "url": "https://cdn.example.net/api/tracking-codes?type=ads_",
+  "type": "xmlhttprequest",
+  "initiator": "https://oxxfile.com",
   "kind": "domain"
  },
  {
-  "url": "https://ntm.pstatic.net/scripts/ntm_",
+  "url": "https://cdn.example.net/api/tracking-codes?type=ads_",
+  "type": "xmlhttprequest",
+  "initiator": "https://example.com",
+  "kind": "domain"
+ },
+ {
+  "url": "https://static.adsafeprotected.com/vans-adapter-google-ima.js",
+  "type": "script",
+  "initiator": "https://forbes.com",
+  "kind": "domain"
+ },
+ {
+  "url": "https://static.adsafeprotected.com/vans-adapter-google-ima.js",
   "type": "script",
   "initiator": "https://example.com",
   "kind": "domain"
  },
  {
-  "url": "https://run.app/events",
-  "type": "script",
-  "initiator": "https://imgur.com",
+  "url": "https://cloudfront.net/o?xfqdn=",
+  "type": "xmlhttprequest",
+  "initiator": "https://marketwatch.com",
   "kind": "domain"
  },
  {
-  "url": "https://run.app/events",
+  "url": "https://cloudfront.net/o?xfqdn=",
+  "type": "xmlhttprequest",
+  "initiator": "https://example.com",
+  "kind": "domain"
+ },
+ {
+  "url": "https://spotifycdn.com/audio/",
+  "type": "media",
+  "initiator": "https://open.spotify.com",
+  "kind": "domain"
+ },
+ {
+  "url": "https://spotifycdn.com/audio/",
+  "type": "media",
+  "initiator": "https://example.com",
+  "kind": "domain"
+ },
+ {
+  "url": "https://wixstatic.com/media/x~mv2.gif",
+  "type": "sub_frame",
+  "initiator": "https://taxi-point.co.uk",
+  "kind": "domain"
+ },
+ {
+  "url": "https://wixstatic.com/media/x~mv2.gif",
+  "type": "sub_frame",
+  "initiator": "https://example.com",
+  "kind": "domain"
+ },
+ {
+  "url": "https://2mdn.net/",
+  "type": "media",
+  "initiator": "https://open.spotify.com",
+  "kind": "domain"
+ },
+ {
+  "url": "https://2mdn.net/",
+  "type": "media",
+  "initiator": "https://example.com",
+  "kind": "domain"
+ },
+ {
+  "url": "https://cookiebot.com/",
+  "type": "xmlhttprequest",
+  "initiator": "https://nexusmods.com",
+  "kind": "domain"
+ },
+ {
+  "url": "https://cookiebot.com/",
+  "type": "xmlhttprequest",
+  "initiator": "https://example.com",
+  "kind": "domain"
+ },
+ {
+  "url": "https://iclickcdn.com/",
+  "type": "script",
+  "initiator": "https://gifans.com",
+  "kind": "domain"
+ },
+ {
+  "url": "https://iclickcdn.com/",
   "type": "script",
   "initiator": "https://example.com",
   "kind": "domain"
  },
  {
-  "url": "https://cdn.example.net/frontend_loader.js",
+  "url": "https://zype.com/",
+  "type": "xmlhttprequest",
+  "initiator": "https://bossip.com",
+  "kind": "domain"
+ },
+ {
+  "url": "https://zype.com/",
+  "type": "xmlhttprequest",
+  "initiator": "https://example.com",
+  "kind": "domain"
+ },
+ {
+  "url": "https://ngtv.io/v2/media/live",
+  "type": "xmlhttprequest",
+  "initiator": "https://cnn.com",
+  "kind": "domain"
+ },
+ {
+  "url": "https://ngtv.io/v2/media/live",
+  "type": "xmlhttprequest",
+  "initiator": "https://example.com",
+  "kind": "domain"
+ },
+ {
+  "url": "https://googlesyndication.com/",
+  "type": "xmlhttprequest",
+  "initiator": "https://hints.littlealchemy2.com",
+  "kind": "exception"
+ },
+ {
+  "url": "https://googlesyndication.com/",
+  "type": "xmlhttprequest",
+  "initiator": "https://example.com",
+  "kind": "exception"
+ },
+ {
+  "url": "https://dev.visualwebsiteoptimizer.com/cdn/edrv/",
+  "type": "script",
+  "initiator": "https://searchengineland.com",
+  "kind": "exception"
+ },
+ {
+  "url": "https://dev.visualwebsiteoptimizer.com/cdn/edrv/",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "exception"
+ },
+ {
+  "url": "https://d1xrtnyoeeet33.cloudfront.net/assets/js/lib/x",
+  "type": "script",
+  "initiator": "https://calgaryherald.com",
+  "kind": "exception"
+ },
+ {
+  "url": "https://d1xrtnyoeeet33.cloudfront.net/assets/js/lib/x",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "exception"
+ },
+ {
+  "url": "https://api.deep.bi/v3/init.js",
+  "type": "script",
+  "initiator": "https://elconfidencial.com",
+  "kind": "exception"
+ },
+ {
+  "url": "https://api.deep.bi/v3/init.js",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "exception"
+ },
+ {
+  "url": "https://cdn.ampproject.org/x/amp-geo-",
+  "type": "script",
+  "initiator": "https://bozemandailychronicle.com",
+  "kind": "exception"
+ },
+ {
+  "url": "https://cdn.ampproject.org/x/amp-geo-",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "exception"
+ },
+ {
+  "url": "https://game-cdn.poki.x/",
+  "type": "sub_frame",
+  "initiator": "https://game-cdn.poki.x",
+  "kind": "exception"
+ },
+ {
+  "url": "https://game-cdn.poki.x/",
+  "type": "sub_frame",
+  "initiator": "https://example.com",
+  "kind": "exception"
+ },
+ {
+  "url": "https://msecnd.net/scripts/jsll-",
+  "type": "script",
+  "initiator": "https://forms.microsoft.com",
+  "kind": "exception"
+ },
+ {
+  "url": "https://msecnd.net/scripts/jsll-",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "exception"
+ },
+ {
+  "url": "https://edgedatg.com/aws/assets/cp/web/assets/js/x/appmeasurement.js",
+  "type": "script",
+  "initiator": "https://disneynow.go.com",
+  "kind": "exception"
+ },
+ {
+  "url": "https://edgedatg.com/aws/assets/cp/web/assets/js/x/appmeasurement.js",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "exception"
+ },
+ {
+  "url": "https://ad.linksynergy.com/",
+  "type": "image",
+  "initiator": "https://extrarebates.com",
+  "kind": "exception"
+ },
+ {
+  "url": "https://ad.linksynergy.com/",
+  "type": "image",
+  "initiator": "https://example.com",
+  "kind": "exception"
+ },
+ {
+  "url": "https://toutes-les-solutions.fr/phpbb/images/x.jpg",
+  "type": "image",
+  "initiator": "https://toutes-les-solutions.fr",
+  "kind": "exception"
+ },
+ {
+  "url": "https://toutes-les-solutions.fr/phpbb/images/x.jpg",
+  "type": "image",
+  "initiator": "https://example.com",
+  "kind": "exception"
+ },
+ {
+  "url": "https://wurfl.io/wurfl.js",
+  "type": "script",
+  "initiator": "https://keukenatlas.nl",
+  "kind": "exception"
+ },
+ {
+  "url": "https://wurfl.io/wurfl.js",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "exception"
+ },
+ {
+  "url": "https://next-episode.net/",
+  "type": "script",
+  "initiator": "https://next-episode.net",
+  "kind": "exception"
+ },
+ {
+  "url": "https://next-episode.net/",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "exception"
+ },
+ {
+  "url": "https://privacy-mgmt.com/",
+  "type": "script",
+  "initiator": "https://handelsblatt.com",
+  "kind": "exception"
+ },
+ {
+  "url": "https://privacy-mgmt.com/",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "exception"
+ },
+ {
+  "url": "https://fundingchoicesmessages.google.com/f/",
+  "type": "script",
+  "initiator": "https://fanatik.com.tr",
+  "kind": "exception"
+ },
+ {
+  "url": "https://fundingchoicesmessages.google.com/f/",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "exception"
+ },
+ {
+  "url": "https://cdn.example.net/",
+  "type": "media",
+  "initiator": "https://camwhores.tv",
+  "kind": "exception"
+ },
+ {
+  "url": "https://cdn.example.net/",
+  "type": "media",
+  "initiator": "https://example.com",
+  "kind": "exception"
+ },
+ {
+  "url": "https://secure.moneygram.com/embed/x/webanalytics/pagemapping.json?",
+  "type": "xmlhttprequest",
+  "initiator": "https://secure.moneygram.com",
+  "kind": "exception"
+ },
+ {
+  "url": "https://secure.moneygram.com/embed/x/webanalytics/pagemapping.json?",
+  "type": "xmlhttprequest",
+  "initiator": "https://example.com",
+  "kind": "exception"
+ },
+ {
+  "url": "https://taboola.com/magazine/",
+  "type": "media",
+  "initiator": "https://taboolanews.com",
+  "kind": "exception"
+ },
+ {
+  "url": "https://taboola.com/magazine/",
+  "type": "media",
+  "initiator": "https://example.com",
+  "kind": "exception"
+ },
+ {
+  "url": "https://cdn.branch.io/branch-latest.min.js",
+  "type": "script",
+  "initiator": "https://watch.tataplay.com",
+  "kind": "exception"
+ },
+ {
+  "url": "https://cdn.branch.io/branch-latest.min.js",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "exception"
+ },
+ {
+  "url": "https://eviesays.com/js/analytics/",
+  "type": "font",
+  "initiator": "https://example.com",
+  "kind": "host-path"
+ },
+ {
+  "url": "https://eviesays.com/js/analytics/",
+  "type": "font",
+  "initiator": "https://eviesays.com",
+  "kind": "host-path"
+ },
+ {
+  "url": "https://enmods.com/wp-content/uploads/jlikfa/",
+  "type": "font",
+  "initiator": "https://example.com",
+  "kind": "host-path"
+ },
+ {
+  "url": "https://enmods.com/wp-content/uploads/jlikfa/",
+  "type": "font",
+  "initiator": "https://enmods.com",
+  "kind": "host-path"
+ },
+ {
+  "url": "https://marriott.com/mi/api/shop-renderer/logger",
   "type": "ping",
-  "initiator": "https://eveknows.com",
-  "kind": "domain"
+  "initiator": "https://example.com",
+  "kind": "host-path"
  },
  {
-  "url": "https://cdn.example.net/frontend_loader.js",
+  "url": "https://marriott.com/mi/api/shop-renderer/logger",
+  "type": "ping",
+  "initiator": "https://marriott.com",
+  "kind": "host-path"
+ },
+ {
+  "url": "https://lowes.com/k7x2m9/",
+  "type": "sub_frame",
+  "initiator": "https://example.com",
+  "kind": "host-path"
+ },
+ {
+  "url": "https://lowes.com/k7x2m9/",
+  "type": "sub_frame",
+  "initiator": "https://lowes.com",
+  "kind": "host-path"
+ },
+ {
+  "url": "https://top50-solar.de/solarcount/",
   "type": "ping",
   "initiator": "https://example.com",
-  "kind": "domain"
+  "kind": "host-path"
  },
  {
-  "url": "https://uselessjunk.com/",
-  "type": "xmlhttprequest",
-  "initiator": "https://yoloselfie.com",
-  "kind": "domain"
+  "url": "https://top50-solar.de/solarcount/",
+  "type": "ping",
+  "initiator": "https://top50-solar.de",
+  "kind": "host-path"
  },
  {
-  "url": "https://uselessjunk.com/",
-  "type": "xmlhttprequest",
-  "initiator": "https://example.com",
-  "kind": "domain"
- },
- {
-  "url": "https://digitaloceanspaces.com/advertise/",
-  "type": "xmlhttprequest",
-  "initiator": "https://unb.com.bd",
-  "kind": "domain"
- },
- {
-  "url": "https://digitaloceanspaces.com/advertise/",
+  "url": "https://javmenu.com/api/v1/get_rendered_ads/",
   "type": "xmlhttprequest",
   "initiator": "https://example.com",
-  "kind": "domain"
+  "kind": "host-path"
  },
  {
-  "url": "https://cdn.example.net/resolver/api/resolve/v3/config/?exptype=appconfig&expinstance=default&apptype=weather&",
-  "type": "stylesheet",
+  "url": "https://javmenu.com/api/v1/get_rendered_ads/",
+  "type": "xmlhttprequest",
+  "initiator": "https://javmenu.com",
+  "kind": "host-path"
+ },
+ {
+  "url": "https://gamcore.com/z0mb24.js",
+  "type": "other",
+  "initiator": "https://example.com",
+  "kind": "host-path"
+ },
+ {
+  "url": "https://gamcore.com/z0mb24.js",
+  "type": "other",
+  "initiator": "https://gamcore.com",
+  "kind": "host-path"
+ },
+ {
+  "url": "https://app.posthog.com/static/recorder-v2.js",
+  "type": "other",
+  "initiator": "https://example.com",
+  "kind": "host-path"
+ },
+ {
+  "url": "https://app.posthog.com/static/recorder-v2.js",
+  "type": "other",
+  "initiator": "https://app.posthog.com",
+  "kind": "host-path"
+ },
+ {
+  "url": "https://lenovo.com/gemets/",
+  "type": "image",
+  "initiator": "https://example.com",
+  "kind": "host-path"
+ },
+ {
+  "url": "https://lenovo.com/gemets/",
+  "type": "image",
+  "initiator": "https://lenovo.com",
+  "kind": "host-path"
+ },
+ {
+  "url": "https://yandexcdn.com/cdn-cgi/trace",
+  "type": "xmlhttprequest",
+  "initiator": "https://example.com",
+  "kind": "host-path"
+ },
+ {
+  "url": "https://yandexcdn.com/cdn-cgi/trace",
+  "type": "xmlhttprequest",
+  "initiator": "https://yandexcdn.com",
+  "kind": "host-path"
+ },
+ {
+  "url": "https://cloudfunctions.net/export-customizer-data-metrics",
+  "type": "xmlhttprequest",
+  "initiator": "https://example.com",
+  "kind": "host-path"
+ },
+ {
+  "url": "https://cloudfunctions.net/export-customizer-data-metrics",
+  "type": "xmlhttprequest",
+  "initiator": "https://cloudfunctions.net",
+  "kind": "host-path"
+ },
+ {
+  "url": "https://sterra.web.id/stera1/",
+  "type": "font",
+  "initiator": "https://example.com",
+  "kind": "host-path"
+ },
+ {
+  "url": "https://sterra.web.id/stera1/",
+  "type": "font",
+  "initiator": "https://sterra.web.id",
+  "kind": "host-path"
+ },
+ {
+  "url": "https://freeuseporn.com/bnrmanage/",
+  "type": "xmlhttprequest",
+  "initiator": "https://example.com",
+  "kind": "host-path"
+ },
+ {
+  "url": "https://freeuseporn.com/bnrmanage/",
+  "type": "xmlhttprequest",
+  "initiator": "https://freeuseporn.com",
+  "kind": "host-path"
+ },
+ {
+  "url": "https://intensedebate.com/remotevisit.php?",
+  "type": "sub_frame",
+  "initiator": "https://example.com",
+  "kind": "host-path"
+ },
+ {
+  "url": "https://intensedebate.com/remotevisit.php?",
+  "type": "sub_frame",
+  "initiator": "https://intensedebate.com",
+  "kind": "host-path"
+ },
+ {
+  "url": "https://livelib.ru/service/visitlist/",
+  "type": "xmlhttprequest",
+  "initiator": "https://example.com",
+  "kind": "host-path"
+ },
+ {
+  "url": "https://livelib.ru/service/visitlist/",
+  "type": "xmlhttprequest",
+  "initiator": "https://livelib.ru",
+  "kind": "host-path"
+ },
+ {
+  "url": "https://intelligencefocus.com/x/sensor.js",
+  "type": "other",
+  "initiator": "https://example.com",
+  "kind": "host-path"
+ },
+ {
+  "url": "https://intelligencefocus.com/x/sensor.js",
+  "type": "other",
+  "initiator": "https://intelligencefocus.com",
+  "kind": "host-path"
+ },
+ {
+  "url": "https://browse-privately.net/event/",
+  "type": "xmlhttprequest",
+  "initiator": "https://example.com",
+  "kind": "host-path"
+ },
+ {
+  "url": "https://browse-privately.net/event/",
+  "type": "xmlhttprequest",
+  "initiator": "https://browse-privately.net",
+  "kind": "host-path"
+ },
+ {
+  "url": "https://jamanetwork.com/ama/adtag",
+  "type": "other",
+  "initiator": "https://example.com",
+  "kind": "host-path"
+ },
+ {
+  "url": "https://jamanetwork.com/ama/adtag",
+  "type": "other",
+  "initiator": "https://jamanetwork.com",
+  "kind": "host-path"
+ },
+ {
+  "url": "https://wurfl.io/wurfl.js",
+  "type": "script",
+  "initiator": "https://smartcharts.net",
+  "kind": "important"
+ },
+ {
+  "url": "https://wurfl.io/wurfl.js",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "important"
+ },
+ {
+  "url": "https://server.ethicalads.io/",
+  "type": "script",
+  "initiator": "https://decompiler.com",
+  "kind": "important"
+ },
+ {
+  "url": "https://server.ethicalads.io/",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "important"
+ },
+ {
+  "url": "https://imasdk.googleapis.com/js/sdkloader/ima3.js",
+  "type": "script",
+  "initiator": "https://allisonargueworker.com",
+  "kind": "important"
+ },
+ {
+  "url": "https://imasdk.googleapis.com/js/sdkloader/ima3.js",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "important"
+ },
+ {
+  "url": "https://imasdk.googleapis.com/js/sdkloader/ima3.js",
+  "type": "script",
+  "initiator": "https://gameplayneo.com",
+  "kind": "important"
+ },
+ {
+  "url": "https://imasdk.googleapis.com/js/sdkloader/ima3.js",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "important"
+ },
+ {
+  "url": "https://aolcdn.com/ads/adswrappermsni.js",
+  "type": "script",
   "initiator": "https://msn.com",
-  "kind": "domain"
- },
- {
-  "url": "https://cdn.example.net/resolver/api/resolve/v3/config/?exptype=appconfig&expinstance=default&apptype=weather&",
-  "type": "stylesheet",
-  "initiator": "https://example.com",
-  "kind": "domain"
- },
- {
-  "url": "https://gannett-player.ex.co/",
-  "type": "image",
-  "initiator": "https://play.usatoday.com",
-  "kind": "domain"
- },
- {
-  "url": "https://gannett-player.ex.co/",
-  "type": "image",
-  "initiator": "https://example.com",
-  "kind": "domain"
- },
- {
-  "url": "https://cdn77.org/",
-  "type": "ping",
-  "initiator": "https://pricebefore.com",
-  "kind": "domain"
- },
- {
-  "url": "https://cdn77.org/",
-  "type": "ping",
-  "initiator": "https://example.com",
-  "kind": "domain"
- },
- {
-  "url": "https://i-tm.com.tw/api/itm-tracker.js",
-  "type": "ping",
-  "initiator": "https://pixnet.net",
-  "kind": "domain"
- },
- {
-  "url": "https://i-tm.com.tw/api/itm-tracker.js",
-  "type": "ping",
-  "initiator": "https://example.com",
-  "kind": "domain"
- },
- {
-  "url": "https://cdn.example.net/://edge-client/",
-  "type": "ping",
-  "initiator": "https://barrons.com",
-  "kind": "domain"
- },
- {
-  "url": "https://cdn.example.net/://edge-client/",
-  "type": "ping",
-  "initiator": "https://example.com",
-  "kind": "domain"
- },
- {
-  "url": "https://imageweb.ws/",
-  "type": "script",
-  "initiator": "https://tongabonga.com",
-  "kind": "domain"
- },
- {
-  "url": "https://imageweb.ws/",
-  "type": "script",
-  "initiator": "https://example.com",
-  "kind": "domain"
- },
- {
-  "url": "https://xplosion.de/",
-  "type": "media",
-  "initiator": "https://spiegel.de",
-  "kind": "domain"
- },
- {
-  "url": "https://xplosion.de/",
-  "type": "media",
-  "initiator": "https://example.com",
-  "kind": "domain"
- },
- {
-  "url": "https://fwpub1.com/",
-  "type": "stylesheet",
-  "initiator": "https://ndtv.com",
-  "kind": "domain"
- },
- {
-  "url": "https://fwpub1.com/",
-  "type": "stylesheet",
-  "initiator": "https://example.com",
-  "kind": "domain"
- },
- {
-  "url": "https://img.medscapestatic.com/medscape-core/ads/",
-  "type": "xmlhttprequest",
-  "initiator": "https://medscape.com",
-  "kind": "domain"
- },
- {
-  "url": "https://img.medscapestatic.com/medscape-core/ads/",
-  "type": "xmlhttprequest",
-  "initiator": "https://example.com",
-  "kind": "domain"
- },
- {
-  "url": "https://cloudfront.net/transcode/storyteller/",
-  "type": "media",
-  "initiator": "https://amazon.ae",
-  "kind": "domain"
- },
- {
-  "url": "https://cloudfront.net/transcode/storyteller/",
-  "type": "media",
-  "initiator": "https://example.com",
-  "kind": "domain"
- },
- {
-  "url": "https://storage.googleapis.com/cdn.newsfirst.lk/advertisements/",
-  "type": "font",
-  "initiator": "https://newsfirst.lk",
-  "kind": "domain"
- },
- {
-  "url": "https://storage.googleapis.com/cdn.newsfirst.lk/advertisements/",
-  "type": "font",
-  "initiator": "https://example.com",
-  "kind": "domain"
- },
- {
-  "url": "https://booking.com/flexiproduct.html?product=banner",
-  "type": "xmlhttprequest",
-  "initiator": "https://happywayfarer.com",
-  "kind": "domain"
- },
- {
-  "url": "https://booking.com/flexiproduct.html?product=banner",
-  "type": "xmlhttprequest",
-  "initiator": "https://example.com",
-  "kind": "domain"
- },
- {
-  "url": "https://guce.advertising.com/collectidentifiers",
-  "type": "other",
-  "initiator": "https://guce.advertising.com",
-  "kind": "exception"
- },
- {
-  "url": "https://guce.advertising.com/collectidentifiers",
-  "type": "other",
-  "initiator": "https://example.com",
-  "kind": "exception"
- },
- {
-  "url": "https://taboola.com/libtrc/",
-  "type": "script",
-  "initiator": "https://bild.de",
-  "kind": "exception"
- },
- {
-  "url": "https://taboola.com/libtrc/",
-  "type": "script",
-  "initiator": "https://example.com",
-  "kind": "exception"
- },
- {
-  "url": "https://lightning.bleacherreport.com/x/launch-",
-  "type": "xmlhttprequest",
-  "initiator": "https://lightning.bleacherreport.com",
-  "kind": "exception"
- },
- {
-  "url": "https://lightning.bleacherreport.com/x/launch-",
-  "type": "xmlhttprequest",
-  "initiator": "https://example.com",
-  "kind": "exception"
- },
- {
-  "url": "https://ads.adthrive.com/sites/",
-  "type": "script",
-  "initiator": "https://adamtheautomator.com",
-  "kind": "exception"
- },
- {
-  "url": "https://ads.adthrive.com/sites/",
-  "type": "script",
-  "initiator": "https://example.com",
-  "kind": "exception"
- },
- {
-  "url": "https://directg.jp/js/fingerprint2.js",
-  "type": "sub_frame",
-  "initiator": "https://directg.jp",
-  "kind": "exception"
- },
- {
-  "url": "https://directg.jp/js/fingerprint2.js",
-  "type": "sub_frame",
-  "initiator": "https://example.com",
-  "kind": "exception"
- },
- {
-  "url": "https://gdh.postcodeloterij.nl/gdltm.js",
-  "type": "script",
-  "initiator": "https://vriendenloterij.nl",
-  "kind": "exception"
- },
- {
-  "url": "https://gdh.postcodeloterij.nl/gdltm.js",
-  "type": "script",
-  "initiator": "https://example.com",
-  "kind": "exception"
- },
- {
-  "url": "https://bjjhq.com/httpcombiner.ashx?",
-  "type": "script",
-  "initiator": "https://bjjhq.com",
-  "kind": "exception"
- },
- {
-  "url": "https://bjjhq.com/httpcombiner.ashx?",
-  "type": "script",
-  "initiator": "https://example.com",
-  "kind": "exception"
- },
- {
-  "url": "https://plans.humana.com/assets/analytics-events-",
-  "type": "script",
-  "initiator": "https://plans.humana.com",
-  "kind": "exception"
- },
- {
-  "url": "https://plans.humana.com/assets/analytics-events-",
-  "type": "script",
-  "initiator": "https://example.com",
-  "kind": "exception"
- },
- {
-  "url": "https://worldgravity.com/",
-  "type": "script",
-  "initiator": "https://hotstar.com",
-  "kind": "exception"
- },
- {
-  "url": "https://worldgravity.com/",
-  "type": "script",
-  "initiator": "https://example.com",
-  "kind": "exception"
- },
- {
-  "url": "https://blackcircles.ca/",
-  "type": "script",
-  "initiator": "https://blackcircles.ca",
-  "kind": "exception"
- },
- {
-  "url": "https://blackcircles.ca/",
-  "type": "script",
-  "initiator": "https://example.com",
-  "kind": "exception"
- },
- {
-  "url": "https://pv.sohu.com/cityjson",
-  "type": "sub_frame",
-  "initiator": "https://ems.com.cn",
-  "kind": "exception"
- },
- {
-  "url": "https://pv.sohu.com/cityjson",
-  "type": "sub_frame",
-  "initiator": "https://example.com",
-  "kind": "exception"
- },
- {
-  "url": "https://ads.adthrive.com/sites/x/ads.min.js",
-  "type": "xmlhttprequest",
-  "initiator": "https://laurelberninteriors.com",
-  "kind": "exception"
- },
- {
-  "url": "https://ads.adthrive.com/sites/x/ads.min.js",
-  "type": "xmlhttprequest",
-  "initiator": "https://example.com",
-  "kind": "exception"
- },
- {
-  "url": "https://valuecommerce.com/",
-  "type": "image",
-  "initiator": "https://pointtown.com",
-  "kind": "exception"
- },
- {
-  "url": "https://valuecommerce.com/",
-  "type": "image",
-  "initiator": "https://example.com",
-  "kind": "exception"
- },
- {
-  "url": "https://przegladpiaseczynski.pl/wp-content/uploads/x-300x250-",
-  "type": "image",
-  "initiator": "https://przegladpiaseczynski.pl",
-  "kind": "exception"
- },
- {
-  "url": "https://przegladpiaseczynski.pl/wp-content/uploads/x-300x250-",
-  "type": "image",
-  "initiator": "https://example.com",
-  "kind": "exception"
- },
- {
-  "url": "https://d.tailtarget.com/profiles.js",
-  "type": "ping",
-  "initiator": "https://superesportes.com.br",
-  "kind": "exception"
- },
- {
-  "url": "https://d.tailtarget.com/profiles.js",
-  "type": "ping",
-  "initiator": "https://example.com",
-  "kind": "exception"
- },
- {
-  "url": "https://bikeportland.org/wp-content/plugins/advanced-ads/public/assets/js/advanced.min.js",
-  "type": "script",
-  "initiator": "https://bikeportland.org",
-  "kind": "exception"
- },
- {
-  "url": "https://bikeportland.org/wp-content/plugins/advanced-ads/public/assets/js/advanced.min.js",
-  "type": "script",
-  "initiator": "https://example.com",
-  "kind": "exception"
- },
- {
-  "url": "https://nextcloud.com/remote.php/",
-  "type": "xmlhttprequest",
-  "initiator": "https://nextcloud.com",
-  "kind": "exception"
- },
- {
-  "url": "https://nextcloud.com/remote.php/",
-  "type": "xmlhttprequest",
-  "initiator": "https://example.com",
-  "kind": "exception"
- },
- {
-  "url": "https://cookielaw.org/x/otautoblock.js",
-  "type": "xmlhttprequest",
-  "initiator": "https://bancsabadell.com",
-  "kind": "exception"
- },
- {
-  "url": "https://cookielaw.org/x/otautoblock.js",
-  "type": "xmlhttprequest",
-  "initiator": "https://example.com",
-  "kind": "exception"
- },
- {
-  "url": "https://virtuoussoftware.com/tracker/",
-  "type": "ping",
-  "initiator": "https://example.com",
-  "kind": "host-path"
- },
- {
-  "url": "https://virtuoussoftware.com/tracker/",
-  "type": "ping",
-  "initiator": "https://virtuoussoftware.com",
-  "kind": "host-path"
- },
- {
-  "url": "https://amazonaws.com/j.kissinsights.com/",
-  "type": "other",
-  "initiator": "https://example.com",
-  "kind": "host-path"
- },
- {
-  "url": "https://amazonaws.com/j.kissinsights.com/",
-  "type": "other",
-  "initiator": "https://amazonaws.com",
-  "kind": "host-path"
- },
- {
-  "url": "https://proxy6.net/static/img/b/",
-  "type": "stylesheet",
-  "initiator": "https://example.com",
-  "kind": "host-path"
- },
- {
-  "url": "https://proxy6.net/static/img/b/",
-  "type": "stylesheet",
-  "initiator": "https://proxy6.net",
-  "kind": "host-path"
- },
- {
-  "url": "https://dropbox.com/prompt/log_impression?",
-  "type": "image",
-  "initiator": "https://example.com",
-  "kind": "host-path"
- },
- {
-  "url": "https://dropbox.com/prompt/log_impression?",
-  "type": "image",
-  "initiator": "https://dropbox.com",
-  "kind": "host-path"
- },
- {
-  "url": "https://httdev.it/e/c?",
-  "type": "sub_frame",
-  "initiator": "https://example.com",
-  "kind": "host-path"
- },
- {
-  "url": "https://httdev.it/e/c?",
-  "type": "sub_frame",
-  "initiator": "https://httdev.it",
-  "kind": "host-path"
- },
- {
-  "url": "https://wikipedia.de/tracking.js",
-  "type": "sub_frame",
-  "initiator": "https://example.com",
-  "kind": "host-path"
- },
- {
-  "url": "https://wikipedia.de/tracking.js",
-  "type": "sub_frame",
-  "initiator": "https://wikipedia.de",
-  "kind": "host-path"
- },
- {
-  "url": "https://amazonaws.com/v1/apps/x/events",
-  "type": "script",
-  "initiator": "https://example.com",
-  "kind": "host-path"
- },
- {
-  "url": "https://amazonaws.com/v1/apps/x/events",
-  "type": "script",
-  "initiator": "https://amazonaws.com",
-  "kind": "host-path"
- },
- {
-  "url": "https://vagrantup.com/api/auth/_log",
-  "type": "stylesheet",
-  "initiator": "https://example.com",
-  "kind": "host-path"
- },
- {
-  "url": "https://vagrantup.com/api/auth/_log",
-  "type": "stylesheet",
-  "initiator": "https://vagrantup.com",
-  "kind": "host-path"
- },
- {
-  "url": "https://kmib.co.kr/ref/",
-  "type": "sub_frame",
-  "initiator": "https://example.com",
-  "kind": "host-path"
- },
- {
-  "url": "https://kmib.co.kr/ref/",
-  "type": "sub_frame",
-  "initiator": "https://kmib.co.kr",
-  "kind": "host-path"
- },
- {
-  "url": "https://criteo.com/delivery/retailmedia?",
-  "type": "font",
-  "initiator": "https://example.com",
-  "kind": "host-path"
- },
- {
-  "url": "https://criteo.com/delivery/retailmedia?",
-  "type": "font",
-  "initiator": "https://criteo.com",
-  "kind": "host-path"
- },
- {
-  "url": "https://consent.trustarc.com/analytics?",
-  "type": "font",
-  "initiator": "https://example.com",
-  "kind": "host-path"
- },
- {
-  "url": "https://consent.trustarc.com/analytics?",
-  "type": "font",
-  "initiator": "https://consent.trustarc.com",
-  "kind": "host-path"
- },
- {
-  "url": "https://porngamespass.com/iframes/",
-  "type": "script",
-  "initiator": "https://example.com",
-  "kind": "host-path"
- },
- {
-  "url": "https://porngamespass.com/iframes/",
-  "type": "script",
-  "initiator": "https://porngamespass.com",
-  "kind": "host-path"
- },
- {
-  "url": "https://chat.groq.com/global_stats",
-  "type": "font",
-  "initiator": "https://example.com",
-  "kind": "host-path"
- },
- {
-  "url": "https://chat.groq.com/global_stats",
-  "type": "font",
-  "initiator": "https://chat.groq.com",
-  "kind": "host-path"
- },
- {
-  "url": "https://cfmediaview.com/api/mv_visit.ashx",
-  "type": "stylesheet",
-  "initiator": "https://example.com",
-  "kind": "host-path"
- },
- {
-  "url": "https://cfmediaview.com/api/mv_visit.ashx",
-  "type": "stylesheet",
-  "initiator": "https://cfmediaview.com",
-  "kind": "host-path"
- },
- {
-  "url": "https://europe1.fr/assets/europe1/estat.",
-  "type": "image",
-  "initiator": "https://example.com",
-  "kind": "host-path"
- },
- {
-  "url": "https://europe1.fr/assets/europe1/estat.",
-  "type": "image",
-  "initiator": "https://europe1.fr",
-  "kind": "host-path"
- },
- {
-  "url": "https://sst.carwow./",
-  "type": "script",
-  "initiator": "https://example.com",
-  "kind": "host-path"
- },
- {
-  "url": "https://sst.carwow./",
-  "type": "script",
-  "initiator": "https://sst.carwow.",
-  "kind": "host-path"
- },
- {
-  "url": "https://aiv-delivery.net/v1/reportevent",
-  "type": "ping",
-  "initiator": "https://example.com",
-  "kind": "host-path"
- },
- {
-  "url": "https://aiv-delivery.net/v1/reportevent",
-  "type": "ping",
-  "initiator": "https://aiv-delivery.net",
-  "kind": "host-path"
- },
- {
-  "url": "https://space-blogs.net/include/counter/",
-  "type": "sub_frame",
-  "initiator": "https://example.com",
-  "kind": "host-path"
- },
- {
-  "url": "https://space-blogs.net/include/counter/",
-  "type": "sub_frame",
-  "initiator": "https://space-blogs.net",
-  "kind": "host-path"
- },
- {
-  "url": "https://clarity.ms/tag/",
-  "type": "script",
-  "initiator": "https://phileweb.com",
   "kind": "important"
  },
  {
-  "url": "https://clarity.ms/tag/",
+  "url": "https://aolcdn.com/ads/adswrappermsni.js",
   "type": "script",
   "initiator": "https://example.com",
   "kind": "important"
  },
  {
-  "url": "https://googletagmanager.com/gtm.js",
-  "type": "ping",
-  "initiator": "https://mustar.meitetsu.co.jp",
+  "url": "https://imasdk.googleapis.com/js/sdkloader/ima3.js",
+  "type": "script",
+  "initiator": "https://cnnbrasil.com.br",
   "kind": "important"
  },
  {
-  "url": "https://googletagmanager.com/gtm.js",
-  "type": "ping",
-  "initiator": "https://example.com",
-  "kind": "important"
- },
- {
-  "url": "https://nakanohito.jp/x/bi.js",
-  "type": "xmlhttprequest",
-  "initiator": "https://nexon.com",
-  "kind": "important"
- },
- {
-  "url": "https://nakanohito.jp/x/bi.js",
-  "type": "xmlhttprequest",
-  "initiator": "https://example.com",
-  "kind": "important"
- },
- {
-  "url": "https://googletagmanager.com/gtm.js",
-  "type": "stylesheet",
-  "initiator": "https://nexon.com",
-  "kind": "important"
- },
- {
-  "url": "https://googletagmanager.com/gtm.js",
-  "type": "stylesheet",
-  "initiator": "https://example.com",
-  "kind": "important"
- },
- {
-  "url": "https://data.thepointsguy.com/",
-  "type": "sub_frame",
-  "initiator": "https://example.com",
-  "kind": "pure-host"
- },
- {
-  "url": "https://data.thepointsguy.com/",
-  "type": "sub_frame",
-  "initiator": "https://data.thepointsguy.com",
-  "kind": "pure-host"
- },
- {
-  "url": "https://magic.freetrade.io/",
+  "url": "https://imasdk.googleapis.com/js/sdkloader/ima3.js",
   "type": "script",
   "initiator": "https://example.com",
-  "kind": "pure-host"
+  "kind": "important"
  },
  {
-  "url": "https://magic.freetrade.io/",
+  "url": "https://assets.adobedtm.com/launch-",
   "type": "script",
-  "initiator": "https://magic.freetrade.io",
-  "kind": "pure-host"
+  "initiator": "https://bellinghamherald.com",
+  "kind": "important"
  },
  {
-  "url": "https://clergystickingprecedent.com/",
-  "type": "ping",
+  "url": "https://assets.adobedtm.com/launch-",
+  "type": "script",
   "initiator": "https://example.com",
-  "kind": "pure-host"
+  "kind": "important"
  },
  {
-  "url": "https://clergystickingprecedent.com/",
-  "type": "ping",
-  "initiator": "https://clergystickingprecedent.com",
-  "kind": "pure-host"
+  "url": "https://doubleclick.net/",
+  "type": "script",
+  "initiator": "https://auto-motor-und-sport.de",
+  "kind": "important"
  },
  {
-  "url": "https://wapn1.flosports.tv/",
+  "url": "https://doubleclick.net/",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "important"
+ },
+ {
+  "url": "https://main.govpilot.com/jet/js/newrelic.js",
+  "type": "script",
+  "initiator": "https://main.govpilot.com",
+  "kind": "important"
+ },
+ {
+  "url": "https://main.govpilot.com/jet/js/newrelic.js",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "important"
+ },
+ {
+  "url": "https://inference.api.useinsider.com/",
+  "type": "font",
+  "initiator": "https://akbank.com",
+  "kind": "important"
+ },
+ {
+  "url": "https://inference.api.useinsider.com/",
+  "type": "font",
+  "initiator": "https://example.com",
+  "kind": "important"
+ },
+ {
+  "url": "https://hit.api.useinsider.com/",
+  "type": "sub_frame",
+  "initiator": "https://akbank.com",
+  "kind": "important"
+ },
+ {
+  "url": "https://hit.api.useinsider.com/",
+  "type": "sub_frame",
+  "initiator": "https://example.com",
+  "kind": "important"
+ },
+ {
+  "url": "https://yieldlove.com/v2/yieldlove-stroeer.js",
+  "type": "image",
+  "initiator": "https://kino.de",
+  "kind": "important"
+ },
+ {
+  "url": "https://yieldlove.com/v2/yieldlove-stroeer.js",
+  "type": "image",
+  "initiator": "https://example.com",
+  "kind": "important"
+ },
+ {
+  "url": "https://static.chotot.com/storage/js/prebid-ads.js",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "important"
+ },
+ {
+  "url": "https://static.chotot.com/storage/js/prebid-ads.js",
+  "type": "script",
+  "initiator": "https://static.chotot.com",
+  "kind": "important"
+ },
+ {
+  "url": "https://imasdk.googleapis.com/js/sdkloader/ima3.js",
+  "type": "script",
+  "initiator": "https://myspace.com",
+  "kind": "important"
+ },
+ {
+  "url": "https://imasdk.googleapis.com/js/sdkloader/ima3.js",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "important"
+ },
+ {
+  "url": "https://fichub.com/plugins/adobe/lib/",
+  "type": "xmlhttprequest",
+  "initiator": "https://natgeotv.com",
+  "kind": "important"
+ },
+ {
+  "url": "https://fichub.com/plugins/adobe/lib/",
   "type": "xmlhttprequest",
   "initiator": "https://example.com",
-  "kind": "pure-host"
+  "kind": "important"
  },
  {
-  "url": "https://wapn1.flosports.tv/",
-  "type": "xmlhttprequest",
-  "initiator": "https://wapn1.flosports.tv",
-  "kind": "pure-host"
+  "url": "https://doubleclick.net/",
+  "type": "script",
+  "initiator": "https://wired.com",
+  "kind": "important"
  },
  {
-  "url": "https://sysmon.kakaku.com/",
-  "type": "sub_frame",
+  "url": "https://doubleclick.net/",
+  "type": "script",
   "initiator": "https://example.com",
-  "kind": "pure-host"
+  "kind": "important"
  },
  {
-  "url": "https://sysmon.kakaku.com/",
-  "type": "sub_frame",
-  "initiator": "https://sysmon.kakaku.com",
-  "kind": "pure-host"
+  "url": "https://imasdk.googleapis.com/js/sdkloader/ima3.js",
+  "type": "script",
+  "initiator": "https://southpark.cc.com",
+  "kind": "important"
  },
  {
-  "url": "https://osspalkiaom.com/",
-  "type": "ping",
+  "url": "https://imasdk.googleapis.com/js/sdkloader/ima3.js",
+  "type": "script",
   "initiator": "https://example.com",
-  "kind": "pure-host"
+  "kind": "important"
  },
  {
-  "url": "https://osspalkiaom.com/",
-  "type": "ping",
-  "initiator": "https://osspalkiaom.com",
-  "kind": "pure-host"
+  "url": "https://prebid.elespectador.com/",
+  "type": "script",
+  "initiator": "https://prebid.elespectador.com",
+  "kind": "important"
  },
  {
-  "url": "https://92orb.com/",
-  "type": "xmlhttprequest",
+  "url": "https://prebid.elespectador.com/",
+  "type": "script",
   "initiator": "https://example.com",
-  "kind": "pure-host"
+  "kind": "important"
  },
  {
-  "url": "https://92orb.com/",
-  "type": "xmlhttprequest",
-  "initiator": "https://92orb.com",
-  "kind": "pure-host"
- },
- {
-  "url": "https://voiply.actonservice.com/",
-  "type": "sub_frame",
-  "initiator": "https://example.com",
-  "kind": "pure-host"
- },
- {
-  "url": "https://voiply.actonservice.com/",
-  "type": "sub_frame",
-  "initiator": "https://voiply.actonservice.com",
-  "kind": "pure-host"
- },
- {
-  "url": "https://afr4g5.de/",
-  "type": "media",
-  "initiator": "https://example.com",
-  "kind": "pure-host"
- },
- {
-  "url": "https://afr4g5.de/",
-  "type": "media",
-  "initiator": "https://afr4g5.de",
-  "kind": "pure-host"
- },
- {
-  "url": "https://c.autozen.tv/",
-  "type": "sub_frame",
-  "initiator": "https://example.com",
-  "kind": "pure-host"
- },
- {
-  "url": "https://c.autozen.tv/",
-  "type": "sub_frame",
-  "initiator": "https://c.autozen.tv",
-  "kind": "pure-host"
- },
- {
-  "url": "https://ahvxmwukrdlkk.website/",
-  "type": "media",
-  "initiator": "https://example.com",
-  "kind": "pure-host"
- },
- {
-  "url": "https://ahvxmwukrdlkk.website/",
-  "type": "media",
-  "initiator": "https://ahvxmwukrdlkk.website",
-  "kind": "pure-host"
- },
- {
-  "url": "https://g572ccvb9y37oyvicov2pz.cfd/",
-  "type": "stylesheet",
-  "initiator": "https://example.com",
-  "kind": "pure-host"
- },
- {
-  "url": "https://g572ccvb9y37oyvicov2pz.cfd/",
-  "type": "stylesheet",
-  "initiator": "https://g572ccvb9y37oyvicov2pz.cfd",
-  "kind": "pure-host"
- },
- {
-  "url": "https://veozn3f.com/",
+  "url": "https://onxxvsjukorrb.online/",
   "type": "other",
   "initiator": "https://example.com",
   "kind": "pure-host"
  },
  {
-  "url": "https://veozn3f.com/",
+  "url": "https://onxxvsjukorrb.online/",
   "type": "other",
-  "initiator": "https://veozn3f.com",
+  "initiator": "https://onxxvsjukorrb.online",
   "kind": "pure-host"
  },
  {
-  "url": "https://ilkjcufgzpjwd.online/",
-  "type": "other",
+  "url": "https://tracking.stihl.ua/",
+  "type": "xmlhttprequest",
   "initiator": "https://example.com",
   "kind": "pure-host"
  },
  {
-  "url": "https://ilkjcufgzpjwd.online/",
-  "type": "other",
-  "initiator": "https://ilkjcufgzpjwd.online",
+  "url": "https://tracking.stihl.ua/",
+  "type": "xmlhttprequest",
+  "initiator": "https://tracking.stihl.ua",
   "kind": "pure-host"
  },
  {
-  "url": "https://tmcyvhvvvwmil.online/",
-  "type": "media",
-  "initiator": "https://example.com",
-  "kind": "pure-host"
- },
- {
-  "url": "https://tmcyvhvvvwmil.online/",
-  "type": "media",
-  "initiator": "https://tmcyvhvvvwmil.online",
-  "kind": "pure-host"
- },
- {
-  "url": "https://sanalytics.radioerft.de/",
+  "url": "https://cdn-adtrue.com/",
   "type": "image",
   "initiator": "https://example.com",
   "kind": "pure-host"
  },
  {
-  "url": "https://sanalytics.radioerft.de/",
+  "url": "https://cdn-adtrue.com/",
   "type": "image",
-  "initiator": "https://sanalytics.radioerft.de",
+  "initiator": "https://cdn-adtrue.com",
   "kind": "pure-host"
  },
  {
-  "url": "https://cschyogh.com/",
+  "url": "https://smetrics.gazyva.com/",
+  "type": "stylesheet",
+  "initiator": "https://example.com",
+  "kind": "pure-host"
+ },
+ {
+  "url": "https://smetrics.gazyva.com/",
+  "type": "stylesheet",
+  "initiator": "https://smetrics.gazyva.com",
+  "kind": "pure-host"
+ },
+ {
+  "url": "https://otkgnoumbctec.store/",
   "type": "ping",
   "initiator": "https://example.com",
   "kind": "pure-host"
  },
  {
-  "url": "https://cschyogh.com/",
+  "url": "https://otkgnoumbctec.store/",
   "type": "ping",
-  "initiator": "https://cschyogh.com",
+  "initiator": "https://otkgnoumbctec.store",
   "kind": "pure-host"
  },
  {
-  "url": "https://connectedmedicaltechnologies.actonservice.com/",
+  "url": "https://tnnugxbvcszsn.site/",
+  "type": "ping",
+  "initiator": "https://example.com",
+  "kind": "pure-host"
+ },
+ {
+  "url": "https://tnnugxbvcszsn.site/",
+  "type": "ping",
+  "initiator": "https://tnnugxbvcszsn.site",
+  "kind": "pure-host"
+ },
+ {
+  "url": "https://dii1.zooplus.bg/",
   "type": "other",
   "initiator": "https://example.com",
   "kind": "pure-host"
  },
  {
-  "url": "https://connectedmedicaltechnologies.actonservice.com/",
+  "url": "https://dii1.zooplus.bg/",
   "type": "other",
-  "initiator": "https://connectedmedicaltechnologies.actonservice.com",
+  "initiator": "https://dii1.zooplus.bg",
   "kind": "pure-host"
  },
  {
-  "url": "http://www.ebay-kleinanzeigen.de/aaaaaaaa-0000-",
+  "url": "https://newsletters.bancsabadell.com/",
+  "type": "other",
+  "initiator": "https://example.com",
+  "kind": "pure-host"
+ },
+ {
+  "url": "https://newsletters.bancsabadell.com/",
+  "type": "other",
+  "initiator": "https://newsletters.bancsabadell.com",
+  "kind": "pure-host"
+ },
+ {
+  "url": "https://a16772.actonservice.com/",
+  "type": "ping",
+  "initiator": "https://example.com",
+  "kind": "pure-host"
+ },
+ {
+  "url": "https://a16772.actonservice.com/",
+  "type": "ping",
+  "initiator": "https://a16772.actonservice.com",
+  "kind": "pure-host"
+ },
+ {
+  "url": "https://yjcdjgtiqhiqr.site/",
+  "type": "other",
+  "initiator": "https://example.com",
+  "kind": "pure-host"
+ },
+ {
+  "url": "https://yjcdjgtiqhiqr.site/",
+  "type": "other",
+  "initiator": "https://yjcdjgtiqhiqr.site",
+  "kind": "pure-host"
+ },
+ {
+  "url": "https://d1u1byonn4po0b.cloudfront.net/",
+  "type": "media",
+  "initiator": "https://example.com",
+  "kind": "pure-host"
+ },
+ {
+  "url": "https://d1u1byonn4po0b.cloudfront.net/",
+  "type": "media",
+  "initiator": "https://d1u1byonn4po0b.cloudfront.net",
+  "kind": "pure-host"
+ },
+ {
+  "url": "https://sstats.mt.com/",
+  "type": "xmlhttprequest",
+  "initiator": "https://example.com",
+  "kind": "pure-host"
+ },
+ {
+  "url": "https://sstats.mt.com/",
+  "type": "xmlhttprequest",
+  "initiator": "https://sstats.mt.com",
+  "kind": "pure-host"
+ },
+ {
+  "url": "https://tr.b2d107b.espmp-aufr.net/",
+  "type": "xmlhttprequest",
+  "initiator": "https://example.com",
+  "kind": "pure-host"
+ },
+ {
+  "url": "https://tr.b2d107b.espmp-aufr.net/",
+  "type": "xmlhttprequest",
+  "initiator": "https://tr.b2d107b.espmp-aufr.net",
+  "kind": "pure-host"
+ },
+ {
+  "url": "https://glaredlotosessamekhs.qpon/",
+  "type": "media",
+  "initiator": "https://example.com",
+  "kind": "pure-host"
+ },
+ {
+  "url": "https://glaredlotosessamekhs.qpon/",
+  "type": "media",
+  "initiator": "https://glaredlotosessamekhs.qpon",
+  "kind": "pure-host"
+ },
+ {
+  "url": "https://matrk.rockymountainpower.net/",
+  "type": "xmlhttprequest",
+  "initiator": "https://example.com",
+  "kind": "pure-host"
+ },
+ {
+  "url": "https://matrk.rockymountainpower.net/",
+  "type": "xmlhttprequest",
+  "initiator": "https://matrk.rockymountainpower.net",
+  "kind": "pure-host"
+ },
+ {
+  "url": "https://trk.fr.business.westernunion.ch/",
+  "type": "xmlhttprequest",
+  "initiator": "https://example.com",
+  "kind": "pure-host"
+ },
+ {
+  "url": "https://trk.fr.business.westernunion.ch/",
+  "type": "xmlhttprequest",
+  "initiator": "https://trk.fr.business.westernunion.ch",
+  "kind": "pure-host"
+ },
+ {
+  "url": "https://callalelel.info/",
+  "type": "other",
+  "initiator": "https://example.com",
+  "kind": "pure-host"
+ },
+ {
+  "url": "https://callalelel.info/",
+  "type": "other",
+  "initiator": "https://callalelel.info",
+  "kind": "pure-host"
+ },
+ {
+  "url": "https://tr.info.annoncesbateau.com/",
+  "type": "font",
+  "initiator": "https://example.com",
+  "kind": "pure-host"
+ },
+ {
+  "url": "https://tr.info.annoncesbateau.com/",
+  "type": "font",
+  "initiator": "https://tr.info.annoncesbateau.com",
+  "kind": "pure-host"
+ },
+ {
+  "url": "https://cdn.example.net/.aa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.js?_=171",
   "type": "script",
-  "initiator": "https://kleinanzeigen.de",
+  "initiator": "https://xyz",
   "kind": "regex"
  },
  {
-  "url": "http://www.ebay-kleinanzeigen.de/aaaaaaaa-0000-",
+  "url": "https://cdn.example.net/.aa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.js?_=171",
   "type": "script",
   "initiator": "https://example.com",
   "kind": "regex"
  },
  {
-  "url": "http://www.kroger.com/content////////////////////",
+  "url": "http://~/g00000000000/a/0000000000-",
   "type": "script",
-  "initiator": "https://kroger.com",
+  "initiator": "https://pahe.plus",
   "kind": "regex"
  },
  {
-  "url": "http://www.kroger.com/content////////////////////",
+  "url": "http://~/g00000000000/a/0000000000-",
   "type": "script",
   "initiator": "https://example.com",
   "kind": "regex"
  },
  {
-  "url": "http://tjmaxx.tjx.com/libraries/aaaaaaaaaaaaaaaaaaaa",
-  "type": "script",
-  "initiator": "https://tjx.com",
-  "kind": "regex"
- },
- {
-  "url": "http://tjmaxx.tjx.com/libraries/aaaaaaaaaaaaaaaaaaaa",
+  "url": "https://aj0011.bid/00000000.js",
   "type": "script",
   "initiator": "https://example.com",
   "kind": "regex"
  },
  {
-  "url": "http://www.00000000.com/0.js",
+  "url": "https://aj0011.bid/00000000.js",
   "type": "script",
-  "initiator": "https://dood.la",
+  "initiator": "https://aj0011.bid",
   "kind": "regex"
  },
  {
-  "url": "http://www.00000000.com/0.js",
+  "url": "https://cdn.example.net/000000000000.js",
+  "type": "script",
+  "initiator": "https://camvideos.org",
+  "kind": "regex"
+ },
+ {
+  "url": "https://cdn.example.net/000000000000.js",
   "type": "script",
   "initiator": "https://example.com",
   "kind": "regex"
  },
  {
-  "url": "http://fdts.ebay-kleinanzeigen.de/aaaaaaaaaaaaa.js?",
+  "url": "https://cdn.example.net/static/js/jav.aaaaaaaaaaaa.js",
   "type": "script",
-  "initiator": "https://kleinanzeigen.de",
+  "initiator": "https://example.com",
   "kind": "regex"
  },
  {
-  "url": "http://fdts.ebay-kleinanzeigen.de/aaaaaaaaaaaaa.js?",
+  "url": "https://cdn.example.net/static/js/jav.aaaaaaaaaaaa.js",
+  "type": "script",
+  "initiator": "https://cdn.example.net",
+  "kind": "regex"
+ },
+ {
+  "url": "https://www.locopelis.com/aaaaaa.js",
   "type": "script",
   "initiator": "https://example.com",
+  "kind": "regex"
+ },
+ {
+  "url": "https://www.locopelis.com/aaaaaa.js",
+  "type": "script",
+  "initiator": "https://www.locopelis.com",
+  "kind": "regex"
+ },
+ {
+  "url": "http://aaaaaaa.aaa/a0000000000/1111",
+  "type": "script",
+  "initiator": "https://japscan.foo",
+  "kind": "regex"
+ },
+ {
+  "url": "http://aaaaaaa.aaa/a0000000000/1111",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "regex"
+ },
+ {
+  "url": "https://cdn.example.net/t.js?site=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "regex"
+ },
+ {
+  "url": "https://cdn.example.net/t.js?site=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "type": "script",
+  "initiator": "https://cdn.example.net",
+  "kind": "regex"
+ },
+ {
+  "url": "https://cdn.example.net/00/00000000000000000000000000000000.js",
+  "type": "script",
+  "initiator": "https://allisonargueworker.com",
+  "kind": "regex"
+ },
+ {
+  "url": "https://cdn.example.net/00/00000000000000000000000000000000.js",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "regex"
+ },
+ {
+  "url": "https://a.pussyspace.com/yi/videos/201111/11/1/original/.jpg",
+  "type": "image",
+  "initiator": "https://pussyspace.com",
+  "kind": "regex"
+ },
+ {
+  "url": "https://a.pussyspace.com/yi/videos/201111/11/1/original/.jpg",
+  "type": "image",
+  "initiator": "https://example.com",
+  "kind": "regex"
+ },
+ {
+  "url": "https://aaa.aaaaaaa.aa/~/-----",
+  "type": "script",
+  "initiator": "https://az-online.de",
+  "kind": "regex"
+ },
+ {
+  "url": "https://aaa.aaaaaaa.aa/~/-----",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "regex"
+ },
+ {
+  "url": "https://kick.com/0000000000000000/0000000000000000?apiKey=",
+  "type": "script",
+  "initiator": "https://kick.com",
+  "kind": "regex"
+ },
+ {
+  "url": "https://kick.com/0000000000000000/0000000000000000?apiKey=",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "regex"
+ },
+ {
+  "url": "https://a.a/aaa/?id=G-A",
+  "type": "script",
+  "initiator": "https://a.a",
+  "kind": "regex"
+ },
+ {
+  "url": "https://a.a/aaa/?id=G-A",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "regex"
+ },
+ {
+  "url": "http://pahe.ink/00000/00000-a",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "regex"
+ },
+ {
+  "url": "http://pahe.ink/00000/00000-a",
+  "type": "script",
+  "initiator": "http://pahe.ink",
   "kind": "regex"
  },
  {
@@ -1008,745 +1284,745 @@
   "kind": "regex"
  },
  {
-  "url": "https://cdn.example.net/.gsmarena.com/0.a?Search=",
-  "type": "xmlhttprequest",
-  "initiator": "https://gsmarena.com",
-  "kind": "regex"
- },
- {
-  "url": "https://cdn.example.net/.gsmarena.com/0.a?Search=",
-  "type": "xmlhttprequest",
-  "initiator": "https://example.com",
-  "kind": "regex"
- },
- {
-  "url": "http://pov.spectrum.net/aaaaaaaaaaaaaa.js",
+  "url": "https://hunterscomics.com/wp-content/themes/aaaaaa/aaaaaa.js?ver=",
   "type": "script",
-  "initiator": "https://spectrum.net",
+  "initiator": "https://hunterscomics.com",
   "kind": "regex"
  },
  {
-  "url": "http://pov.spectrum.net/aaaaaaaaaaaaaa.js",
+  "url": "https://hunterscomics.com/wp-content/themes/aaaaaa/aaaaaa.js?ver=",
   "type": "script",
   "initiator": "https://example.com",
   "kind": "regex"
  },
  {
-  "url": "http://x/xsw0x",
-  "type": "script",
-  "initiator": "https://1vag.com",
-  "kind": "regex"
- },
- {
-  "url": "http://x/xsw0x",
+  "url": "https://aj0011.online/00000000.js",
   "type": "script",
   "initiator": "https://example.com",
   "kind": "regex"
  },
  {
-  "url": "https://cdn.example.net/edata.js",
-  "type": "image",
-  "initiator": "https://example.com",
-  "kind": "substring"
+  "url": "https://aj0011.online/00000000.js",
+  "type": "script",
+  "initiator": "https://aj0011.online",
+  "kind": "regex"
  },
  {
-  "url": "https://cdn.example.net/edata.js",
-  "type": "image",
-  "initiator": "https://cdn.example.net",
-  "kind": "substring"
- },
- {
-  "url": "https://cdn.example.net/site_statistics.js",
-  "type": "image",
-  "initiator": "https://example.com",
-  "kind": "substring"
- },
- {
-  "url": "https://cdn.example.net/site_statistics.js",
-  "type": "image",
-  "initiator": "https://cdn.example.net",
-  "kind": "substring"
- },
- {
-  "url": "https://cdn.example.net/ipdvdc.min.js",
-  "type": "stylesheet",
-  "initiator": "https://example.com",
-  "kind": "substring"
- },
- {
-  "url": "https://cdn.example.net/ipdvdc.min.js",
-  "type": "stylesheet",
-  "initiator": "https://cdn.example.net",
-  "kind": "substring"
- },
- {
-  "url": "https://cdn.example.net/hitv4.php",
-  "type": "stylesheet",
-  "initiator": "https://example.com",
-  "kind": "substring"
- },
- {
-  "url": "https://cdn.example.net/hitv4.php",
-  "type": "stylesheet",
-  "initiator": "https://cdn.example.net",
-  "kind": "substring"
- },
- {
-  "url": "https://cdn.example.net/-980x60-",
+  "url": "https://00.cfd/a0000000000/111111",
   "type": "script",
   "initiator": "https://example.com",
-  "kind": "substring"
+  "kind": "regex"
  },
  {
-  "url": "https://cdn.example.net/-980x60-",
+  "url": "https://00.cfd/a0000000000/111111",
   "type": "script",
-  "initiator": "https://cdn.example.net",
-  "kind": "substring"
+  "initiator": "https://00.cfd",
+  "kind": "regex"
  },
  {
-  "url": "https://cdn.example.net/api/internal/pixel?",
-  "type": "other",
+  "url": "https://cdn.example.net/clear.gif?",
+  "type": "sub_frame",
   "initiator": "https://example.com",
   "kind": "substring"
  },
  {
-  "url": "https://cdn.example.net/api/internal/pixel?",
-  "type": "other",
+  "url": "https://cdn.example.net/clear.gif?",
+  "type": "sub_frame",
   "initiator": "https://cdn.example.net",
   "kind": "substring"
  },
  {
-  "url": "https://cdn.example.net/tracking/views/x",
-  "type": "image",
+  "url": "https://cdn.example.net/firebase-performance-standalone.js",
+  "type": "sub_frame",
   "initiator": "https://example.com",
   "kind": "substring"
  },
  {
-  "url": "https://cdn.example.net/tracking/views/x",
-  "type": "image",
+  "url": "https://cdn.example.net/firebase-performance-standalone.js",
+  "type": "sub_frame",
   "initiator": "https://cdn.example.net",
   "kind": "substring"
  },
  {
-  "url": "https://cdn.example.net/ping?referrer=",
-  "type": "other",
+  "url": "https://cdn.example.net/collect/?dp=",
+  "type": "font",
   "initiator": "https://example.com",
   "kind": "substring"
  },
  {
-  "url": "https://cdn.example.net/ping?referrer=",
-  "type": "other",
+  "url": "https://cdn.example.net/collect/?dp=",
+  "type": "font",
   "initiator": "https://cdn.example.net",
   "kind": "substring"
  },
  {
-  "url": "https://cdn.example.net/boost_stats.php",
-  "type": "image",
-  "initiator": "https://example.com",
-  "kind": "substring"
- },
- {
-  "url": "https://cdn.example.net/boost_stats.php",
-  "type": "image",
-  "initiator": "https://cdn.example.net",
-  "kind": "substring"
- },
- {
-  "url": "https://cdn.example.net/roi_tracker.js",
+  "url": "https://cdn.example.net/keen-tracking-",
   "type": "media",
   "initiator": "https://example.com",
   "kind": "substring"
  },
  {
-  "url": "https://cdn.example.net/roi_tracker.js",
+  "url": "https://cdn.example.net/keen-tracking-",
   "type": "media",
   "initiator": "https://cdn.example.net",
   "kind": "substring"
  },
  {
-  "url": "https://cdn.example.net/glancecobrowseloader_",
+  "url": "https://cdn.example.net/300-250-",
+  "type": "stylesheet",
+  "initiator": "https://example.com",
+  "kind": "substring"
+ },
+ {
+  "url": "https://cdn.example.net/300-250-",
+  "type": "stylesheet",
+  "initiator": "https://cdn.example.net",
+  "kind": "substring"
+ },
+ {
+  "url": "https://cdn.example.net/stat/fe?",
   "type": "image",
   "initiator": "https://example.com",
   "kind": "substring"
  },
  {
-  "url": "https://cdn.example.net/glancecobrowseloader_",
+  "url": "https://cdn.example.net/stat/fe?",
   "type": "image",
   "initiator": "https://cdn.example.net",
   "kind": "substring"
  },
  {
-  "url": "https://cdn.example.net/scroll-analytics-",
+  "url": "https://cdn.example.net/pxrc.php",
+  "type": "image",
+  "initiator": "https://example.com",
+  "kind": "substring"
+ },
+ {
+  "url": "https://cdn.example.net/pxrc.php",
+  "type": "image",
+  "initiator": "https://cdn.example.net",
+  "kind": "substring"
+ },
+ {
+  "url": "https://cdn.example.net/120_600_",
+  "type": "image",
+  "initiator": "https://example.com",
+  "kind": "substring"
+ },
+ {
+  "url": "https://cdn.example.net/120_600_",
+  "type": "image",
+  "initiator": "https://cdn.example.net",
+  "kind": "substring"
+ },
+ {
+  "url": "https://cdn.example.net/ccm/collect?",
   "type": "xmlhttprequest",
   "initiator": "https://example.com",
   "kind": "substring"
  },
  {
-  "url": "https://cdn.example.net/scroll-analytics-",
+  "url": "https://cdn.example.net/ccm/collect?",
   "type": "xmlhttprequest",
   "initiator": "https://cdn.example.net",
   "kind": "substring"
  },
  {
-  "url": "https://cdn.example.net/clickctrl.js",
+  "url": "https://cdn.example.net/480x60_",
+  "type": "image",
+  "initiator": "https://example.com",
+  "kind": "substring"
+ },
+ {
+  "url": "https://cdn.example.net/480x60_",
+  "type": "image",
+  "initiator": "https://cdn.example.net",
+  "kind": "substring"
+ },
+ {
+  "url": "https://cdn.example.net/accessanalyzer/tracker?",
   "type": "script",
   "initiator": "https://example.com",
   "kind": "substring"
  },
  {
-  "url": "https://cdn.example.net/clickctrl.js",
+  "url": "https://cdn.example.net/accessanalyzer/tracker?",
   "type": "script",
   "initiator": "https://cdn.example.net",
   "kind": "substring"
  },
  {
-  "url": "https://cdn.example.net/beacon/event?",
-  "type": "xmlhttprequest",
+  "url": "https://cdn.example.net/ard.png?",
+  "type": "stylesheet",
   "initiator": "https://example.com",
   "kind": "substring"
  },
  {
-  "url": "https://cdn.example.net/beacon/event?",
-  "type": "xmlhttprequest",
+  "url": "https://cdn.example.net/ard.png?",
+  "type": "stylesheet",
   "initiator": "https://cdn.example.net",
   "kind": "substring"
  },
  {
-  "url": "https://cdn.example.net/.google-analytics.com/",
+  "url": "https://cdn.example.net/sfcounter/x",
   "type": "font",
   "initiator": "https://example.com",
   "kind": "substring"
  },
  {
-  "url": "https://cdn.example.net/.google-analytics.com/",
+  "url": "https://cdn.example.net/sfcounter/x",
   "type": "font",
   "initiator": "https://cdn.example.net",
   "kind": "substring"
  },
  {
-  "url": "https://cdn.example.net/webtag.js",
+  "url": "https://cdn.example.net/ingest/i/v0/x",
+  "type": "xmlhttprequest",
+  "initiator": "https://example.com",
+  "kind": "substring"
+ },
+ {
+  "url": "https://cdn.example.net/ingest/i/v0/x",
+  "type": "xmlhttprequest",
+  "initiator": "https://cdn.example.net",
+  "kind": "substring"
+ },
+ {
+  "url": "https://cdn.example.net/google_tag.data_layer.js",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "substring"
+ },
+ {
+  "url": "https://cdn.example.net/google_tag.data_layer.js",
+  "type": "script",
+  "initiator": "https://cdn.example.net",
+  "kind": "substring"
+ },
+ {
+  "url": "https://cdn.example.net/track?events=",
   "type": "media",
   "initiator": "https://example.com",
   "kind": "substring"
  },
  {
-  "url": "https://cdn.example.net/webtag.js",
+  "url": "https://cdn.example.net/track?events=",
   "type": "media",
   "initiator": "https://cdn.example.net",
   "kind": "substring"
  },
  {
-  "url": "https://cdn.example.net/busting/facebook-tracking/x",
-  "type": "xmlhttprequest",
+  "url": "https://cdn.example.net/rwtag.js",
+  "type": "image",
   "initiator": "https://example.com",
   "kind": "substring"
  },
  {
-  "url": "https://cdn.example.net/busting/facebook-tracking/x",
-  "type": "xmlhttprequest",
+  "url": "https://cdn.example.net/rwtag.js",
+  "type": "image",
   "initiator": "https://cdn.example.net",
   "kind": "substring"
  },
  {
-  "url": "https://cdn.example.net/keen.min.js",
+  "url": "https://cdn.example.net/750_150.",
   "type": "font",
   "initiator": "https://example.com",
   "kind": "substring"
  },
  {
-  "url": "https://cdn.example.net/keen.min.js",
+  "url": "https://cdn.example.net/750_150.",
   "type": "font",
   "initiator": "https://cdn.example.net",
   "kind": "substring"
  },
  {
-  "url": "https://xtendmedia.com/",
+  "url": "https://pingclock.net/",
+  "type": "font",
+  "initiator": "https://example.com",
+  "kind": "third-party"
+ },
+ {
+  "url": "https://pingclock.net/",
+  "type": "font",
+  "initiator": "https://pingclock.net",
+  "kind": "third-party"
+ },
+ {
+  "url": "https://wpdstat.com/",
+  "type": "stylesheet",
+  "initiator": "https://example.com",
+  "kind": "third-party"
+ },
+ {
+  "url": "https://wpdstat.com/",
+  "type": "stylesheet",
+  "initiator": "https://wpdstat.com",
+  "kind": "third-party"
+ },
+ {
+  "url": "https://hstrck.com/",
+  "type": "ping",
+  "initiator": "https://example.com",
+  "kind": "third-party"
+ },
+ {
+  "url": "https://hstrck.com/",
+  "type": "ping",
+  "initiator": "https://hstrck.com",
+  "kind": "third-party"
+ },
+ {
+  "url": "https://optoutadvertising.com/",
+  "type": "stylesheet",
+  "initiator": "https://example.com",
+  "kind": "third-party"
+ },
+ {
+  "url": "https://optoutadvertising.com/",
+  "type": "stylesheet",
+  "initiator": "https://optoutadvertising.com",
+  "kind": "third-party"
+ },
+ {
+  "url": "https://techlab-cdn.com/",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "third-party"
+ },
+ {
+  "url": "https://techlab-cdn.com/",
+  "type": "script",
+  "initiator": "https://techlab-cdn.com",
+  "kind": "third-party"
+ },
+ {
+  "url": "https://hadronid.net/",
   "type": "image",
   "initiator": "https://example.com",
   "kind": "third-party"
  },
  {
-  "url": "https://xtendmedia.com/",
+  "url": "https://hadronid.net/",
   "type": "image",
-  "initiator": "https://xtendmedia.com",
+  "initiator": "https://hadronid.net",
   "kind": "third-party"
  },
  {
-  "url": "https://aghtag.tech/",
-  "type": "font",
+  "url": "https://lead.im/",
+  "type": "script",
   "initiator": "https://example.com",
   "kind": "third-party"
  },
  {
-  "url": "https://aghtag.tech/",
-  "type": "font",
-  "initiator": "https://aghtag.tech",
+  "url": "https://lead.im/",
+  "type": "script",
+  "initiator": "https://lead.im",
   "kind": "third-party"
  },
  {
-  "url": "https://cloud-exploration.com/",
-  "type": "font",
-  "initiator": "https://example.com",
-  "kind": "third-party"
- },
- {
-  "url": "https://cloud-exploration.com/",
-  "type": "font",
-  "initiator": "https://cloud-exploration.com",
-  "kind": "third-party"
- },
- {
-  "url": "https://outbid.io/",
-  "type": "font",
-  "initiator": "https://example.com",
-  "kind": "third-party"
- },
- {
-  "url": "https://outbid.io/",
-  "type": "font",
-  "initiator": "https://outbid.io",
-  "kind": "third-party"
- },
- {
-  "url": "https://sumologic.com/",
-  "type": "image",
-  "initiator": "https://example.com",
-  "kind": "third-party"
- },
- {
-  "url": "https://sumologic.com/",
-  "type": "image",
-  "initiator": "https://sumologic.net",
-  "kind": "third-party"
- },
- {
-  "url": "https://yjtag.jp/",
+  "url": "https://uptain.de/",
   "type": "media",
   "initiator": "https://example.com",
   "kind": "third-party"
  },
  {
-  "url": "https://yjtag.jp/",
+  "url": "https://uptain.de/",
   "type": "media",
-  "initiator": "https://yjtag.jp",
+  "initiator": "https://uptain.de",
   "kind": "third-party"
  },
  {
-  "url": "https://rejestr.org/",
-  "type": "other",
-  "initiator": "https://example.com",
-  "kind": "third-party"
- },
- {
-  "url": "https://rejestr.org/",
-  "type": "other",
-  "initiator": "https://rejestr.org",
-  "kind": "third-party"
- },
- {
-  "url": "https://escalated.io/",
-  "type": "other",
-  "initiator": "https://example.com",
-  "kind": "third-party"
- },
- {
-  "url": "https://escalated.io/",
-  "type": "other",
-  "initiator": "https://escalated.io",
-  "kind": "third-party"
- },
- {
-  "url": "https://ninjacat.io/",
-  "type": "stylesheet",
-  "initiator": "https://example.com",
-  "kind": "third-party"
- },
- {
-  "url": "https://ninjacat.io/",
-  "type": "stylesheet",
-  "initiator": "https://ninjacat.io",
-  "kind": "third-party"
- },
- {
-  "url": "https://hit100.ro/",
-  "type": "stylesheet",
-  "initiator": "https://example.com",
-  "kind": "third-party"
- },
- {
-  "url": "https://hit100.ro/",
-  "type": "stylesheet",
-  "initiator": "https://hit100.ro",
-  "kind": "third-party"
- },
- {
-  "url": "https://besucherzaehler.org/",
+  "url": "https://vividcoast.me/",
   "type": "script",
   "initiator": "https://example.com",
   "kind": "third-party"
  },
  {
-  "url": "https://besucherzaehler.org/",
+  "url": "https://vividcoast.me/",
   "type": "script",
-  "initiator": "https://besucherzaehler.org",
+  "initiator": "https://vividcoast.me",
   "kind": "third-party"
  },
  {
-  "url": "https://berg-6-82.com/",
+  "url": "https://engagio.com/",
+  "type": "font",
+  "initiator": "https://example.com",
+  "kind": "third-party"
+ },
+ {
+  "url": "https://engagio.com/",
+  "type": "font",
+  "initiator": "https://engagio.com",
+  "kind": "third-party"
+ },
+ {
+  "url": "https://bonzai.co/",
   "type": "image",
   "initiator": "https://example.com",
   "kind": "third-party"
  },
  {
-  "url": "https://berg-6-82.com/",
+  "url": "https://bonzai.co/",
   "type": "image",
-  "initiator": "https://berg-6-82.com",
+  "initiator": "https://bonzai.co",
   "kind": "third-party"
  },
  {
-  "url": "https://thank-you.io/",
-  "type": "image",
+  "url": "https://usesfathom.com/",
+  "type": "media",
   "initiator": "https://example.com",
   "kind": "third-party"
  },
  {
-  "url": "https://thank-you.io/",
-  "type": "image",
-  "initiator": "https://thank-you.io",
+  "url": "https://usesfathom.com/",
+  "type": "media",
+  "initiator": "https://usesfathom.com",
   "kind": "third-party"
  },
  {
-  "url": "https://player.avplayer.com/",
-  "type": "ping",
+  "url": "https://cdn.example.net/sdk/push_web/?zid=",
+  "type": "media",
   "initiator": "https://example.com",
   "kind": "third-party"
  },
  {
-  "url": "https://player.avplayer.com/",
-  "type": "ping",
-  "initiator": "https://player.avplayer.com",
+  "url": "https://cdn.example.net/sdk/push_web/?zid=",
+  "type": "media",
+  "initiator": "https://cdn.example.net",
   "kind": "third-party"
  },
  {
-  "url": "https://phpstat.com/",
+  "url": "https://4tube.com/iframe/",
+  "type": "stylesheet",
+  "initiator": "https://example.com",
+  "kind": "third-party"
+ },
+ {
+  "url": "https://4tube.com/iframe/",
+  "type": "stylesheet",
+  "initiator": "https://4tube.com",
+  "kind": "third-party"
+ },
+ {
+  "url": "https://bigcrunch.com/",
+  "type": "sub_frame",
+  "initiator": "https://example.com",
+  "kind": "third-party"
+ },
+ {
+  "url": "https://bigcrunch.com/",
+  "type": "sub_frame",
+  "initiator": "https://bigcrunch.com",
+  "kind": "third-party"
+ },
+ {
+  "url": "https://feature.fm/",
   "type": "other",
   "initiator": "https://example.com",
   "kind": "third-party"
  },
  {
-  "url": "https://phpstat.com/",
+  "url": "https://feature.fm/",
   "type": "other",
-  "initiator": "https://phpstat.com",
+  "initiator": "https://feature.fm",
   "kind": "third-party"
  },
  {
-  "url": "https://sitecompass.com/",
-  "type": "ping",
-  "initiator": "https://example.com",
-  "kind": "third-party"
- },
- {
-  "url": "https://sitecompass.com/",
-  "type": "ping",
-  "initiator": "https://sitecompass.com",
-  "kind": "third-party"
- },
- {
-  "url": "https://adgebra.in/",
-  "type": "image",
-  "initiator": "https://example.com",
-  "kind": "third-party"
- },
- {
-  "url": "https://adgebra.in/",
-  "type": "image",
-  "initiator": "https://adgebra.in",
-  "kind": "third-party"
- },
- {
-  "url": "https://2xclick.ru/",
+  "url": "https://info.elba.at/",
   "type": "xmlhttprequest",
   "initiator": "https://example.com",
   "kind": "third-party"
  },
  {
-  "url": "https://2xclick.ru/",
+  "url": "https://info.elba.at/",
   "type": "xmlhttprequest",
-  "initiator": "https://2xclick.ru",
+  "initiator": "https://info.elba.at",
   "kind": "third-party"
  },
  {
-  "url": "https://r.stripe.com/",
-  "type": "ping",
+  "url": "https://acortalo.x/",
+  "type": "other",
+  "initiator": "https://example.com",
+  "kind": "third-party"
+ },
+ {
+  "url": "https://acortalo.x/",
+  "type": "other",
+  "initiator": "https://acortalo.x",
+  "kind": "third-party"
+ },
+ {
+  "url": "https://cdn.example.net/wp-content/plugins/platinumpopup/x",
+  "type": "script",
   "initiator": "https://example.com",
   "kind": "typed"
  },
  {
-  "url": "https://r.stripe.com/",
-  "type": "ping",
-  "initiator": "https://r.stripe.com",
+  "url": "https://cdn.example.net/wp-content/plugins/platinumpopup/x",
+  "type": "script",
+  "initiator": "https://cdn.example.net",
   "kind": "typed"
  },
  {
-  "url": "https://aplus.aliexpress.com/",
-  "type": "ping",
-  "initiator": "https://example.com",
-  "kind": "typed"
- },
- {
-  "url": "https://aplus.aliexpress.com/",
-  "type": "ping",
-  "initiator": "https://aplus.aliexpress.com",
-  "kind": "typed"
- },
- {
-  "url": "https://cdn.example.net/public/ad/x",
+  "url": "https://ads.puhutv.com/i.jpg",
   "type": "image",
   "initiator": "https://example.com",
   "kind": "typed"
  },
  {
-  "url": "https://cdn.example.net/public/ad/x",
+  "url": "https://ads.puhutv.com/i.jpg",
   "type": "image",
-  "initiator": "https://cdn.example.net",
+  "initiator": "https://ads.puhutv.com",
   "kind": "typed"
  },
  {
-  "url": "https://cdn.example.net/exonob/x",
+  "url": "https://plus.rustfacepunch.com/",
   "type": "script",
   "initiator": "https://example.com",
   "kind": "typed"
  },
  {
-  "url": "https://cdn.example.net/exonob/x",
+  "url": "https://plus.rustfacepunch.com/",
+  "type": "script",
+  "initiator": "https://plus.rustfacepunch.com",
+  "kind": "typed"
+ },
+ {
+  "url": "https://ee-network.web.app/",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "typed"
+ },
+ {
+  "url": "https://ee-network.web.app/",
+  "type": "script",
+  "initiator": "https://ee-network.web.app",
+  "kind": "typed"
+ },
+ {
+  "url": "https://wp.com/i/mu.gif",
+  "type": "image",
+  "initiator": "https://example.com",
+  "kind": "typed"
+ },
+ {
+  "url": "https://wp.com/i/mu.gif",
+  "type": "image",
+  "initiator": "https://wp.com",
+  "kind": "typed"
+ },
+ {
+  "url": "https://cdn.example.net/",
+  "type": "sub_frame",
+  "initiator": "https://example.com",
+  "kind": "typed"
+ },
+ {
+  "url": "https://cdn.example.net/",
+  "type": "sub_frame",
+  "initiator": "https://cdn.example.net",
+  "kind": "typed"
+ },
+ {
+  "url": "https://vidsrc.net/x.js?_=",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "typed"
+ },
+ {
+  "url": "https://vidsrc.net/x.js?_=",
+  "type": "script",
+  "initiator": "https://vidsrc.net",
+  "kind": "typed"
+ },
+ {
+  "url": "https://igorslab.de/wp-content/x/ajax-handler.php",
+  "type": "image",
+  "initiator": "https://example.com",
+  "kind": "typed"
+ },
+ {
+  "url": "https://igorslab.de/wp-content/x/ajax-handler.php",
+  "type": "image",
+  "initiator": "https://igorslab.de",
+  "kind": "typed"
+ },
+ {
+  "url": "https://cdn.example.net/admitad.js",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "typed"
+ },
+ {
+  "url": "https://cdn.example.net/admitad.js",
   "type": "script",
   "initiator": "https://cdn.example.net",
   "kind": "typed"
  },
  {
-  "url": "https://otto.de/",
+  "url": "https://ratiogodlessirrigate.com/",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "typed"
+ },
+ {
+  "url": "https://ratiogodlessirrigate.com/",
+  "type": "script",
+  "initiator": "https://ratiogodlessirrigate.com",
+  "kind": "typed"
+ },
+ {
+  "url": "https://cdn.example.net/-assets/ads.",
   "type": "ping",
   "initiator": "https://example.com",
   "kind": "typed"
  },
  {
-  "url": "https://otto.de/",
+  "url": "https://cdn.example.net/-assets/ads.",
   "type": "ping",
-  "initiator": "https://otto.de",
+  "initiator": "https://cdn.example.net",
   "kind": "typed"
  },
  {
-  "url": "https://cdn.example.net/ad-scripts--",
+  "url": "https://cdn.example.net/s.ashx?btag",
   "type": "script",
   "initiator": "https://example.com",
   "kind": "typed"
  },
  {
-  "url": "https://cdn.example.net/ad-scripts--",
+  "url": "https://cdn.example.net/s.ashx?btag",
   "type": "script",
   "initiator": "https://cdn.example.net",
   "kind": "typed"
  },
  {
-  "url": "https://zendesk.com/frontendevents/",
+  "url": "https://cdn.example.net/api/spots/x/fill=",
   "type": "xmlhttprequest",
   "initiator": "https://example.com",
   "kind": "typed"
  },
  {
-  "url": "https://zendesk.com/frontendevents/",
+  "url": "https://cdn.example.net/api/spots/x/fill=",
   "type": "xmlhttprequest",
-  "initiator": "https://zendesk.com",
+  "initiator": "https://cdn.example.net",
   "kind": "typed"
  },
  {
-  "url": "https://cdn.example.net/t.yesware.com/t/x",
+  "url": "https://cdn.example.net/adv-banner-",
   "type": "image",
   "initiator": "https://example.com",
   "kind": "typed"
  },
  {
-  "url": "https://cdn.example.net/t.yesware.com/t/x",
+  "url": "https://cdn.example.net/adv-banner-",
   "type": "image",
   "initiator": "https://cdn.example.net",
   "kind": "typed"
  },
  {
-  "url": "https://fastapi.tiangolo.com/img/sponsors/",
+  "url": "https://hltv.org/img/newwidgets/",
   "type": "image",
   "initiator": "https://example.com",
   "kind": "typed"
  },
  {
-  "url": "https://fastapi.tiangolo.com/img/sponsors/",
+  "url": "https://hltv.org/img/newwidgets/",
   "type": "image",
-  "initiator": "https://fastapi.tiangolo.com",
+  "initiator": "https://hltv.org",
   "kind": "typed"
  },
  {
-  "url": "https://cdn.example.net/adsmanager.css",
-  "type": "stylesheet",
-  "initiator": "https://example.com",
-  "kind": "typed"
- },
- {
-  "url": "https://cdn.example.net/adsmanager.css",
-  "type": "stylesheet",
-  "initiator": "https://cdn.example.net",
-  "kind": "typed"
- },
- {
-  "url": "https://cdn.example.net/ga.jsp?",
-  "type": "image",
-  "initiator": "https://example.com",
-  "kind": "typed"
- },
- {
-  "url": "https://cdn.example.net/ga.jsp?",
-  "type": "image",
-  "initiator": "https://cdn.example.net",
-  "kind": "typed"
- },
- {
-  "url": "https://cdn.example.net/banner_468.",
-  "type": "image",
-  "initiator": "https://example.com",
-  "kind": "typed"
- },
- {
-  "url": "https://cdn.example.net/banner_468.",
-  "type": "image",
-  "initiator": "https://cdn.example.net",
-  "kind": "typed"
- },
- {
-  "url": "https://cdn.example.net/video_ads.",
+  "url": "https://roykuashkimayo./",
   "type": "script",
   "initiator": "https://example.com",
   "kind": "typed"
  },
  {
-  "url": "https://cdn.example.net/video_ads.",
+  "url": "https://roykuashkimayo./",
   "type": "script",
-  "initiator": "https://cdn.example.net",
+  "initiator": "https://roykuashkimayo.",
   "kind": "typed"
  },
  {
-  "url": "https://cdn.example.net/gen_204?",
-  "type": "image",
-  "initiator": "https://example.com",
-  "kind": "typed"
- },
- {
-  "url": "https://cdn.example.net/gen_204?",
-  "type": "image",
-  "initiator": "https://cdn.example.net",
-  "kind": "typed"
- },
- {
-  "url": "https://cdn.example.net/banner-affiliate-",
-  "type": "image",
-  "initiator": "https://example.com",
-  "kind": "typed"
- },
- {
-  "url": "https://cdn.example.net/banner-affiliate-",
-  "type": "image",
-  "initiator": "https://cdn.example.net",
-  "kind": "typed"
- },
- {
-  "url": "https://tracking.cds.dmm.co.jp/",
-  "type": "image",
-  "initiator": "https://example.com",
-  "kind": "typed"
- },
- {
-  "url": "https://tracking.cds.dmm.co.jp/",
-  "type": "image",
-  "initiator": "https://tracking.cds.dmm.co.jp",
-  "kind": "typed"
- },
- {
-  "url": "https://slashdot.org/software/",
-  "type": "image",
-  "initiator": "https://example.com",
-  "kind": "typed"
- },
- {
-  "url": "https://slashdot.org/software/",
-  "type": "image",
-  "initiator": "https://slashdot.org",
-  "kind": "typed"
- },
- {
-  "url": "https://cdn.example.net/spc.php?",
+  "url": "https://lookblock.pages.dev/",
   "type": "script",
   "initiator": "https://example.com",
   "kind": "typed"
  },
  {
-  "url": "https://cdn.example.net/spc.php?",
+  "url": "https://lookblock.pages.dev/",
   "type": "script",
-  "initiator": "https://cdn.example.net",
+  "initiator": "https://lookblock.pages.dev",
   "kind": "typed"
  },
  {
-  "url": "https://pipeline.balkstercourant.nl/",
+  "url": "https://real-women-online.com/",
+  "type": "script",
+  "initiator": "https://example.com",
+  "kind": "typed"
+ },
+ {
+  "url": "https://real-women-online.com/",
+  "type": "script",
+  "initiator": "https://real-women-online.com",
+  "kind": "typed"
+ },
+ {
+  "url": "https://eloqua.com/",
   "type": "main_frame",
   "initiator": "https://example.com",
   "kind": "not-type-main-frame"
  },
  {
-  "url": "https://partner.video.syndication.msn.com/",
+  "url": "https://cdn.example.net/plugins/ultimate-popunder/x",
   "type": "main_frame",
   "initiator": "https://example.com",
   "kind": "not-type-main-frame"
  },
  {
-  "url": "https://cdn.example.net/banners/ads.",
+  "url": "https://goya.rutube.ru/",
   "type": "main_frame",
   "initiator": "https://example.com",
   "kind": "not-type-main-frame"
  },
  {
-  "url": "https://cdn.example.net/.fuse-cloud.com/",
+  "url": "https://2mdn.net/",
   "type": "main_frame",
   "initiator": "https://example.com",
   "kind": "not-type-main-frame"
  },
  {
-  "url": "https://cdn.example.net/_468_60-",
+  "url": "https://cdn.example.net/-assets/ads.",
   "type": "main_frame",
   "initiator": "https://example.com",
   "kind": "not-type-main-frame"
  },
  {
-  "url": "https://cdn.example.net/statcounter-",
+  "url": "https://cdn.example.net/adright.",
   "type": "main_frame",
   "initiator": "https://example.com",
   "kind": "not-type-main-frame"
  },
  {
-  "url": "https://cdn.example.net/reklame/x",
+  "url": "https://cdn.example.net/taboola.js",
   "type": "main_frame",
   "initiator": "https://example.com",
   "kind": "not-type-main-frame"
  },
  {
-  "url": "https://cdn.example.net/module/ads/x",
+  "url": "https://cdn.example.net/.az/adv/",
   "type": "main_frame",
   "initiator": "https://example.com",
   "kind": "not-type-main-frame"
  },
  {
-  "url": "https://cdn.example.net/ads/leaderboard-",
+  "url": "https://cdn.example.net/webtracking/x",
   "type": "main_frame",
   "initiator": "https://example.com",
   "kind": "not-type-main-frame"
  },
  {
-  "url": "https://cdn.example.net/://a869.",
+  "url": "https://inskinmedia.com/",
   "type": "main_frame",
   "initiator": "https://example.com",
   "kind": "not-type-main-frame"

@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "Clearslip",
   "author": "Vin, Vin's Atelier",
-  "version": "1.3.0",
-  "description": "Blocks ads, trackers and YouTube ads, and shows you what it blocked.",
+  "version": "2.4.0",
+  "description": "Personal build. Blocks ads, trackers and YouTube ads, and shows you what it blocked.",
   "minimum_chrome_version": "121",
   "permissions": ["declarativeNetRequest", "declarativeNetRequestFeedback", "storage", "sidePanel", "scripting", "webRequest"],
   "host_permissions": ["<all_urls>"],
@@ -28,7 +28,7 @@
   },
   "side_panel": { "default_path": "sidepanel.html" },
   "web_accessible_resources": [
-    { "resources": ["surrogates/*"], "matches": ["<all_urls>"], "use_dynamic_url": true }
+    { "resources": ["surrogates/*", "ubo/res/*"], "matches": ["<all_urls>"], "use_dynamic_url": true }
   ],
   "background": { "service_worker": "background.js", "type": "module" },
   "declarative_net_request": {
@@ -37,7 +37,9 @@
       { "id": "transforms", "enabled": true, "path": "rulesets/transforms.json" },
       { "id": "detail-easylist", "enabled": false, "path": "rulesets/detail-easylist.json" },
       { "id": "detail-easyprivacy", "enabled": false, "path": "rulesets/detail-easyprivacy.json" },
-      { "id": "detail-clearslip-sg", "enabled": false, "path": "rulesets/detail-clearslip-sg.json" }
+      { "id": "detail-clearslip-sg", "enabled": false, "path": "rulesets/detail-clearslip-sg.json" },
+      { "id": "detail-ublock", "enabled": false, "path": "rulesets/detail-ublock.json" },
+      { "id": "cookies", "enabled": false, "path": "rulesets/cookies.json" }
     ]
   }
 }

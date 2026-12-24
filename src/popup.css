@@ -31,3 +31,6 @@ main, #controls { display: grid; gap: 0.9rem; }
 #zap { justify-content: center; min-height: 48px; }
 footer { display: grid; gap: 0.6rem; }
 footer .hs-btn { justify-content: center; min-height: 48px; }
+.yt { display: grid; gap: 0.6rem; padding: 0.6rem; border-left: 3px solid var(--accent); background: var(--bg-elev); }
+#yt-pause { justify-content: center; min-height: 48px; }
+#report-text { width: 100%; padding: 0.5rem; font-size: 0.8rem; color: var(--fg); background: var(--bg-elev); border: 2px solid var(--border-strong); resize: vertical; }

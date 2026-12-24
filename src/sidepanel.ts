@@ -30,7 +30,9 @@ btn.addEventListener("click", () => {
 });
 // ---- Privacy receipt. All page data (hosts, paths, filters) is untrusted: textContent only. ----
 import { loadMaps } from "./lib/maps";
-import { hostCount, listIndex, receiptText, sections, type ListInfo, type TabReceipt, type Receipts } from "./lib/receipt";
+import type { Maps } from "./lib/matched";
+import { hostCount, receiptText, rulesetsOf, sections, type TabReceipt, type Receipts } from "./lib/receipt";
+import { MAX_SETTINGS_TEXT } from "./lib/settings";
 import { hostFromUrl, siteIsOff } from "./lib/site";
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -51,33 +53,11 @@ async function pickTab(): Promise<chrome.tabs.Tab | undefined> {
   }
 }
 
-// Which list blocks which host comes from getMatchedRules, throttled to stay inside its quota.
-let index = new Map<string, ListInfo>();
-let indexKey = "";
-let lastResolve = 0;
-let retry: ReturnType<typeof setTimeout> | undefined;
-async function resolveLists(tabId: number, tab: TabReceipt, key: string): Promise<void> {
-  if (key !== indexKey) {
-    index = new Map();
-    indexKey = key;
-    lastResolve = 0;
-  }
-  const unknown = Object.keys(tab.hosts).some((h) => ![...index.keys()].some((k) => h === k || h.endsWith(`.${k}`)));
-  if (!unknown) return;
-  const wait = lastResolve + 30000 - Date.now();
-  if (wait > 0) {
-    clearTimeout(retry);
-    retry = setTimeout(() => void refresh(), wait);
-    return;
-  }
-  lastResolve = Date.now();
-  try {
-    const { rulesMatchedInfo } = await chrome.declarativeNetRequest.getMatchedRules({ tabId });
-    const matches = rulesMatchedInfo.filter((m) => m.rule.rulesetId !== "_dynamic");
-    index = listIndex(matches, await loadMaps([...new Set(matches.map((m) => m.rule.rulesetId))]));
-  } catch {
-    /* rows stay under "Other" */
-  }
+// The filter behind each rule in the receipt; the files are loaded once, when first needed.
+const maps: Maps = {};
+async function resolveRules(tab: TabReceipt): Promise<void> {
+  const missing = rulesetsOf(tab).filter((id) => !id.startsWith("_") && !Object.hasOwn(maps, id));
+  if (missing.length) Object.assign(maps, await loadMaps(missing));
 }
 
 function row(r: ReturnType<typeof sections>[number]["rows"][number], open: boolean): HTMLDetailsElement {
@@ -107,14 +87,14 @@ function render(note: string | null, site: string, tab?: TabReceipt): void {
   $("r-hosts").textContent = hostCount(tab);
   const open = new Set([...document.querySelectorAll("#r-sections details[open] .name")].map((n) => n.textContent));
   $("r-sections").replaceChildren(
-    ...sections(tab, index).map((s) => {
+    ...sections(tab, maps).map((s) => {
       const sec = el("section", "group");
       sec.append(el("h3", undefined, `${s.title} (${s.rows.length})`));
       for (const r of s.rows) sec.append(row(r, open.has(r.host)));
       return sec;
     }),
   );
-  current = { text: receiptText(tab, index) };
+  current = { text: receiptText(tab, maps) };
 }
 
 // ---- Selectors the user hid with the zapper (saved per exact host by the service worker). ----
@@ -147,6 +127,82 @@ async function loadZaps(tabId: number, host: string): Promise<void> {
 }
 $("z-clear").addEventListener("click", () => void changeZaps({ type: "clearZaps", host: zapTarget?.host }));
 
+// ---- YouTube: which engine, and whether it asks again after a refusal (lib/ytchoice.ts). ----
+import { cleanChoice, type YoutubeChoice } from "./lib/ytchoice";
+const engines = [...document.querySelectorAll<HTMLInputElement>("input[name=yt-engine]")];
+const ask = $<HTMLInputElement>("yt-ask");
+const showChoice = (c: YoutubeChoice): void => {
+  for (const r of engines) r.checked = r.value === c.engine;
+  ask.checked = c.askAgain;
+};
+async function loadChoice(): Promise<void> {
+  const res = (await chrome.runtime.sendMessage({ type: "getYoutube" }).catch(() => undefined)) as { ok?: boolean; choice?: unknown } | undefined;
+  if (res?.ok) showChoice(cleanChoice(res.choice));
+}
+async function saveChoice(): Promise<void> {
+  const choice = cleanChoice({ engine: engines.find((r) => r.checked)?.value, askAgain: ask.checked });
+  const res = (await chrome.runtime.sendMessage({ type: "setYoutube", choice }).catch(() => undefined)) as { ok?: boolean } | undefined;
+  $("yt-status").textContent = res?.ok ? "Saved. Reload any YouTube tab that is already open." : "Could not change this. Nothing was changed. Try again.";
+  if (!res?.ok) await loadChoice();
+}
+for (const i of [...engines, ask]) i.addEventListener("change", () => void saveChoice());
+void loadChoice();
+if (__STRONG__) {
+  const strong = $<HTMLInputElement>("yt-strong");
+  const show = async () => (strong.checked = (await chrome.storage.local.get("strong")).strong === true);
+  strong.addEventListener("change", () => void chrome.storage.local.set({ strong: strong.checked }));
+  chrome.storage.onChanged.addListener((c) => c.strong && void show());
+  void show();
+}
+
+// ---- The optional parts (lib/extras.ts). ----
+import { cleanExtras, type Extras } from "./lib/extras";
+const boxes: Record<keyof Extras, HTMLInputElement> = { cookies: $("x-cookies"), clutter: $("x-clutter"), boxes: $("x-boxes") };
+async function loadExtras(): Promise<void> {
+  const res = (await chrome.runtime.sendMessage({ type: "getExtras" }).catch(() => undefined)) as { ok?: boolean; extras?: unknown } | undefined;
+  const x = cleanExtras(res?.extras);
+  if (res?.ok) for (const k of Object.keys(boxes) as (keyof Extras)[]) boxes[k].checked = x[k];
+}
+async function saveExtras(): Promise<void> {
+  const extras: Extras = { cookies: boxes.cookies.checked, clutter: boxes.clutter.checked, boxes: boxes.boxes.checked };
+  const res = (await chrome.runtime.sendMessage({ type: "setExtras", extras }).catch(() => undefined)) as { ok?: boolean } | undefined;
+  $("x-status").textContent = res?.ok ? "Saved. Reload a page that is already open to see it." : "Could not change this. Nothing was changed. Try again.";
+  if (!res?.ok) await loadExtras();
+}
+for (const b of Object.values(boxes)) b.addEventListener("change", () => void saveExtras());
+void loadExtras();
+
+// ---- Export and import of the user's own settings (lib/settings.ts). The file is made and read on this PC. ----
+const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
+const settingsStatus = (t: string): void => void ($("s-status").textContent = t);
+$("s-export").addEventListener("click", async () => {
+  const res = (await chrome.runtime.sendMessage({ type: "exportSettings" }).catch(() => undefined)) as
+    | { ok?: boolean; text?: string; sites?: number; rules?: number }
+    | undefined;
+  if (!res?.ok || typeof res.text !== "string") return settingsStatus("Could not read your settings. Try again.");
+  const url = URL.createObjectURL(new Blob([res.text], { type: "application/json" }));
+  Object.assign(document.createElement("a"), { href: url, download: "clearslip-settings.json" }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  settingsStatus(`Saved clearslip-settings.json to your downloads: ${count(res.sites ?? 0, "paused site", "paused sites")}, ${count(res.rules ?? 0, "hidden item", "hidden items")}.`);
+});
+const file = $<HTMLInputElement>("s-file");
+$("s-import").addEventListener("click", () => file.click());
+file.addEventListener("change", async () => {
+  const picked = file.files?.[0];
+  if (!picked) return;
+  const text = picked.size > MAX_SETTINGS_TEXT ? "" : await picked.text().catch(() => "");
+  file.value = ""; // so the same file can be picked again
+  const res = (await chrome.runtime.sendMessage({ type: "importSettings", text }).catch(() => undefined)) as
+    | { ok?: boolean; reason?: string; sites?: number; rules?: number; skipped?: number }
+    | undefined;
+  if (res?.ok) {
+    const left = res.skipped ? ` ${count(res.skipped, "entry", "entries")} did not fit and stayed out.` : "";
+    settingsStatus(`Added ${count(res.sites ?? 0, "paused site", "paused sites")} and ${count(res.rules ?? 0, "hidden item", "hidden items")}. Everything you had is still here.${left}`);
+  } else if (res?.reason === "newer") settingsStatus("This file is from a newer Clearslip. Update Clearslip first. Nothing was changed.");
+  else if (res?.reason === "not-settings") settingsStatus("This is not a Clearslip settings file. Nothing was changed.");
+  else settingsStatus("Could not import this file. Nothing was changed.");
+});
+
 let seq = 0;
 async function refresh(): Promise<void> {
   const mine = ++seq;
@@ -167,7 +223,7 @@ async function refresh(): Promise<void> {
   const rec = (stored.receipts as Receipts | undefined)?.[tab.id];
   if (!rec || rec.skip || rec.site !== host || rec.blocked === 0)
     return render(rec?.restored && !rec.skip && rec.site === host ? "This page was restored from history; requests blocked before it was restored are not listed." : "Nothing blocked on this page yet.", host);
-  await resolveLists(tab.id, rec, `${tab.id}:${rec.loadedAt}`);
+  await resolveRules(rec);
   if (mine === seq) render(null, host, rec);
 }
 

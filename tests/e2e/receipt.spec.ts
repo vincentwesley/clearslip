@@ -75,7 +75,7 @@ test("receipt lists blocked hosts with counts and no query strings", async () =>
   await p.getByRole("button", { name: "Copy receipt" }).click();
   await expect(p.locator("#copy-status")).toHaveText("Copied.");
   const text = (await p.evaluate(() => navigator.clipboard.readText())).replaceAll("\r\n", "\n"); // Windows clipboard turns \n into \r\n
-  expect(text).toContain("Ads (EasyList)\nib.adnxs.com  2");
+  expect(text).toContain("Ads (EasyList, uBlock Origin filters)\nib.adnxs.com  2");
   expect(text).toContain("Clearslip privacy receipt\nSite: 127.0.0.1\n");
   expect(text).toContain("Requests blocked: 3\nTracker hosts: 2");
   expect(text).toMatch(new RegExp(`${AD.replaceAll(".", "\\.")}  2`));
