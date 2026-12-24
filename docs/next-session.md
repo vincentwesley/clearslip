@@ -3,8 +3,8 @@
 ## Status
 - Status: In review
 - Updated: 2026-12-25
-- This session: M2 of `docs/PLAN.md` (2.0.0), in the same draft as M1 (#10): uBlock Origin's YouTube rules and scriptlets in `vendor/ubo/` (GPL-3.0), built by `scripts/ubo-build.ts` and on by default; Clearslip's own script behind a switch; a second switch for asking YouTube again after a refusal; licences sorted out in `NOTICE.md` (a build is GPL-3.0 as a whole; `--no-artwork` leaves the logo out). Bugs found and fixed on the way: pausing a site missed the page's first requests about 1 time in 13 (Chrome applies `allowAllRequests` late), and uBlock Origin's rule for refused videos could miss its script when Chrome's parser paused inside the tag. 382 unit and installer tests, 67 of 67 browser tests.
-- Next step: Vin tries 2.0.0 on real YouTube and merges #10; then the download address (docs/INSTALLER.md, "Turning it on") once the repo is private. Meanwhile M4 (safety net) and M5 (other sites) can start on this branch; M3 (fix packs) waits for Vin Steps 59, 60 and 1 January.
+- This session: M2 and M4 of `docs/PLAN.md`, in the same draft as M1 (#10). **2.0.0:** uBlock Origin's YouTube rules in `vendor/ubo/` (GPL-3.0), on by default; Clearslip's own script and "ask again" behind switches; licences in `NOTICE.md`; pausing a site now works on the first reload. **2.1.0:** the safety net (`src/ytnet.ts`: mute, cover, skip an ad that plays anyway) and Strong mode (`src/strong.ts`), only in a `--strong` build. 397 unit and installer tests, 72 browser tests, 1 more on the strong build.
+- Next step: Vin tries it on real YouTube and merges #10; then the download address (docs/INSTALLER.md, "Turning it on") once the repo is private. Meanwhile M5 (other sites) goes on here; M3 (fix packs) waits for Vin Steps 59, 60 and 1 January.
 - Waiting on Vin: Vin Steps 59 (store listing down, repo private), 54 (try it, merge #10), then 60 (connect Cloudflare).
 
 Continue work on **Clearslip** (folder `C:\Coding Projects\clearslip`; public repo github.com/vincentwesley/clearslip). **For Vin and his friends, loaded unpacked; coming off the Chrome Web Store (owner, 2026-12-11). Never publish it to a store.**

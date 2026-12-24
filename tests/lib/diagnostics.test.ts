@@ -17,7 +17,7 @@ describe("diagnostics", () => {
   });
   it("names YouTube's state only where there is one", () => {
     expect(buildDiagnostics({ ...base, pageUrl: url })).not.toContain("YouTube");
-    expect(buildDiagnostics({ ...base, pageUrl: "https://www.youtube.com/watch?v=abc123", youtube: "ad" })).toMatch(/Page host: www\.youtube\.com\n.*\nYouTube: ad$/);
+    expect(buildDiagnostics({ ...base, pageUrl: "https://www.youtube.com/watch?v=abc123", youtube: "ad" })).toMatch(/Page host: www\.youtube\.com\n.*\nYouTube: ad \(video\)$/);
   });
   it("caps length", () => {
     expect(buildDiagnostics({ ...base, browser: "x".repeat(5000), pageUrl: url }).length).toBeLessThanOrEqual(1500);

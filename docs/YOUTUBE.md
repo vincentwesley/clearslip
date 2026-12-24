@@ -25,6 +25,19 @@ npm run check && npm run test:e2e
 ```
 It prints every rule that came and went. Read them. The build stops when a rule uses a scriptlet or a list condition it doesn't know. **Never bring in a rule with a date in it** (see `requests()` in `scripts/ubo-build.ts`): uBlock Origin updates itself daily, this copy doesn't.
 
+## When an ad gets through anyway (2.1.0)
+`src/ytnet.ts` looks at the player four times a second, with either script. While YouTube marks an ad on it:
+- **Mute** the video, without YouTube hearing of it, so the mute is never saved. Afterwards the sound is as it was.
+- **Cover** the picture with a plain panel, "Skipping an ad", below YouTube's own buttons. After 4 seconds it says the ad is playing without sound.
+- **Get past it:** jump to the end of the ad's own file; for an ad stitched into the video, ask the player to go to where that ad ends; and press YouTube's Skip button when it shows.
+
+It jumps only in a file that is not the person's video: never seen playing without an ad, 10 minutes at most, and not as long as the video itself. When it can't tell, it only mutes and covers. It never reports an ad as watched, never touches a video that has no ad mark, and does nothing on Premium accounts or while paused.
+
+## Strong mode (experiment, 2.1.0)
+`src/strong.ts` takes the ads out of YouTube's answers before the page receives them, so nothing in the page has been changed. It needs Chrome's `debugger` permission, which can read everything in a tab, so it is **only in a build made with `update-strong.cmd`** (`node scripts/build.mjs --strong`) and off until switched on in the side panel. It attaches to www, m and music.youtube.com tabs only, asks Chrome for pages and the five data calls that carry ads, and passes everything else on unread. Limits: the first page in a new tab loads before it can attach (the normal script does that one), Chrome shows a bar while it is on (Cancel there switches it off for good), and it adds about 0.1 to 0.2 seconds to a page.
+
+To go back: double-click `update.cmd`. Test: `npm run build:e2e -- --strong`, then `tests/e2e/strong.spec.ts`.
+
 ## What Clearslip's own script does
 All of it is in `src/youtube.ts` (runs inside YouTube's own pages) with pure helpers in `src/lib/ytads.ts` and
 `src/lib/ytplay.ts`. It stores nothing and sends nothing.

@@ -26,7 +26,11 @@ where git >nul 2>nul && (
 )
 
 call npm ci --ignore-scripts --no-audit --no-fund || goto :fail
-call npm run build || goto :fail
+if /i "%~1"=="strong" (
+  call npm run build -- --strong || goto :fail
+) else (
+  call npm run build || goto :fail
+)
 
 echo.
 echo Done. Clearslip is built in:

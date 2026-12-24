@@ -25,6 +25,11 @@ describe("YouTube status", () => {
     expect(read({ response: status("OK"), classes: ["ad-showing"] })).toBe("ad");
     expect(read({ response: status("OK"), classes: ["ad-interrupting"] })).toBe("ad");
   });
+  it("a video that is held back is slow only after a few looks in a row", () => {
+    const r = { premium: false, status: "OK", refused: false, ad: false, waiting: true };
+    expect([1, 3, 4, 9].map((n) => youtubeState(r, n))).toEqual(["ok", "ok", "slow", "slow"]);
+    expect(youtubeState({ ...r, refused: true }, 9)).toBe("refused");
+  });
   it("both ways YouTube refuses an ad blocker", () => {
     expect(read({ response: status("UNPLAYABLE", { reason: "Something went wrong", errorScreen: { url: "https://support.google.com/youtube/answer/3037019" } }) })).toBe("refused");
     expect(read({ response: status("ERROR", { errorScreen: { enforcementMessageViewModel: {} } }) })).toBe("refused");

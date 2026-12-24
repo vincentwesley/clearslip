@@ -184,7 +184,7 @@ describe("videoAdScripts", () => {
   const own = { engine: "own", askAgain: true } as const;
   const ubo = { engine: "ubo", askAgain: true } as const;
   it("runs Clearslip's own script early in the page's own world on YouTube", () => {
-    expect(videoAdScripts([], own)).toEqual([{
+    expect(videoAdScripts([], own)[0]).toEqual({
       id: "clearslip-video-ads",
       js: ["youtube.js"],
       matches: ["*://*.youtube.com/*", "*://*.youtube-nocookie.com/*"],
@@ -193,16 +193,16 @@ describe("videoAdScripts", () => {
       allFrames: true,
       matchOriginAsFallback: true,
       persistAcrossSessions: true,
-    }]);
+    });
   });
   it("runs uBlock Origin's rules in the page and beside it, and never both engines", () => {
     const got = videoAdScripts([], ubo);
-    expect(got.map((s) => [s.world, ...s.js])).toEqual([["MAIN", "ubo/page.js"], ["ISOLATED", "ubo/dom.js"]]);
+    expect(got.map((s) => [s.world, ...s.js])).toEqual([["MAIN", "ubo/page.js"], ["ISOLATED", "ubo/dom.js"], ["MAIN", "ytnet.js"]]);
     expect(got.some((s) => s.id === "clearslip-video-ads")).toBe(false);
   });
   it("uses the files that never ask again when that is switched off", () => {
-    expect(videoAdScripts([], { ...own, askAgain: false }).flatMap((s) => s.js)).toEqual(["youtube-once.js"]);
-    expect(videoAdScripts([], { ...ubo, askAgain: false }).flatMap((s) => s.js)).toEqual(["ubo/page-once.js", "ubo/dom-once.js"]);
+    expect(videoAdScripts([], { ...own, askAgain: false }).flatMap((s) => s.js)).toEqual(["youtube-once.js", "ytnet.js"]);
+    expect(videoAdScripts([], { ...ubo, askAgain: false }).flatMap((s) => s.js)).toEqual(["ubo/page-once.js", "ubo/dom-once.js", "ytnet.js"]);
   });
   it.each([own, ubo])("excludes YouTube hosts the user switched off, with subdomains, and ignores other sites ($engine)", (yt) => {
     for (const s of videoAdScripts(["example.com", "youtube.com", "m.youtube.com", "music.youtube.com", "www.youtube-nocookie.com", "notyoutube.com"], yt))

@@ -19,7 +19,8 @@ const VIDEO_SITES: readonly string[] = ["youtube.com", "youtube-nocookie.com"];
 /** Clearslip's own YouTube script. The id is the one every version has used, so an update never leaves a second copy. */
 export const VIDEO_SCRIPT_ID = "clearslip-video-ads";
 /** uBlock Origin's YouTube rules (dist/ubo/): one part in the page's own world, one beside it. */
-export const VIDEO_SCRIPT_IDS: readonly string[] = [VIDEO_SCRIPT_ID, "clearslip-video-page", "clearslip-video-dom"];
+/** The safety net for an ad that plays anyway (src/ytnet.ts), with either engine. */
+export const VIDEO_SCRIPT_IDS: readonly string[] = [VIDEO_SCRIPT_ID, "clearslip-video-page", "clearslip-video-dom", "clearslip-video-net"];
 
 /**
  * Renderers YouTube uses for ads and its own promotions in page data: feed, search and sidebar ads,
@@ -188,10 +189,12 @@ export function videoAdScripts(off: readonly string[], yt: YoutubeChoice) {
     matchOriginAsFallback: true, // about:blank / srcdoc / blob frames of YouTube get the hooks too (Chrome 119+; manifest minimum is 121)
     persistAcrossSessions: true,
   };
-  const [own, page, dom] = VIDEO_SCRIPT_IDS;
-  if (yt.engine === "own") return [{ ...common, id: own, js: [`youtube${once}.js`], world: "MAIN" as const }];
+  const [own, page, dom, net] = VIDEO_SCRIPT_IDS;
+  const safety = { ...common, id: net, js: ["ytnet.js"], world: "MAIN" as const };
+  if (yt.engine === "own") return [{ ...common, id: own, js: [`youtube${once}.js`], world: "MAIN" as const }, safety];
   return [
     { ...common, id: page, js: [`ubo/page${once}.js`], css: ["ubo/page.css"], world: "MAIN" as const },
     { ...common, id: dom, js: [`ubo/dom${once}.js`], world: "ISOLATED" as const },
+    safety,
   ];
 }

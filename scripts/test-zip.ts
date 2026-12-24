@@ -22,7 +22,7 @@ try {
     ...m.declarative_net_request.rule_resources.map((r: { path: string }) => r.path),
   ].filter(Boolean));
   for (const f of Object.keys(SURROGATES)) refs.add(`surrogates/${f}`); // web_accessible_resources glob
-  for (const f of ["youtube", "youtube-once", "ubo/page", "ubo/page-once", "ubo/dom", "ubo/dom-once"]) refs.add(`${f}.js`); // registered at run time
+  for (const f of ["ytnet", "youtube", "youtube-once", "ubo/page", "ubo/page-once", "ubo/dom", "ubo/dom-once"]) refs.add(`${f}.js`); // registered at run time
   for (const f of ["page.css", "requests.json", "LICENSE", "SOURCES.json"]) refs.add(`ubo/${f}`);
   const missing = [...refs].filter((p) => !(`Clearslip/extension/${p}` in files));
   if (missing.length) throw new Error(`zip is missing files named in manifest.json: ${missing.join(", ")}`);

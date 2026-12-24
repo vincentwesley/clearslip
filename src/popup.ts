@@ -57,7 +57,8 @@ async function describeEngine(): Promise<string | undefined> {
   try {
     const choice = cleanChoice((await chrome.storage.local.get("youtube")).youtube);
     const from = (await (await fetch(chrome.runtime.getURL("ubo/SOURCES.json"))).json()) as { lists?: { date?: string } }; // a packaged file
-    return describeChoice(choice, from.lists?.date);
+    const strong = __STRONG__ ? `, Strong mode: ${(await chrome.storage.local.get("strong")).strong === true ? "on" : "off"}` : "";
+    return describeChoice(choice, from.lists?.date) + strong;
   } catch {
     return undefined;
   }
@@ -97,11 +98,13 @@ function setupReport(pageUrl: string | undefined): void {
 
 // ---- YouTube status. Read from YouTube's own player when the popup opens, then every second while it stays open. ----
 function watchYoutube(tabId: number, paused: () => boolean): () => void {
+  let waited = 0;
   const show = async (): Promise<void> => {
     const seen = paused()
       ? undefined
       : await chrome.scripting.executeScript({ target: { tabId }, world: "MAIN", func: readYoutube }).then(([r]) => r?.result, () => undefined);
-    youtube = seen ? youtubeState(seen) : undefined;
+    waited = seen?.waiting ? waited + 1 : 0;
+    youtube = seen ? youtubeState(seen, waited) : undefined;
     $("yt").hidden = youtube === undefined;
     if (!youtube) return;
     if ($("yt-text").textContent !== YOUTUBE_TEXT[youtube]) $("yt-text").textContent = YOUTUBE_TEXT[youtube]; // a status line: only speak on a change

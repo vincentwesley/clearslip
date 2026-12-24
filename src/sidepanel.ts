@@ -168,6 +168,13 @@ async function saveChoice(): Promise<void> {
 }
 for (const i of [...engines, ask]) i.addEventListener("change", () => void saveChoice());
 void loadChoice();
+if (__STRONG__) {
+  const strong = $<HTMLInputElement>("yt-strong");
+  const show = async () => (strong.checked = (await chrome.storage.local.get("strong")).strong === true);
+  strong.addEventListener("change", () => void chrome.storage.local.set({ strong: strong.checked }));
+  chrome.storage.onChanged.addListener((c) => c.strong && void show());
+  void show();
+}
 
 // ---- Export and import of the user's own settings (lib/settings.ts). The file is made and read on this PC. ----
 const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.0 — 2026-12-25 (private build, not on the Chrome Web Store)
+- YouTube: if an ad plays anyway, Clearslip mutes it, covers it with "Skipping an ad" and skips it, usually within a second. Your volume is never changed or saved. If it can't tell the ad from your video, it only mutes and covers.
+- The popup also says when YouTube is holding a video back, and "Report a problem" says which kind of YouTube page it was (never which video).
+- Experiment, not in the ordinary build: Strong mode takes the ads out before the page receives YouTube's data. Only in a copy built with `update-strong.cmd`; see `docs/YOUTUBE.md`.
+
 ## 2.0.0 — 2026-12-24 (private build, not on the Chrome Web Store)
 - YouTube: uBlock Origin's rules are built in and are now what removes YouTube's ads. The people behind uBlock Origin keep up with YouTube every few days, so fixes no longer wait for Clearslip to work out its own. Clearslip's own script is still there: side panel > YouTube.
 - New switch in the same place: "Ask again when YouTube refuses a video". On, as before. With it off, Clearslip only removes ads from what YouTube sends, never changes how a video is asked for, and a refused video stays refused.

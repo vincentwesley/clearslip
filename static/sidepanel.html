@@ -44,6 +44,9 @@
         <label><input type="radio" name="yt-engine" value="own"> <span><b>Clearslip's own script</b> <span class="hint">Try this when videos stall or an ad gets through.</span></span></label>
       </fieldset>
       <label class="check"><input id="yt-ask" type="checkbox" checked> <span><b>Ask again when YouTube refuses a video</b> <span class="hint">Asks for the same video in a form without ads. YouTube's terms don't allow it. With this off, a refused video stays refused until you pause Clearslip on YouTube.</span></span></label>
+      <!-- strong: only in builds made with --strong -->
+      <label class="check"><input id="yt-strong" type="checkbox"> <span><b>Strong mode (experiment)</b> <span class="hint">Takes the ads out before the page gets YouTube's data. Chrome shows a "started debugging this browser" bar while it is on: Cancel there switches it off. Works on YouTube tabs only, from the second page you open in a tab.</span></span></label>
+      <!-- /strong -->
       <p id="yt-status" class="hint" role="status"></p>
     </section>
     <section class="hs-card" aria-labelledby="h-keep">

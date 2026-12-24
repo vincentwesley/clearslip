@@ -105,7 +105,7 @@ test("newer files in the folder: Clearslip switches over by itself, once, with t
   fs.writeFileSync(path.join(ext, "build.json"), JSON.stringify({ version: "99.0.0", build: next }));
   await expect.poll(async () => { await nudge(); return version(); }, { timeout: 30000, intervals: [1000] }).toBe("99.0.0");
   expect(await stored(r)).toEqual(before);
-  await expect.poll(async () => (await (await r.sw()).evaluate(() => chrome.scripting.getRegisteredContentScripts())).length).toBe(2);
+  await expect.poll(async () => (await (await r.sw()).evaluate(() => chrome.scripting.getRegisteredContentScripts())).length).toBe(3);
   expect(await (await r.sw()).evaluate(() => chrome.declarativeNetRequest.getDynamicRules())).toHaveLength(2);
 
   // Files that claim yet another build but whose worker never changes: one try, then it stays put.

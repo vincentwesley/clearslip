@@ -11,6 +11,7 @@ import { beginPage, commitsPage, pendingFromJson, pendingToJson, recordBlock, re
 import { buildIdOf, shouldReload } from "./lib/selfupdate";
 import { cleanOff, exportText, mergeSettings, readSettings } from "./lib/settings";
 import { hostFromUrl, isValidHost, siteIsOff, siteRules, withSite } from "./lib/site";
+import { startStrong } from "./strong";
 import { VIDEO_SCRIPT_IDS, videoAdScripts } from "./lib/ytads";
 import { cleanChoice, type YoutubeChoice } from "./lib/ytchoice";
 import { addZap, cleanZaps, narrowZaps, removeZap, validSelector, zapCss, zapsFor, type Zaps } from "./lib/zaps";
@@ -488,4 +489,5 @@ chrome.runtime.onMessage.addListener((msg: unknown, sender, sendResponse) => {
   return false;
 });
 
+if (__STRONG__) startStrong(readOff, logDebug);
 lookForNewerBuild(); // last, so everything it uses is set up

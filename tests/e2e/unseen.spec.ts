@@ -25,7 +25,7 @@ async function open(withClearslip: boolean): Promise<{ ctx: BrowserContext; dir:
   await ctx.route(/^https:\/\/(www\.youtube\.com|plain\.example)\//, (r) => r.fulfill({ contentType: "text/html", body: PAGE }));
   if (!withClearslip) return { ctx, dir };
   const sw = ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent("serviceworker"));
-  await expect.poll(() => sw.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).length), { timeout: 60000 }).toBe(2);
+  await expect.poll(() => sw.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).length), { timeout: 60000 }).toBe(3);
   return { ctx, dir, id: new URL(sw.url()).host };
 }
 

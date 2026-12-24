@@ -1,6 +1,6 @@
 # Clearslip 2: plan
 
-Written 2026-12-24, updated the same day with Vin's answers. **M1 and M2 are built** (1.5.0 and 2.0.0, waiting in one draft); the rest is still a plan. Evidence and links: [RESEARCH.md](RESEARCH.md), section "2026-12-24". What the law says: [legal-notes.md](legal-notes.md). The first plan, finished with 1.3.0, is in [PLAN-1.0.md](PLAN-1.0.md).
+Written 2026-12-24, updated the same day with Vin's answers. **M1, M2 and M4 are built** (1.5.0, 2.0.0 and 2.1.0, waiting in one draft); the rest is still a plan. Evidence and links: [RESEARCH.md](RESEARCH.md), section "2026-12-24". What the law says: [legal-notes.md](legal-notes.md). The first plan, finished with 1.3.0, is in [PLAN-1.0.md](PLAN-1.0.md).
 
 ## In short
 Clearslip becomes a private-use ad blocker for Vin and a few friends, on Chrome and Edge on Windows, off the Chrome Web Store. It already blocks ads and trackers on ordinary sites about as well as uBlock Origin Lite in our own benchmark. What it lacks is a YouTube part that is fixed quickly every time YouTube changes, and an install and update that needs no developer tools.
@@ -73,9 +73,9 @@ A store version has to pass review, do one narrow thing, ask for few permissions
 | Hiding rules | CSS, text-matching rules, "Hide something on this page" | Built (text matching is in PR #4). M5 adds layout repairs |
 | YouTube engine | Two engines behind one switch: `upstream` (uBlock Origin's scriptlets and YouTube rules, built from a pinned commit) and `own` (today's `src/youtube.ts`). Only one ever runs, because two would keep reloading each other's videos | Both built (2.0.0): uBlock Origin's by default, the switch is in the side panel |
 | Fix packs | One versioned file holding the YouTube rules, applied through `userScripts`, for YouTube addresses only. The packaged copy is the baseline when no pack is present | M3 |
-| Strong mode | Cleans YouTube's data on its way in, through `chrome.debugger`. An extra layer over either engine | Experiment in M4 |
-| Safety net | Handles an ad that gets through | M4 |
-| Health | Knows whether YouTube is fine, slow, leaking ads or refusing, and shows it in the popup | Basic version M1, full M4 |
+| Strong mode | Cleans YouTube's data on its way in, through `chrome.debugger`. An extra layer over either engine | Built as an experiment (2.1.0), in its own build |
+| Safety net | Handles an ad that gets through | Built (2.1.0) |
+| Health | Knows whether YouTube is fine, slow, leaking ads or refusing, and shows it in the popup | Built (2.1.0) |
 | Installer and updater | A zip with three double-click files | M1 |
 | Popup, receipt, pause | As today | Built |
 
@@ -167,6 +167,7 @@ The switch for asking again after a refusal is part of this.
 
 **M4. Safety net and Strong mode (2.2).** Steps 3 and 4 of the fallback list, full health states, a better problem report, and Strong mode as an experiment.
 *Done when* a leaked ad on a stand-in page is muted, covered and skipped within a second, and normal videos are never touched in a one-hour run. Strong mode stays only if a week on Vin's PC shows fewer stalls or leaks than without it; otherwise it is removed, permission included.
+*Built 25 Dec 2026 (2.1.0).* The safety net (`src/ytnet.ts`) runs with both engines. Strong mode (`src/strong.ts`) is only in a build made with `update-strong.cmd`: the ordinary build and the installer have neither its code nor its permission, so friends are never asked for it.
 
 **M5. Everything else on the web (2.3).** uBlock Origin's lists and scriptlets for other sites, refreshed daily, optional annoyance and YouTube clutter lists, the exact receipt, empty-box repairs for CNA and Mothership, frame and keyboard support in "Hide something".
 *Done when* the benchmark is rerun against uBlock Origin Lite and Clearslip is level or better on blocked third parties with no broken page, and both news sites use the freed space.

@@ -9,6 +9,8 @@ export interface YoutubeReading {
   refused: boolean;
   /** An ad is on screen right now. */
   ad: boolean;
+  /** Meant to be playing, but nothing has arrived to play. */
+  waiting: boolean;
 }
 
 /** Runs inside the YouTube page: must stay self-contained (no imports, no outer names) and must only read. */
@@ -43,24 +45,29 @@ export function readYoutube(): YoutubeReading {
     status,
     // Clearslip removes the "ad blockers are not allowed" screen itself, so an error with no reason and no screen left is that wall.
     refused: why.includes("support.google.com/youtube/answer/3037019") || why.includes("nforcementMessageViewModel") || (bad && !ps?.reason && !ps?.errorScreen),
+    waiting: ((v) => !!v && !v.paused && !v.ended && v.readyState < 3)(el?.querySelector?.("video")),
     ad: el !== null && (el.classList.contains("ad-showing") || el.classList.contains("ad-interrupting")),
   };
 }
 
-export type YoutubeState = "premium" | "refused" | "ad" | "ok" | "unplayable" | "no-video";
+export type YoutubeState = "premium" | "refused" | "ad" | "slow" | "ok" | "unplayable" | "no-video";
 
-export function youtubeState(r: YoutubeReading): YoutubeState {
+/** `waited`: how many looks in a row, a second apart, found the video waiting. */
+export const SLOW_AFTER = 4;
+export function youtubeState(r: YoutubeReading, waited = 0): YoutubeState {
   if (r.premium) return "premium";
   if (r.refused) return "refused";
   if (r.ad) return "ad";
   if (r.status === null) return "no-video";
-  return r.status === "OK" ? "ok" : "unplayable";
+  if (r.status !== "OK") return "unplayable";
+  return waited >= SLOW_AFTER ? "slow" : "ok";
 }
 
 export const YOUTUBE_TEXT: Record<YoutubeState, string> = {
   premium: "YouTube Premium: no ads to block, so Clearslip leaves YouTube alone.",
   refused: "YouTube refused this video because of ad blocking.",
-  ad: "YouTube: an ad got through. Skip it, then press Report a problem below.",
+  ad: "YouTube: an ad got through. Clearslip mutes and covers it, and skips it if it can. If this keeps happening, press Report a problem below.",
+  slow: "YouTube is holding this video back. It usually starts within 25 seconds. If this keeps happening, try the other script: Full receipt, then YouTube.",
   ok: "YouTube: this video is playing without ads.",
   unplayable: "YouTube isn't playing this video. If others play, it is only this one (private, or it needs a sign-in).",
   "no-video": "YouTube: open a video to see how it is doing.",

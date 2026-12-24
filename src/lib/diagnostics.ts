@@ -18,6 +18,12 @@ export interface DiagnosticsInput {
 
 export const MAX_DIAGNOSTICS = 1500;
 
+/** The kind of YouTube page, as one of these words; the address itself never goes in. */
+function pageKind(url: string | undefined): string {
+  const first = /^https?:\/\/[^/]+\/([a-z]+)/.exec(url ?? "")?.[1] ?? "home";
+  return { watch: "video", shorts: "Short", live: "live", embed: "embedded video", home: "home page", results: "search" }[first] ?? "other page";
+}
+
 export function buildDiagnostics(d: DiagnosticsInput): string {
   const host = hostFromUrl(d.pageUrl) ?? "(not a web page)";
   const text = [
@@ -27,7 +33,7 @@ export function buildDiagnostics(d: DiagnosticsInput): string {
     `Browser: ${d.browser}`,
     `Page host: ${host}`,
     `Blocked on this page: ${d.blocked} requests from ${d.hosts} sources`,
-    ...(d.youtube ? [`YouTube: ${d.youtube}`] : []),
+    ...(d.youtube ? [`YouTube: ${d.youtube} (${pageKind(d.pageUrl)})`] : []),
     ...(d.engine ? [`YouTube engine: ${d.engine}`] : []),
   ].join("\n");
   return text.slice(0, MAX_DIAGNOSTICS);

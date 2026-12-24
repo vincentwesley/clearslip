@@ -123,7 +123,7 @@ test.afterAll(async () => {
 });
 
 /** What Clearslip has registered with Chrome, per engine. */
-const IDS = { ubo: ["clearslip-video-dom", "clearslip-video-page"], own: ["clearslip-video-ads"] } as const;
+const IDS = { ubo: ["clearslip-video-dom", "clearslip-video-net", "clearslip-video-page"], own: ["clearslip-video-ads", "clearslip-video-net"] } as const;
 const ids = () => sw.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).map((s) => s.id).sort());
 const requestRules = () => sw.evaluate(async () => (await chrome.declarativeNetRequest.getSessionRules()).length);
 /** The ad schedule a player would find in its data. */
@@ -372,7 +372,7 @@ test("the side panel switches engines, one runs at a time, and the choice is kep
   }
   await ask.uncheck();
   await expect.poll(() => sw.evaluate(() => chrome.storage.local.get("youtube"))).toEqual({ youtube: { engine: "own", askAgain: false } });
-  expect(await sw.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts())[0].js)).toEqual(["youtube-once.js"]);
+  expect(await sw.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).flatMap((s) => s.js ?? []).sort())).toEqual(["youtube-once.js", "ytnet.js"]);
   await panel.reload();
   await expect(own).toBeChecked();
   await expect(ask).not.toBeChecked();
