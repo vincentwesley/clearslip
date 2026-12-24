@@ -1,3 +1,13 @@
+# Next session
+
+## Status
+
+- Status: In review
+- Updated: 2026-12-24
+- This session: docs only: this Status block, so the tracker and the hub read the project's real state.
+- Next step: Vin merges #5, #7, #6, #4 and this one (#8), in that order; then the store upload by hand
+- Waiting on Vin: those merges; the Chrome Web Store upload (docs/UPLOAD-GUIDE.md)
+
 > Update at the end of any session that changed state. Keep it lean.
 
 ## Status
