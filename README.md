@@ -4,6 +4,10 @@ Clearslip is a Chrome extension that blocks ads and trackers and shows you what 
 
 **For Vin and his friends only, and never for money.** Clearslip is coming off the Chrome Web Store (Vin's decision, 11 Dec 2026) and is loaded unpacked. Its YouTube part gets past YouTube's ad-blocker checks, which goes against YouTube's Terms of Service, so it must never be published to a store. See [docs/YOUTUBE.md](docs/YOUTUBE.md) and [docs/legal-notes.md](docs/legal-notes.md).
 
+**Live:** nowhere, on purpose: it's for Vin and friends, by a private link · **Stage:** building (1.5 is being tested)
+
+![The full receipt: what Clearslip blocked, by tracker and by list](docs/store/2-receipt.png)
+
 ## Install (Windows, no developer tools)
 1. Right-click `Clearslip.zip`, choose **Extract All**, and double-click **Install Clearslip.cmd** in the new folder. It copies Clearslip to `%LOCALAPPDATA%\Clearslip` (no administrator rights) and shows the steps in Chrome.
 2. In `chrome://extensions`, turn on **Developer mode** and leave it on: Chrome switches unpacked extensions off without it. Press **Load unpacked** and paste the folder the installer copied.

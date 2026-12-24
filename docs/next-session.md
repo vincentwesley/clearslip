@@ -2,8 +2,8 @@
 
 ## Status
 - Status: In review
-- Updated: 2026-12-24
-- This session: M1 of `docs/PLAN.md` (1.5.0): installer zip with a daily updater, self-reload, export and import of settings, YouTube status in the popup, Premium accounts left alone, nothing of Clearslip's visible to a page, files for the unlisted download place, "Report a problem" as a text to copy. Rules on GPL, network and Done when rewritten in `CLAUDE.md`. All in the one waiting draft (#10).
+- Updated: 2026-12-25
+- This session: M1 of `docs/PLAN.md` (1.5.0): installer zip with a daily updater, self-reload, export and import of settings, YouTube status in the popup, Premium accounts left alone, nothing of Clearslip's visible to a page, files for the unlisted download place, "Report a problem" as a text to copy. Rules on GPL, network and Done when rewritten in `CLAUDE.md`. All in the one waiting draft (#10). Also (25 Dec): the README opens with the live link, the stage and a picture. Dependabot now follows house's preset (monthly, one group, a week's wait after a release).
 - Next step: Vin tries 1.5.0 on real YouTube and merges #10; then the download address (docs/INSTALLER.md, "Turning it on") once the repo is private, then M2.
 - Waiting on Vin: Vin Steps 59 (store listing down, repo private), 54 (try it, merge #10), then 60 (connect Cloudflare).
 
