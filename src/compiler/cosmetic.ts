@@ -1,5 +1,6 @@
 // Cosmetic filters (element hiding) -> generic CSS + per-host selector tables. Pure: no Chrome or Node APIs.
 import { asciiHost, expandDomain } from "./parse.ts";
+import { needsText, parseProcedural, type PNode, type Procedural } from "./procedural.ts";
 import type { ListInput } from "./types.ts";
 
 /** Compact per-host table; see docs/COMPILER-SPEC.md "Cosmetic filtering". */
@@ -16,6 +17,7 @@ export interface CosmeticReport {
   generic: number;
   specificHosts: number;
   specificRules: number;
+  proceduralRules: number;
   exceptions: number;
   noGeneric: number;
   noCosmetic: number;
@@ -25,11 +27,13 @@ export interface CosmeticReport {
 export interface CosmeticResult {
   generic: string[];
   specific: Specific;
+  procedural: Procedural;
   report: CosmeticReport;
 }
 
 type Line =
   | { kind: "hide" | "unhide"; domains: string[]; notDomains: string[]; selectors: string[] }
+  | { kind: "proc"; domains: string[]; notDomains: string[]; node: PNode; key: string; exception: boolean }
   | { kind: "noGeneric" | "noCosmetic"; host: string }
   | { kind: "skip"; reason: string };
 
@@ -86,10 +90,17 @@ export function parseCosmetic(rawLine: string): Line | null {
   if (!op || !DOMAINS.test(domainPart)) return null; // network filter that merely contains '#'
   const sel = raw.slice(hash + op[0].length);
   const skip = (reason: string): Line => ({ kind: "skip", reason });
-  if (op[0].includes("?")) return skip("procedural");
+  const isProc = op[0] === "#?#" || op[0] === "#@?#";
+  if (op[0].includes("?") && !isProc) return skip("procedural");
   if (op[0].includes("$") || op[0].includes("%") || sel.startsWith("+js(")) return skip("scriptlet");
   if (sel.startsWith("^")) return skip("html-filter");
-  if (PROCEDURAL.test(sel)) return skip("procedural");
+  if (!isProc && PROCEDURAL.test(sel)) return skip("procedural");
+  let node: PNode | undefined;
+  if (isProc) {
+    const p = parseProcedural(sel.trim());
+    if (typeof p === "string") return skip(p);
+    if (needsText(p)) node = p;
+  }
 
   const domains: string[] = [];
   const notDomains: string[] = [];
@@ -101,9 +112,14 @@ export function parseCosmetic(rawLine: string): Line | null {
     if (!hs) return skip(bare.includes("*") ? "entity-domain" : "domain-invalid");
     (neg ? notDomains : domains).push(...hs);
   }
-  const selectors = safeSelectors(sel);
+  if (node) {
+    if (domains.length === 0) return skip("procedural-generic");
+    return { kind: "proc", domains, notDomains, node, key: sel.trim(), exception: op[0] === "#@?#" };
+  }
+  // Plain CSS only (`:has()` with no text matching): ordinary selector, native :has().
+  const selectors = safeSelectors(isProc ? sel.replace(/:-abp-has\(/gi, ":has(") : sel);
   if (!selectors) return skip("unsafe-selector");
-  return { kind: op[0] === "#@#" ? "unhide" : "hide", domains, notDomains, selectors };
+  return { kind: op[0] === "#@#" || op[0] === "#@?#" ? "unhide" : "hide", domains, notDomains, selectors };
 }
 
 const push = (m: Record<string, string[]>, host: string, sels: string[]) => {
@@ -115,6 +131,8 @@ export function compileCosmetic(lists: ListInput[]): CosmeticResult {
   const generic = new Set<string>();
   const globalUnhide = new Set<string>();
   const specific: Specific = { hide: {}, unhide: {}, notHide: {}, genericOff: {}, noGeneric: [], noCosmetic: [] };
+  const procedural: Procedural = { hide: {}, unhide: {} };
+  let proceduralRules = 0;
   const skipped: Record<string, number> = {};
   const skip = (reason: string) => (skipped[reason] = (skipped[reason] ?? 0) + 1);
   let specificRules = 0;
@@ -124,7 +142,21 @@ export function compileCosmetic(lists: ListInput[]): CosmeticResult {
       const r = parseCosmetic(text);
       if (!r) continue;
       if (r.kind === "skip") skip(r.reason);
-      else if ("host" in r) {
+      else if (r.kind === "proc") {
+        if (r.exception) {
+          for (const d of r.domains) push(procedural.unhide, d, [r.key]);
+          exceptions++;
+        } else {
+          for (const d of r.domains) {
+            const a = (procedural.hide[d] ??= []);
+            if (!a.some((x) => x.k === r.key)) {
+              a.push({ k: r.key, ...r.node });
+              proceduralRules++;
+            }
+          }
+          for (const d of r.notDomains) push(procedural.unhide, d, [r.key]);
+        }
+      } else if ("host" in r) {
         if (!specific[r.kind].includes(r.host)) specific[r.kind].push(r.host);
         exceptions++;
       } else if (r.kind === "unhide") {
@@ -163,10 +195,12 @@ export function compileCosmetic(lists: ListInput[]): CosmeticResult {
   return {
     generic: final,
     specific,
+    procedural,
     report: {
       generic: final.length,
       specificHosts: Object.keys(specific.hide).length,
       specificRules,
+      proceduralRules,
       exceptions,
       noGeneric: specific.noGeneric.length,
       noCosmetic: specific.noCosmetic.length,

@@ -23,6 +23,7 @@ const css = toCss(r.cosmetic.generic);
 writeFileSync(new URL("cosmetic-generic.css", out), css);
 writeFileSync(new URL("cosmetic-generic.json", out), JSON.stringify(r.cosmetic.generic));
 writeFileSync(new URL("cosmetic-specific.json", out), JSON.stringify(r.cosmetic.specific));
+writeFileSync(new URL("cosmetic-procedural.json", out), JSON.stringify(r.cosmetic.procedural));
 writeFileSync(new URL("report.json", out), JSON.stringify(r.report, null, 2));
 copyFileSync(new URL("LICENSE", lists), new URL("LICENSE", out));
 

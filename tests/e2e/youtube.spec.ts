@@ -14,6 +14,21 @@ const WATCH = "https://www.youtube.com/watch?v=clearslip";
 const PLAYER = JSON.stringify({ videoDetails: { videoId: "clearslip" }, adPlacements: [{ kind: "preroll" }], playerAds: [{}], adSlots: [{}], auxiliaryUi: { messageRenderers: { enforcementMessageViewModel: {}, bkaEnforcementMessageViewModel: {} } } });
 const FEED = JSON.stringify({ contents: [{ richItemRenderer: { content: { adSlotRenderer: {} } } }, { richItemRenderer: { content: { videoRenderer: { videoId: "v" } } } }], overlay: { mealbarPromoRenderer: {} } });
 const WALL = JSON.stringify({ playabilityStatus: { status: "ERROR", errorScreen: { enforcementMessageViewModel: {} } }, adPlacements: [{}] });
+// The late-2026 refusal: "Something went wrong" with a link to YouTube's help answer 3037019 (error 282054944).
+const REFUSED = JSON.stringify({
+  playabilityStatus: { status: "UNPLAYABLE", errorScreen: { playerErrorMessageRenderer: { reason: { simpleText: "Something went wrong" }, subreason: { runs: [{ text: "Learn more", navigationEndpoint: { commandMetadata: { webCommandMetadata: { url: "https://support.google.com/youtube/answer/3037019" } } } }] } } } },
+  videoDetails: { videoId: "refused" },
+});
+// A stand-in player: loadVideoById sends a player request the way YouTube does (JSON.stringify of the body).
+const REFUSED_PAGE = `<!doctype html><title>yt</title><body><div id="movie_player"></div><script>
+window.bodies = [];
+document.getElementById("movie_player").loadVideoById = (id, start) => {
+  const body = JSON.stringify({ videoId: id, context: { client: { clientName: "WEB", clientScreen: "WATCH" } }, playbackContext: { contentPlaybackContext: { start } } });
+  window.bodies.push(body);
+  fetch("/youtubei/v1/player", { method: "POST", body }).then((r) => r.json()).then((v) => (window.reloaded = v));
+};
+var ytInitialPlayerResponse = ${REFUSED};
+</script></body>`;
 const WALL_PAGE = `<!doctype html><title>yt</title><body><script>var ytInitialPlayerResponse = ${WALL}; window.wall = ytInitialPlayerResponse;</script></body>`;
 const PAGE = `<!doctype html><title>yt</title><body><script>
 var ytInitialPlayerResponse = ${PLAYER};
@@ -59,6 +74,11 @@ test.beforeAll(async () => {
     const u = new URL(route.request().url());
     if (u.hostname === "embed.example") return route.fulfill({ contentType: "text/html", body: '<!doctype html><iframe src="https://www.youtube-nocookie.com/embed/clearslip"></iframe>' });
     if (u.pathname === "/watch" && u.searchParams.get("v") === "wall") return route.fulfill({ contentType: "text/html", body: WALL_PAGE });
+    if (u.pathname === "/watch" && u.searchParams.get("v") === "refused") return route.fulfill({ contentType: "text/html", body: REFUSED_PAGE });
+    if (u.pathname === "/youtubei/v1/player" && route.request().postData()?.includes('"videoId":"refused"')) {
+      const ok = route.request().postData()?.includes('"clientScreen":"CHANNEL"');
+      return route.fulfill({ contentType: "application/json", body: ok ? JSON.stringify({ playabilityStatus: { status: "OK" }, videoDetails: { videoId: "refused" } }) : REFUSED });
+    }
     if (u.pathname === "/watch" || u.pathname.startsWith("/embed/")) return route.fulfill({ contentType: "text/html", body: PAGE });
     if (u.pathname === "/youtubei/v1/log") return route.fulfill({ contentType: "text/plain", body: "ok, not json" });
     if (u.pathname === "/youtubei/v1/next") return route.fulfill({ contentType: "application/json", body: JSON.stringify({ playerResponse: JSON.parse(PLAYER) }) });
@@ -201,4 +221,20 @@ test("when YouTube still refuses playback, the popup offers to pause Clearslip o
   await expect(p.locator("#yt-blocked")).toBeHidden();
   await p.close();
   await ok.page.close();
+});
+
+test("when YouTube refuses a video, it is reloaded asking for a playback without ads", async () => {
+  const page = await ctx.newPage();
+  await page.goto("https://www.youtube.com/watch?v=refused&t=42");
+  await page.waitForFunction(() => (window as unknown as { reloaded?: unknown }).reloaded !== undefined, undefined, { timeout: 15000 });
+  const { bodies, reloaded } = await page.evaluate(() => window as unknown as { bodies: string[]; reloaded: unknown });
+  expect(bodies).toHaveLength(1); // one reload, no loop
+  expect(JSON.parse(bodies[0])).toMatchObject({ videoId: "refused", context: { client: { clientScreen: "CHANNEL" } }, playbackContext: { contentPlaybackContext: { start: 42 } } });
+  expect(reloaded).toMatchObject({ playabilityStatus: { status: "OK" } });
+  expect(await page.evaluate(() => [JSON.stringify, Promise.prototype.then, setTimeout].map(String))).toEqual([
+    "function stringify() { [native code] }",
+    "function then() { [native code] }",
+    "function setTimeout() { [native code] }",
+  ]);
+  await page.close();
 });

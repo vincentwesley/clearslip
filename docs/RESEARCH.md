@@ -1,4 +1,79 @@
-# Research (2026-11-11)
+# Research
+
+## 2026-12-24: YouTube, Chrome and private distribution (for PLAN.md)
+
+"Shown" means a source or our own test says it. "Inferred" is our reading. Web pages were read as copies saved between late October and 23 December 2026, some undated; the filter lists and git histories were read live on 24 December. YouTube itself couldn't be opened: this cloud is refused.
+
+### How often YouTube fixes go stale (measured)
+From the git history of uBlock Origin's urgent list, `filters/quick-fixes.txt` in https://github.com/uBlockOrigin/uAssets (head de73911, 24 Dec 2026), counting commits since 1 June that add or remove a line naming YouTube or googlevideo:
+- 41 commits on 33 different days. By month: June 2, July 2, August 7, September 9, October 14, November 7 (last on the 29th), December 0.
+- Time from each commit to the next packaged uBlock Origin Lite build in https://github.com/uBlockOrigin/uBOL-home: median 2.7 days, longest 7.6. Store review comes on top and isn't measured here.
+- Counting method limits: a commit can hold several fixes, and some are reverts of the one before.
+
+### What YouTube does now
+- Shown: a refusal, "Something went wrong" with error 282054944, linking to help answer 3037019. Handled in uBlock Origin's list and in our PR #4.
+- Shown: "fake buffering", 4 to 24 seconds before a video starts. A maintainer: "Those fake buffering issues are account-based, nothing we can do further" (25 Oct 2026, https://github.com/uBlockOrigin/uAssets/issues/30158, uBO Lite thread). Reporters there say it goes away when signed out.
+- Shown: an inline script at the top of the page that stops later scripts from wrapping the browser's functions. Maintainer, 9 Dec 2026: "Declarative MV3 extensions doesn't require it" (the workaround), and they no longer know whether YouTube still does it (https://github.com/uBlockOrigin/uAssets/issues/30157).
+- Shown: detection is mostly rolled out as A/B tests, so two people can see different things on the same day (same thread).
+- Shown: a small blocker removed its page hooks because they "triggered YouTube's integrity & anti-adblock checks" (https://github.com/marsel-hash/yt-skip-pro/releases/tag/v1.4.3). One developer's account, not confirmed elsewhere.
+- Server-side ads (stitched into the video): tested since 2024. AdGuard, page updated 13 Aug 2026: "Currently, there is no foolproof remedy" (https://adguard.com/en/blog/youtube-server-side-ad-insertion.html). We found no reliable figure for how many viewers get them in 2026; blog posts disagree and give no evidence.
+- Shown in uBlock Origin's current rules: when YouTube's player labels the playing part "SSAP, AD", the rule seeks to its end. So **our docs are wrong to say nothing can be done** about stitched ads; labelled ones can be skipped. Whether every stitched ad is labelled is unknown.
+- Inferred: the server can see a play with no ad shown, whatever happens in the page. That can't be hidden without faking ad views.
+
+### What the maintained blockers do on YouTube
+uBlock Origin's and AdGuard's lists, read to learn the approach; no code copied. The core is the same in both.
+1. Remove `adPlacements`, `adSlots` and `playerAds` from page data and from fetch, XHR and JSON results.
+2. Ask for playback in a form with no ads: client screen `CHANNEL`, or `params` `oAEBogYBLg` or `eAFgAQ` (embeds: `CHANNEL`, then `eAFgAQ`), move to the next on a refusal or a stall, and reload with `loadVideoById`.
+3. Neutralise the `onAbnormalityDetected` callback and shorten a 17-second timer.
+4. Leave Premium accounts and captchas alone, and put a playlist back after a reload.
+
+PR #4 has 1, 3 and most of 2. **Missing from PR #4:** stall ("fake buffering") detection, the Premium check, a separate order for embeds, playlist repair, marking a repeated request, and the labelled stitched-ad skip.
+- uBlock Origin Lite ships these too: its package 2026.1223.54 holds the request forms in the page-world file and the reload logic in the isolated-world file.
+- AdGuard's list also rewrites YouTube's player file in flight. Chrome's Manifest V3 can't do that.
+- AdGuard says of itself that "no third-party method can guarantee 100% uninterrupted blocking forever" (https://adguard.com/en/article/how-to-block-ads-on-youtube.html, updated 14 Aug 2026).
+
+### Browsers
+| Browser | Today |
+|---|---|
+| Chrome | Manifest V2 is gone; its store removed the last such extensions on 31 Aug 2026, uBlock Origin included. uBlock Origin Lite is the MV3 version |
+| Edge | Consumer move away from Manifest V2 is due to finish by the end of 2026 |
+| Firefox | Full uBlock Origin, which its author says "works best on Firefox" |
+
+Sources: https://github.com/gorhill/uBlock (README, 24 Dec 2026), https://allaboutcookies.org/ublock-origin-not-working-chrome (28 Aug 2026).
+
+### Chrome, off the store
+- Off-store installs by policy need a PC joined to a Windows domain (https://support.google.com/chrome/a/answer/7532015). So for friends it's Developer mode and Load unpacked. Since Chrome 137, branded Chrome also ignores `--load-extension` (https://groups.google.com/a/chromium.org/g/chromium-extensions/c/1-g8EFx2BBY).
+- `chrome.userScripts` runs code given as text, in the page's world if asked. Since Chrome 138 each user turns on "Allow User Scripts" per extension. Registered scripts are cleared when the extension updates (https://developer.chrome.com/docs/extensions/reference/api/userScripts).
+
+**Our test, 24 Dec 2026, Google Chrome 159.0.8154.58 on Linux, headless, a throwaway unpacked extension:**
+| Question | Result |
+|---|---|
+| Can it see that newer files are on disk? | Yes: reading its own `manifest.json` gives the new version while the old one runs |
+| Does `runtime.reload()` then load the new version, manifest included? | Yes, 1.0.0 became 2.0.0 with no click, stayed enabled and kept its saved data |
+| Do its page scripts run before the page's first inline script? | Yes, both the registered script and the `userScripts` one |
+| Without "Allow User Scripts"? | `chrome.userScripts` is undefined; the switch stays on after a reload, but the scripts must be registered again |
+| With Developer mode turned off afterwards? | The extension is disabled |
+
+Not tested: Windows, Edge, and the same on a machine where Chrome has run for days.
+
+### Licences
+| What | Licence | Meaning for us |
+|---|---|---|
+| uBlock Origin code and scriptlets, uAssets lists | GPLv3 | Allowed in a private-use build given to friends if that build is GPLv3 and they can get its source. Can't go into an MIT-only build |
+| AdGuard's lists and code | GPLv3 | Not needed; uBlock Origin's cover it |
+| EasyList, EasyPrivacy | GPLv3 or CC BY-SA 3.0 | Fits either way |
+| Clearslip's own code | MIT | Can be part of a GPLv3 build and stays MIT on its own |
+| Vin's Atelier logo | All rights reserved | Check in M2 that the notice keeps the logo clearly separate from the GPL parts |
+
+### Terms and law
+- YouTube help: "When you block YouTube ads, you violate YouTube's Terms of Service", and "we may block your video playback" (https://support.google.com/youtube/answer/14129599).
+- YouTube's terms forbid to "circumvent, disable, fraudulently engage with, or otherwise interfere with any part of the Service", and allow suspension for material or repeated breach (https://www.youtube.com/terms).
+- Germany: the top civil court sent the Axel Springer against Adblock Plus copyright case back to a lower court on 31 July 2025 (https://adguard.com/en/blog/axel-springer-adblock-plus-case-revived.html). No later ruling found.
+- Singapore: Copyright Act 2021 section 425 covers getting around access control measures (https://lawplayer.com/sg/act/CA2021/425). We found nothing that applies it to ad blockers. Not legal advice.
+
+---
+
+## 2026-11-11: first research (1.0)
 
 Items marked **unverified** came from prior knowledge, not a checked source. Re-check before relying on them.
 
