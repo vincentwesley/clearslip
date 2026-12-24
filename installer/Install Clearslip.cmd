@@ -7,5 +7,7 @@ if not exist "%CLEARSLIP%" (
   exit /b 1
 )
 cd /d "%TEMP%"
+rem Started from PowerShell 7, Windows PowerShell would look for its own commands in the wrong place.
+set "PSModulePath="
 rem One line on purpose: Uninstall deletes the folder this file is in while it runs.
 powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%CLEARSLIP%" install %* & exit /b

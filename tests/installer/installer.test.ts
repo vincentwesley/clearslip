@@ -11,7 +11,10 @@ import { zip } from "../../scripts/package.mjs";
 
 const win = process.platform === "win32";
 const shell = win ? "powershell.exe" : "pwsh";
-const have = spawnSync(shell, ["-NoProfile", "-Command", "exit 0"], { timeout: 60000 }).status === 0;
+// As the .cmd files do: a PowerShell 7 around the tests would hand 5.1 its own module folders.
+const env = { ...process.env };
+if (win) for (const k of Object.keys(env)) if (k.toLowerCase() === "psmodulepath") delete env[k];
+const have = spawnSync(shell, ["-NoProfile", "-Command", "exit 0"], { timeout: 60000, env }).status === 0;
 const FOLDER = "abcdefghijklmnopqrstuvwxyz";
 const TASK = `Clearslip test ${process.pid}`;
 
@@ -59,7 +62,7 @@ function publish(version: string, tweak: { sha?: string; inside?: string; extra?
 function run(from: string, action: string, input?: string): Promise<{ code: number | null; out: string }> {
   const args = ["-NoLogo", "-NoProfile", ...(win ? ["-ExecutionPolicy", "Bypass"] : []), "-File", path.join(from, "setup/clearslip.ps1"), action, "-Root", root, "-TaskName", TASK, ...(input === undefined ? ["-Yes"] : [])];
   return new Promise((done) => {
-    const p = spawn(shell, args);
+    const p = spawn(shell, args, { env });
     let out = "";
     p.stdout.on("data", (d) => (out += d));
     p.stderr.on("data", (d) => (out += d));
@@ -225,7 +228,7 @@ describe.skipIf(!have)("installer", { timeout: 120_000 }, () => {
 
   it.runIf(win)("Windows: the daily task is made for this user, runs the update, and goes with uninstall", async () => {
     await run(unzipped("1.5.0", url()), "install");
-    const ask = (q: string) => spawnSync(shell, ["-NoProfile", "-Command", q], { encoding: "utf8" }).stdout.trim();
+    const ask = (q: string) => spawnSync(shell, ["-NoProfile", "-Command", q], { encoding: "utf8", env }).stdout.trim();
     const task = `Get-ScheduledTask -TaskName '${TASK}' -ErrorAction SilentlyContinue`;
     expect(ask(`(${task}).Actions[0].Arguments`)).toContain(`${path.join(root, "setup\\clearslip.ps1")}" daily`);
     expect(ask(`(${task}).Principal.RunLevel`)).toBe("Limited");
