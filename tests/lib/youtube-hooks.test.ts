@@ -1,6 +1,7 @@
 // Loads src/youtube.ts into the node test realm with a minimal window/XMLHttpRequest stand-in and checks the hooks look native.
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+const posted = vi.fn();
 const player = { loadVideoById: vi.fn(), getPlayerResponse: () => undefined };
 const native = {
   parse: JSON.parse,
@@ -35,7 +36,7 @@ beforeAll(async () => {
   vi.stubGlobal("top", globalThis);
   vi.stubGlobal("location", { origin: "https://www.youtube.com", pathname: "/watch", search: "?v=abc" });
   vi.stubGlobal("document", { getElementById: (id: string) => (id === "movie_player" ? player : null) });
-  vi.stubGlobal("postMessage", () => undefined);
+  vi.stubGlobal("postMessage", posted);
   vi.stubGlobal("XMLHttpRequest", FakeXhr);
   await import("../../src/youtube");
 });
@@ -208,5 +209,18 @@ describe("reload safety", () => {
     const calls = player.loadVideoById.mock.calls.filter(([id]) => id === "loop");
     expect(calls).toHaveLength(6);
     expect(calls[0]).toEqual(["loop", 0]);
+  });
+});
+
+// Last on purpose: once the page shows the Premium logo, the script leaves this page alone for good.
+describe("YouTube Premium", () => {
+  it("hands YouTube its own data untouched from then on", () => {
+    const topbar = { desktopTopbarRenderer: { logo: { topbarLogoRenderer: { iconImage: { iconType: "YOUTUBE_PREMIUM_LOGO" } } } } };
+    expect(JSON.parse(PLAYER)).not.toHaveProperty("adPlacements");
+    expect(JSON.parse(JSON.stringify({ topbar, adSlots: [1] }))).toEqual({ topbar, adSlots: [1] });
+    expect(JSON.parse(PLAYER)).toHaveProperty("adPlacements");
+  });
+  it("has never posted a message the page could hear", () => {
+    expect(posted).not.toHaveBeenCalled();
   });
 });

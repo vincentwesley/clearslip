@@ -36,9 +36,19 @@
       <button id="z-clear" class="hs-btn" type="button">Show all again</button>
       <p id="z-status" class="hint" role="status"></p>
     </section>
+    <section class="hs-card" aria-labelledby="h-keep">
+      <h2 id="h-keep">Your settings</h2>
+      <p class="hint">Sites you paused and things you hid. Export them before you move Clearslip to another folder, PC or Chrome profile, then import the file there. Import only adds; it never removes anything.</p>
+      <div class="row-btns">
+        <button id="s-export" class="hs-btn" type="button">Export settings</button>
+        <button id="s-import" class="hs-btn" type="button">Import settings</button>
+      </div>
+      <input id="s-file" type="file" accept=".json,application/json" hidden>
+      <p id="s-status" class="hint" role="status"></p>
+    </section>
     <section class="hs-card" aria-labelledby="h-about">
       <h2 id="h-about">About Clearslip</h2>
-      <p>Clearslip blocks ads and trackers using the EasyList and EasyPrivacy filter lists plus Clearslip's own small Singapore list, removes YouTube's own ads, and shows what it blocked on each page. It collects nothing and makes no network calls.</p>
+      <p>Clearslip blocks ads and trackers using the EasyList and EasyPrivacy filter lists plus Clearslip's own small Singapore list, removes YouTube's own ads, and shows what it blocked on each page. It collects nothing and sends nothing. If you said yes to the daily check when you installed it, Windows looks once a day for a newer version; that only downloads.</p>
       <p>Filter rules: The EasyList authors (<a href="https://easylist.to/" target="_blank" rel="noopener">easylist.to</a>), CC BY-SA 3.0, for EasyList and EasyPrivacy. The Singapore list is by Vincent Wesley, MIT.</p>
     </section>
   </main>

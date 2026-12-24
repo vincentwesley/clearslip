@@ -3,14 +3,15 @@
 // player's data before the player reads it, so YouTube's own pre-roll and mid-roll ads are never
 // scheduled, and drops feed, search, sidebar, Shorts and masthead ads and the YouTube Premium
 // pop-up and banners from the page data before YouTube draws them. It never touches the DOM and stores nothing.
-// Its one message is a window.postMessage to this extension's content script in the same tab ("YouTube still refuses
-// to play"), which the popup reads to offer "Pause on YouTube"; nothing leaves the browser.
+// It leaves nothing in the page to look for: no global, no message, no name (tests/e2e/unseen.spec.ts). The popup reads how
+// YouTube is doing from YouTube's own player (lib/ytstatus.ts). Accounts with YouTube Premium see no ads, so once the page
+// shows the Premium logo every hook hands YouTube its own data untouched.
 // Ads a creator records into the video itself, and ads YouTube stitches into the video stream, cannot be removed this way.
 //
 // Personal build: when YouTube refuses a video anyway ("Something went wrong", error 282054944), the script asks
 // YouTube for the same video again in a playback context that carries no ads (`lib/ytplay.ts`), by editing the
 // player request as YouTube serialises it, and reloads the video. See docs/YOUTUBE.md.
-import { isYoutubeApi, isYoutubeDataApi, mightHaveAds, playbackBlocked, pruneAds } from "./lib/ytads";
+import { isPremium, isYoutubeApi, isYoutubeDataApi, mightBePremium, mightHaveAds, pruneAds } from "./lib/ytads";
 import { PlaybackFix, isPlayerRequest, playability, videoIdOf } from "./lib/ytplay";
 
 // Ad data can also arrive in server-stitched (SSAP) form: ads inside the video stream, marked in a player
@@ -39,13 +40,8 @@ Function.prototype.toString = hook(Function.prototype.toString, {
   },
 });
 
-let blocked = false;
-/** Tells the content script (top frame only) whether YouTube still refuses to play, for the popup's notice. */
-function report(b: boolean): void {
-  if (b === blocked || window !== top) return;
-  blocked = b;
-  window.postMessage(b ? "clearslip:yt-blocked" : "clearslip:yt-ok", location.origin);
-}
+/** The signed-in account has YouTube Premium (its logo is on the page): leave everything alone from here on. */
+let premium = false;
 
 const fix = new PlaybackFix();
 // The page reads one response many ways (text, then JSON.parse; the player keeps the object and may change its status
@@ -108,7 +104,6 @@ function onResponse(v: unknown): void {
     const id = videoIdOf(v) ?? pageVideoId();
     if (state === "ok") {
       if (id) fix.played(id);
-      report(false);
     } else if (state === "refused" && id && onPlayerPage()) {
       const n = sent.get(id) ?? 0;
       if (counted.get(id) === n) return; // the same refusal, read again
@@ -116,8 +111,7 @@ function onResponse(v: unknown): void {
       const r = (reloads.get(id) ?? 0) + 1;
       reloads.set(id, r);
       if (r <= MAX_RELOADS && fix.refused(id)) reload(id, startOf(v));
-      else report(true);
-    } else report(playbackBlocked(v) === true || state === "refused");
+    }
   } catch {
     /* fail open */
   }
@@ -126,6 +120,8 @@ function onResponse(v: unknown): void {
 /** Acts on a player response, then prunes. Returns how many ad entries it removed. Never throws: on any error the page keeps its value. */
 function clean(v: unknown): number {
   try {
+    premium = isPremium(v) ?? premium;
+    if (premium) return 0;
     onResponse(v);
     return pruneAds(v);
   } catch {
@@ -141,7 +137,7 @@ function cleanOnce(v: unknown): void {
 }
 /** Player responses (and objects holding one) always carry this key; a refusal may carry no ad key at all. */
 const PLAYABILITY = '"playabilityStatus"';
-const mightMatter = (text: string): boolean => mightHaveAds(text) || text.includes(PLAYABILITY);
+const mightMatter = (text: string): boolean => !premium && (mightHaveAds(text) || text.includes(PLAYABILITY) || mightBePremium(text));
 
 /** Parses, prunes and re-serialises JSON text only when something was removed; anything else is returned untouched. */
 function pruneText(raw: string): string {
@@ -275,7 +271,7 @@ JSON.stringify = hook(nativeStringify, {
   apply(target, self, args: Parameters<typeof JSON.stringify>) {
     try {
       const req = args[0];
-      if (isPlayerRequest(req)) {
+      if (!premium && isPlayerRequest(req)) {
         sent.set(req.videoId, (sent.get(req.videoId) ?? 0) + 1);
         if (fix.current) {
           const copy: unknown = nativeParse(Reflect.apply(target, self, [req]) as string);
@@ -310,7 +306,7 @@ function abnormal(f: unknown): boolean {
 }
 Promise.prototype.then = hook(Promise.prototype.then, {
   apply(target, self, args: unknown[]) {
-    if (abnormal(args[0])) args = [noop, ...args.slice(1)];
+    if (!premium && abnormal(args[0])) args = [noop, ...args.slice(1)];
     return Reflect.apply(target, self, args);
   },
 });
@@ -322,7 +318,7 @@ const nativeSetTimeout = setTimeout;
 globalThis.setTimeout = hook(nativeSetTimeout, {
   apply(target, self, args: unknown[]) {
     try {
-      if (args[1] === PENALTY_MS && typeof args[0] === "function" && (Reflect.apply(nativeToString, args[0], []) as string).includes("[native code]")) {
+      if (!premium && args[1] === PENALTY_MS && typeof args[0] === "function" && (Reflect.apply(nativeToString, args[0], []) as string).includes("[native code]")) {
         args = [args[0], 17, ...args.slice(2)];
       }
     } catch {
@@ -336,7 +332,7 @@ globalThis.setTimeout = hook(nativeSetTimeout, {
 // pages, the player's current response is checked the same way as data arriving from YouTube.
 setInterval(() => {
   try {
-    if (onPlayerPage()) onResponse(playerEl()?.getPlayerResponse?.());
+    if (!premium && onPlayerPage()) onResponse(playerEl()?.getPlayerResponse?.());
   } catch {
     /* fail open */
   }

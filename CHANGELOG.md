@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.0 — 2026-12-24 (private build, not on the Chrome Web Store)
+- Installs without developer tools: `Clearslip.zip` holds three files to double-click (install, update, uninstall). No Node, Git or administrator rights. The installer says first that ad blocking breaks YouTube's terms.
+- Updates by itself, if you say yes: a daily check, for your Windows account only, downloads the newest version, checks it, and keeps the old one if anything is wrong. Clearslip notices the new files and switches to them without a click, settings kept.
+- Export and import of your settings (paused sites and hidden items) in the side panel, for a move to another folder, PC or Chrome profile. Import only adds.
+- The popup says how YouTube is doing: playing without ads, an ad got through, refused, or Premium.
+- Accounts with YouTube Premium see no ads, so Clearslip leaves YouTube alone there.
+- Nothing of Clearslip's own is left for a page to find. Before, the address of its YouTube script showed up in the page's own error reports, and it sent a message under its own name.
+- "Report a problem" copies a short text to send to Vin. It no longer opens a GitHub page.
+
 ## 1.4.0 — 2026-12-11 (personal build, not on the Chrome Web Store)
 - Personal use only: Clearslip is coming off the Chrome Web Store (Vin's decision, 11 Dec 2026). Build it with `update.cmd` and load `dist/` unpacked; see README.
 - YouTube: when YouTube refuses a video with "Something went wrong. Please try again later." (error 282054944), Clearslip asks YouTube for the same video again in a playback context that carries no ads and reloads it at the same spot, trying up to three ways and keeping the one that works for the rest of the tab. It also stops the player's own "abnormality" check from marking a video unplayable, and skips a fixed 17-second wait before playback. See `docs/YOUTUBE.md`.

@@ -1,0 +1,28 @@
+CLEARSLIP
+An ad blocker for Chrome on Windows. By Vin, Vin's Atelier, for Vin and his friends. Free, never for sale.
+
+BEFORE YOU INSTALL
+Clearslip removes ads on YouTube, which YouTube's terms of service do not allow.
+YouTube may act on the account you watch with, up to suspending it.
+
+INSTALL
+1. Right-click Clearslip.zip and choose "Extract All". Don't run anything from inside the zip.
+2. Double-click "Install Clearslip.cmd" and follow what it says.
+   Windows may say it protected your PC, because this file isn't signed (a certificate costs money).
+   "More info" > "Run anyway" starts it.
+You can delete the unzipped folder afterwards.
+
+UPDATE
+If you said yes to the daily check, there is nothing to do.
+Otherwise: press Windows+R, paste  %LOCALAPPDATA%\Clearslip  and press Enter, then double-click "Update Clearslip.cmd".
+
+REMOVE
+In that same folder: "Uninstall Clearslip.cmd".
+
+WHAT IT DOES ON YOUR PC
+It copies Clearslip to that one folder, and adds one daily task of your own if you say yes. No administrator rights.
+It downloads new versions and sends nothing about you. The full text is in PRIVACY.txt.
+
+SOMETHING WRONG?
+Click Clearslip's icon in Chrome, press "Report a problem", and paste what it copied in a message to Vin.
+It names the website, never the page or the video.

@@ -136,7 +136,9 @@ Windows may warn about the unsigned file. Removing that warning needs a paid cer
 - Full versions: the installer offers a small daily task, for that user only, that downloads the newest release, checks its SHA-256 and replaces the files. Clearslip notices the new files and reloads itself. This self-reload was tried on Chrome 159 for this plan and works with no click.
 - `Update Clearslip.cmd` does the same by hand, and `Uninstall Clearslip.cmd` removes the task and the folder.
 
-**Existing data:** paused sites and "Hide something" rules must survive. Chrome ties them to the folder an unpacked extension was loaded from, so 1.5 first adds Export and Import, and only then does the new folder and a fixed extension ID come in. The upgrade test keeps covering this.
+**Existing data:** paused sites and "Hide something" rules must survive. Chrome ties them to the folder an unpacked extension was loaded from. So `dist/` stays where it is, and 1.5 adds Export and Import for the move to the installed folder. The upgrade test keeps covering this.
+
+**The fixed ID, as built in 1.5:** the ID comes from the fixed folder. It is the same on every start and after every update, and different on every PC. The other way, a `key` in the manifest, would give every copy the same ID: something a site could look for, and a new ID (so empty storage) for the copy Vin has now.
 
 ## Tests
 | Where | What |

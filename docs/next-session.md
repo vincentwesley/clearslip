@@ -1,23 +1,13 @@
 # Next session
 
 ## Status
-
 - Status: In review
 - Updated: 2026-12-24
-- This session: docs only: this Status block, so the tracker and the hub read the project's real state.
-- Next step: Vin merges #5, #7, #6, #4 and this one (#8), in that order; then the store upload by hand
-- Waiting on Vin: those merges; the Chrome Web Store upload (docs/UPLOAD-GUIDE.md)
+- This session: M1 of `docs/PLAN.md` (1.5.0): installer zip with a daily updater, self-reload, export and import of settings, YouTube status in the popup, Premium accounts left alone, nothing of Clearslip's visible to a page, files for the unlisted download place, "Report a problem" as a text to copy. Rules on GPL, network and Done when rewritten in `CLAUDE.md`. All in the one waiting draft (#10).
+- Next step: Vin tries 1.5.0 on real YouTube and merges #10; then the download address (docs/INSTALLER.md, "Turning it on") once the repo is private, then M2.
+- Waiting on Vin: Vin Steps 59 (store listing down, repo private), 54 (try it, merge #10), then 60 (connect Cloudflare).
 
-> Update at the end of any session that changed state. Keep it lean.
-
-## Status
-- Status: In review
-- Updated: 2026-12-24
-- This session: planning only. `docs/PLAN.md` is the plan for Clearslip 2 (private use, off the store); Vin said yes to all five decisions on 24 Dec, then asked to use the freedom of not publishing, to stay within the law and to drop any case study. Added `docs/legal-notes.md`, a tested "Strong mode" idea (M4), and the plan for a private repo with an unlisted download link (Vin: "Go private"). No feature code. Before it: personal build 1.4.0 on `claude/personal-youtube-fix` (PR #4).
-- Next step: M1 (easy install, self-update, PR #4 confirmed on real YouTube). It also rewrites the GPL and network rules and the Done when in `CLAUDE.md`.
-- Waiting on Vin: take the store listing down, then make this repo private (order and effects: "Going private" in `docs/PLAN.md`; the Cloudflare step comes only after M1 is merged); test on real YouTube in his Chrome (and `npm run test:e2e` + `npm run test:yt` on his PC; the cloud session had no browser).
-
-Continue work on **Clearslip** (folder `C:\Coding Projects\clearslip`; public repo github.com/vincentwesley/clearslip). **Personal build, loaded unpacked; coming off the Chrome Web Store (owner, 2026-12-11). Never publish it to a store.**
+Continue work on **Clearslip** (folder `C:\Coding Projects\clearslip`; public repo github.com/vincentwesley/clearslip). **For Vin and his friends, loaded unpacked; coming off the Chrome Web Store (owner, 2026-12-11). Never publish it to a store.**
 
 ## Before anything
 1. Read `CLAUDE.md`, `docs/PLAN.md`, `docs/COMPILER-SPEC.md`.
@@ -30,6 +20,11 @@ Continue work on **Clearslip** (folder `C:\Coding Projects\clearslip`; public re
 - Owner wants no check-ins and an install-and-use blocker: no sign-in, no setup, safe, proven to work.
 - Builder prompts must say: PowerShell + `fnm env --use-on-cd | Out-String | Invoke-Expression; fnm use 24`; `git -C`; never write files with `Set-Content`/`Out-File`/`>` (adds a BOM); headless only.
 - Do not rebuild `dist/` while a benchmark or real-site run is in progress. Any Playwright run wipes `test-results/` (copy screenshots out first).
+
+## Testing in a cloud session (24 Dec 2026)
+- The browser tests need full Chromium: run them in Playwright's own image (`mcr.microsoft.com/playwright:v1.65.1-noble`, `--network host --ipc=host --cap-add=SYS_ADMIN`). Google Chrome 159 for a last look: `selenium/standalone-chrome` with puppeteer-core (`pipe`, `installExtension`).
+- PowerShell for the installer tests: `mcr.microsoft.com/powershell`, wrapped as `pwsh` on the PATH.
+- Chrome switches an unpacked extension off on a reload while Developer mode is off, so a test of the self-reload turns it on first.
 
 ## Current state
 - 2026-12-11: **Personal build only.** Vin is taking Clearslip off the Chrome Web Store to free the slot; it is built with `update.cmd` and loaded unpacked. **1.4.0 on `claude/personal-youtube-fix`** (branched from `v1.4/procedural`, so it includes the procedural hiding): YouTube refused videos with UNPLAYABLE + "Something went wrong" + help answer 3037019 (player error 282054944). New `src/lib/ytplay.ts` + `src/youtube.ts`: on a refusal, next variant (client screen CHANNEL, params eAFgAQ, params oAEBogYBLg) is applied to the player request in a `JSON.stringify` hook and the video is reloaded with `movie_player.loadVideoById`; variant kept per tab; max 6 reloads per video; `onAbnormalityDetected` promise callbacks swapped for a no-op; 17000 ms native-callback timer cut to 17 ms; 1 s player poll on watch/embed/live. Techniques from uBO Quick fixes (read only, GPL, nothing copied). Build keeps the previous `dist/` if it fails. Green in the cloud: check 331 unit, build. **Not run (no browser in the cloud container): test:e2e (new stand-in refusal test in youtube.spec.ts), test:yt, test:real.** Details: `docs/YOUTUBE.md`.
@@ -65,6 +60,7 @@ Continue work on **Clearslip** (folder `C:\Coding Projects\clearslip`; public re
 - 2026-11-28: v1.1.1 on branch `fix/yt-enforcement` (local, not pushed), for two user reports on the 1.0.1 store build. (A) YouTube ad-blocker wall (Indonesia): 1.0.1 only blocks requests, so the player still schedules ads, its ad and probe requests fail (`||static.doubleclick.net^`, `||g.doubleclick.net^`, `||youtube.com/pagead/`, `/api/stats/ads`) and YouTube flags it. Fix = ship 1.1.0's `youtube.ts`, now also removing every `*EnforcementMessageViewModel` variant (e.g. `bkaEnforcementMessageViewModel`, also inside `openPopupAction`), plus `@@||static.doubleclick.net/instream/ad_status.js` on YouTube in `lists/clearslip-sg.txt`. (B) click pop-ups: the compiler skipped all 2,977 EasyList `$popup` filters; whole-host ones now compile to third-party `main_frame` blocks and `@@...$popup` to `main_frame` allows (non-host `$popup` patterns still skipped, `popup-pattern`). CHANGELOG.md added. Green: check 145+ unit, build, e2e youtube + differential.
 
 ## Known gaps
+- Receipt undercount on very fast pages (seen in a test on a page served from the same PC, old code too): requests blocked before `tabs.onUpdated` reports the new page are counted for the old one and then dropped. M5's exact receipt replaces this path.
 0. YouTube video ads: not yet confirmed on real YouTube. Expect breakage when YouTube changes its player data; fixes need a store review.
 1. `webRequest` receipt not yet seen in the store-signed build: check once it is live.
 2. Empty right-hand ad columns on CNA and Mothership stay as white space: hiding them does not reclaim space (CNA) or would hide real content and reflow the page (Mothership). Checked 2026-11-14.

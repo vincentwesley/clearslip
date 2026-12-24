@@ -1,4 +1,4 @@
-// Service worker. Local-only: reads packaged files and chrome.storage, makes no network calls.
+// Service worker. Local-only: reads its own packaged files and chrome.storage, makes no network calls.
 import { DETAIL_IDS, RULESET_IDS, type Report } from "./compiler/types.ts";
 import { toCss, type Specific } from "./compiler/cosmetic.ts";
 import { planCosmetic } from "./lib/cosmetic";
@@ -8,6 +8,8 @@ import { offCache } from "./lib/offcache";
 import { issueToken, PICKER_TOKEN_KEY, tokenValid, type Tokens } from "./lib/pickertoken";
 import { pickMode, type Mode } from "./lib/mode";
 import { beginPage, commitsPage, pendingFromJson, pendingToJson, recordBlock, restorePage, saveReceipts, setPending, type Receipts } from "./lib/receipt";
+import { buildIdOf, shouldReload } from "./lib/selfupdate";
+import { cleanOff, exportText, mergeSettings, readSettings } from "./lib/settings";
 import { hostFromUrl, isValidHost, siteIsOff, siteRules, withSite } from "./lib/site";
 import { VIDEO_SCRIPT_ID, videoAdScript } from "./lib/ytads";
 import { addZap, cleanZaps, narrowZaps, removeZap, validSelector, zapCss, zapsFor, type Zaps } from "./lib/zaps";
@@ -53,7 +55,6 @@ async function chooseMode(): Promise<Mode> {
 // Failures we deliberately carry on from: debug console only (no network, no storage).
 const logDebug = (where: string, err: unknown): void => console.debug(`Clearslip: ${where}`, err);
 
-const cleanOff = (off: unknown): string[] => (Array.isArray(off) ? off.filter(isValidHost) : []);
 // Paused sites, cached for the worker's lifetime (lazy: a restart reloads it) and kept current by storage.onChanged.
 const offs = offCache(async () => (await chrome.storage.local.get("off")).off, cleanOff);
 const readOff = offs.get;
@@ -89,6 +90,18 @@ const all = async (steps: Promise<unknown>[]): Promise<void> => {
   if (failed) throw (failed as PromiseRejectedResult).reason;
 };
 
+/** Moves from the paused sites `cur` to `next`, or throws with `cur` still in force. */
+async function applyOff(cur: string[], next: string[]): Promise<void> {
+  const applyAll = (off: string[]) => all([reconcile(off), syncVideoAds(off)]);
+  try {
+    await applyAll(next); // effects first: `off` is persisted only once every one of them took
+    await persistOff(next);
+  } catch (e) {
+    await applyAll(cur).catch((e2) => logDebug("restore after a failed change", e2)); // best effort back to the stored state
+    throw e;
+  }
+}
+
 let queue: Promise<unknown> = Promise.resolve();
 const serial = <T>(fn: () => Promise<T>): Promise<T> => {
   const run = queue.then(fn, fn);
@@ -120,6 +133,23 @@ void serial(async () => {
   const off = await readOff();
   await reconcile(off);
 }).catch(console.error);
+
+// Newer files in this folder (the updater put them there): switch over to them. Waits while the popup is open, tries each
+// build once, and touches no saved data. Looked at on every worker start, and at most every few minutes while it stays awake.
+const LOOK_EVERY = __E2E__ ? 500 : 5 * 60_000;
+let lookedAt = 0;
+async function switchToNewerBuild(): Promise<void> {
+  if (Date.now() - lookedAt < LOOK_EVERY) return;
+  lookedAt = Date.now();
+  // This extension's own file on this PC, not a network request.
+  const onDisk = await fetch(chrome.runtime.getURL("build.json"), { cache: "no-store" }).then((r) => r.text()).then(buildIdOf, () => undefined);
+  if (!shouldReload(__BUILD__, onDisk, (await chrome.storage.local.get("reloadedFor")).reloadedFor)) return;
+  if ((await chrome.runtime.getContexts({ contextTypes: ["POPUP" as chrome.runtime.ContextType] })).length) return;
+  await writeNow();
+  await serial(() => chrome.storage.local.set({ reloadedFor: onDisk })); // after any change still being saved
+  chrome.runtime.reload();
+}
+const lookForNewerBuild = (): void => void switchToNewerBuild().catch((e) => logDebug("newer build", e));
 
 // Packaged files, read lazily (the worker may have slept) and cached for its lifetime.
 const once = <T>(name: string) => {
@@ -246,6 +276,7 @@ chrome.webRequest.onBeforeRequest.addListener(
   { urls: ["<all_urls>"], types: ["main_frame"] },
 );
 chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
+  lookForNewerBuild();
   const url = tab.url;
   if (change.status !== "loading" || !url) return;
   record(async (r) => {
@@ -376,20 +407,38 @@ chrome.runtime.onMessage.addListener((msg: unknown, sender, sendResponse) => {
     })().catch(() => sendResponse({ ok: false }));
     return true;
   }
+  if (m?.type === "exportSettings") {
+    void Promise.all([readOff(), readZaps()]).then(
+      ([off, zaps]) => sendResponse({ ok: true, text: exportText({ off, zaps }), sites: off.length, rules: Object.values(zaps).flat().length }),
+      () => sendResponse({ ok: false }),
+    );
+    return true;
+  }
+  if (m?.type === "importSettings") {
+    const read = readSettings((m as { text?: unknown }).text);
+    if (!read.ok) {
+      sendResponse(read);
+      return false;
+    }
+    void serial(async () => {
+      const cur = { off: await readOff(), zaps: await readZaps() };
+      const next = mergeSettings(cur, read.settings);
+      await applyOff(cur.off, next.off);
+      await chrome.storage.local.set({ zaps: next.zaps });
+      sendResponse({ ok: true, sites: next.addedSites, rules: next.addedRules, skipped: next.skipped });
+    }).catch((e) => {
+      logDebug("importSettings", e);
+      sendResponse({ ok: false, reason: "error" });
+    });
+    return true;
+  }
   if (m?.type === "setSiteOff" && isValidHost(m.host) && typeof m.off === "boolean") {
     const { host, off: isOff } = m;
     void serial(async () => {
       const cur = await readOff();
       const r = withSite(cur, host, isOff);
       if (r.limit) return sendResponse({ ok: false, reason: "limit" });
-      const applyAll = (off: string[]) => all([reconcile(off), syncVideoAds(off)]);
-      try {
-        await applyAll(r.off); // effects first: `off` is persisted only once every one of them took
-        await persistOff(r.off);
-      } catch (e) {
-        await applyAll(cur).catch((e2) => logDebug("restore after failed setSiteOff", e2)); // best effort back to the stored state
-        throw e;
-      }
+      await applyOff(cur, r.off);
       sendResponse({ ok: true, off: r.off });
     }).catch((e) => {
       logDebug("setSiteOff", e);
@@ -400,3 +449,4 @@ chrome.runtime.onMessage.addListener((msg: unknown, sender, sendResponse) => {
   return false;
 });
 
+lookForNewerBuild(); // last, so everything it uses is set up

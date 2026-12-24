@@ -128,21 +128,22 @@ export function pruneAds(value: unknown, maxNodes = 500_000): number {
   return removed;
 }
 
+const PREMIUM_LOGO = '"YOUTUBE_PREMIUM_LOGO"';
+/** Cheap test on raw JSON text: could this hold a top bar with the Premium logo? */
+export const mightBePremium = (text: string): boolean => text.includes(PREMIUM_LOGO);
+
 /**
- * For a player response: true when YouTube refused to play it because of an ad blocker (a non-OK
- * playability status sent with an enforcement message), false when it plays. Undefined for anything
- * that is not a player response. Call it before `pruneAds`, which deletes the enforcement message.
+ * For page data that draws YouTube's top bar: true when its logo is the Premium one (the account pays for YouTube without
+ * ads), false when it is not. Undefined for anything else.
  */
-export function playbackBlocked(v: unknown): boolean | undefined {
-  const ps = dig(v, "playabilityStatus") ?? dig(v, "playerResponse", "playabilityStatus");
-  const status = dig(ps, "status");
-  if (typeof status !== "string") return undefined;
-  if (status === "OK") return false;
-  try {
-    return JSON.stringify(v).includes(`${ENFORCEMENT}"`); // error responses are small: no streaming data
-  } catch {
-    return false;
+export function isPremium(v: unknown): boolean | undefined {
+  const bar = dig(v, "topbar");
+  if (!obj(bar)) return undefined;
+  for (const k in bar) {
+    const logo = dig(bar[k], "logo", "topbarLogoRenderer", "iconImage", "iconType");
+    if (typeof logo === "string") return logo === "YOUTUBE_PREMIUM_LOGO";
   }
+  return undefined;
 }
 
 /** True for YouTube's internal API responses (player, next, reel, browse ...). */

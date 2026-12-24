@@ -1,0 +1,26 @@
+// The id of a build: a short hash of everything that goes into dist/, so the same sources always give the same id.
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const INPUTS = ["src", "static", "lists", "package-lock.json", "scripts/build.mjs", "scripts/compile.ts"];
+
+function files(path) {
+  const entries = (() => {
+    try {
+      return readdirSync(path, { withFileTypes: true });
+    } catch {
+      return null; // a file, not a folder
+    }
+  })();
+  return entries === null ? [path] : entries.flatMap((e) => files(join(path, e.name)));
+}
+
+/** `flags` are the build options that change the output (the e2e hooks). */
+export function buildId(flags = "") {
+  const h = createHash("sha256").update(flags);
+  const names = INPUTS.flatMap(files).map((f) => f.split("\\").join("/")).sort();
+  // Line endings differ between a Windows and a Linux checkout; the id should not.
+  for (const f of names) h.update(`\0${f}\0`).update(readFileSync(f).toString("latin1").replaceAll("\r\n", "\n"), "latin1");
+  return h.digest("hex").slice(0, 12);
+}

@@ -136,7 +136,7 @@ test.describe("rules", () => {
     await adOutcome(true); // page stays open so matches keep their tab id
     const tabId = await sw.evaluate(async () => {
       const { rulesMatchedInfo } = await chrome.declarativeNetRequest.getMatchedRules({});
-      return rulesMatchedInfo.at(-1)?.tabId;
+      return rulesMatchedInfo.filter((m) => m.tabId >= 0).at(-1)?.tabId; // earlier tests' closed tabs are listed as -1, in no fixed order
     });
     expect(tabId).toBeGreaterThanOrEqual(0);
     const p = await ctx.newPage();

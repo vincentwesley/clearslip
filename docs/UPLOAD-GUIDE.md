@@ -1,6 +1,6 @@
 # Upload Clearslip 1.3.0 to the Chrome Web Store (step by step)
 
-> **Not used any more.** Clearslip is coming off the Chrome Web Store (Vin's decision, 11 Dec 2026) and is a personal build loaded unpacked (see README). Kept for the record only; do not upload.
+> **History, not a guide.** Clearslip left the Chrome Web Store for good (Vin's decision, 11 Dec 2026) and may never go back to any store: its YouTube part breaks YouTube's terms. Nothing here is kept up to date.
 
 ## Quick version (5 minutes)
 Clearslip was already tested headless on real sites and real YouTube, so the hand test in part 2 is optional.

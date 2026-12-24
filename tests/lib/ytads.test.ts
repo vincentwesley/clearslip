@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AD_KEYS, AD_RENDERERS, isAdItem, isVideoSite, isYoutubeDataApi, isYoutubeApi, mightHaveAds, playbackBlocked, pruneAds, videoAdScript } from "../../src/lib/ytads";
+import { AD_KEYS, AD_RENDERERS, isAdItem, isVideoSite, isYoutubeDataApi, isYoutubeApi, isPremium, mightBePremium, mightHaveAds, pruneAds, videoAdScript } from "../../src/lib/ytads";
 
 describe("pruneAds", () => {
   it("removes the ad schedule at the top level and keeps the video", () => {
@@ -126,22 +126,29 @@ describe("mightHaveAds covers everything pruneAds removes", () => {
   });
 });
 
-describe("playbackBlocked", () => {
-  it("is true only for a refused player response that carries the ad-blocker message", () => {
-    const wall = { playabilityStatus: { status: "ERROR", errorScreen: { enforcementMessageViewModel: {} } } };
-    expect(playbackBlocked(wall)).toBe(true);
-    expect(playbackBlocked({ playerResponse: { playabilityStatus: { status: "UNPLAYABLE" } }, auxiliaryUi: { bkaEnforcementMessageViewModel: {} } })).toBe(true);
-    expect(playbackBlocked({ playabilityStatus: { status: "LOGIN_REQUIRED", reason: "Sign in to confirm your age" } })).toBe(false);
-    expect(playbackBlocked({ playabilityStatus: { status: "OK" }, streamingData: {}, auxiliaryUi: { enforcementMessageViewModel: {} } })).toBe(false);
-    expect(playbackBlocked({ contents: [] })).toBeUndefined();
-    expect(playbackBlocked(null)).toBeUndefined();
+describe("isPremium", () => {
+  const page = (iconType: string, bar = "desktopTopbarRenderer") => ({ contents: {}, topbar: { [bar]: { logo: { topbarLogoRenderer: { iconImage: { iconType } } } } } });
+  it("goes by the logo in the top bar, on desktop and mobile data", () => {
+    expect(isPremium(page("YOUTUBE_PREMIUM_LOGO"))).toBe(true);
+    expect(isPremium(page("YOUTUBE_PREMIUM_LOGO", "mobileTopbarRenderer"))).toBe(true);
+    expect(isPremium(page("YOUTUBE_LOGO"))).toBe(false);
   });
-  it("pruning keeps the playback data and the refused status", () => {
+  it("says nothing about data without a top bar, and is not fooled by the word elsewhere", () => {
+    for (const v of [null, 1, "x", {}, { topbar: null }, { topbar: {} }, { contents: ["YOUTUBE_PREMIUM_LOGO"] }]) expect(isPremium(v)).toBeUndefined();
+    expect(isPremium({ ...page("YOUTUBE_LOGO"), promo: { iconType: "YOUTUBE_PREMIUM_LOGO" } })).toBe(false);
+  });
+  it("the text test never misses one", () => {
+    expect(mightBePremium(JSON.stringify(page("YOUTUBE_PREMIUM_LOGO")))).toBe(true);
+    expect(mightBePremium(JSON.stringify(page("YOUTUBE_LOGO")))).toBe(false);
+  });
+});
+
+describe("pruning a player response", () => {
+  it("keeps the playback data and the refused status", () => {
     const ok = { playabilityStatus: { status: "OK", playableInEmbed: true }, streamingData: { adaptiveFormats: [{ itag: 1 }] }, adPlacements: [{}] };
     pruneAds(ok);
     expect(ok).toEqual({ playabilityStatus: { status: "OK", playableInEmbed: true }, streamingData: { adaptiveFormats: [{ itag: 1 }] } });
     const wall = { playabilityStatus: { status: "ERROR", errorScreen: { enforcementMessageViewModel: {} } } };
-    expect(playbackBlocked(wall)).toBe(true);
     pruneAds(wall);
     expect(wall.playabilityStatus.status).toBe("ERROR");
   });

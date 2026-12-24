@@ -31,6 +31,7 @@ btn.addEventListener("click", () => {
 // ---- Privacy receipt. All page data (hosts, paths, filters) is untrusted: textContent only. ----
 import { loadMaps } from "./lib/maps";
 import { hostCount, listIndex, receiptText, sections, type ListInfo, type TabReceipt, type Receipts } from "./lib/receipt";
+import { MAX_SETTINGS_TEXT } from "./lib/settings";
 import { hostFromUrl, siteIsOff } from "./lib/site";
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -146,6 +147,37 @@ async function loadZaps(tabId: number, host: string): Promise<void> {
   if (zapTarget?.host === host) renderZaps(res?.ok && Array.isArray(res.selectors) ? res.selectors : []);
 }
 $("z-clear").addEventListener("click", () => void changeZaps({ type: "clearZaps", host: zapTarget?.host }));
+
+// ---- Export and import of the user's own settings (lib/settings.ts). The file is made and read on this PC. ----
+const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
+const settingsStatus = (t: string): void => void ($("s-status").textContent = t);
+$("s-export").addEventListener("click", async () => {
+  const res = (await chrome.runtime.sendMessage({ type: "exportSettings" }).catch(() => undefined)) as
+    | { ok?: boolean; text?: string; sites?: number; rules?: number }
+    | undefined;
+  if (!res?.ok || typeof res.text !== "string") return settingsStatus("Could not read your settings. Try again.");
+  const url = URL.createObjectURL(new Blob([res.text], { type: "application/json" }));
+  Object.assign(document.createElement("a"), { href: url, download: "clearslip-settings.json" }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  settingsStatus(`Saved clearslip-settings.json to your downloads: ${count(res.sites ?? 0, "paused site", "paused sites")}, ${count(res.rules ?? 0, "hidden item", "hidden items")}.`);
+});
+const file = $<HTMLInputElement>("s-file");
+$("s-import").addEventListener("click", () => file.click());
+file.addEventListener("change", async () => {
+  const picked = file.files?.[0];
+  if (!picked) return;
+  const text = picked.size > MAX_SETTINGS_TEXT ? "" : await picked.text().catch(() => "");
+  file.value = ""; // so the same file can be picked again
+  const res = (await chrome.runtime.sendMessage({ type: "importSettings", text }).catch(() => undefined)) as
+    | { ok?: boolean; reason?: string; sites?: number; rules?: number; skipped?: number }
+    | undefined;
+  if (res?.ok) {
+    const left = res.skipped ? ` ${count(res.skipped, "entry", "entries")} did not fit and stayed out.` : "";
+    settingsStatus(`Added ${count(res.sites ?? 0, "paused site", "paused sites")} and ${count(res.rules ?? 0, "hidden item", "hidden items")}. Everything you had is still here.${left}`);
+  } else if (res?.reason === "newer") settingsStatus("This file is from a newer Clearslip. Update Clearslip first. Nothing was changed.");
+  else if (res?.reason === "not-settings") settingsStatus("This is not a Clearslip settings file. Nothing was changed.");
+  else settingsStatus("Could not import this file. Nothing was changed.");
+});
 
 let seq = 0;
 async function refresh(): Promise<void> {

@@ -1,0 +1,93 @@
+// Nothing of Clearslip's own is there for a page to look for: no global, no message, no element, no name in an error,
+// and no address of its files. Compares the same page with and without Clearslip.
+import { test, expect, chromium, type BrowserContext, type Page } from "@playwright/test";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const dist = path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.."), "dist");
+const WALL = JSON.stringify({ playabilityStatus: { status: "ERROR", errorScreen: { enforcementMessageViewModel: {} } }, adPlacements: [{}] });
+const PAGE = `<!doctype html><title>t</title><body><p>hello</p><script>
+window.heard = [];
+addEventListener("message", (e) => heard.push(String(e.data)));
+var ytInitialPlayerResponse = ${WALL};
+var ytInitialData = { contents: [] }; // like every YouTube page, which always defines both
+</script></body>`;
+const SITES = ["https://www.youtube.com/watch?v=x", "https://plain.example/"];
+
+async function open(withClearslip: boolean): Promise<{ ctx: BrowserContext; dir: string; id?: string }> {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "clearslip-unseen-"));
+  const ctx = await chromium.launchPersistentContext(dir, {
+    channel: process.env.E2E_CHANNEL ?? "chromium",
+    args: withClearslip ? [`--disable-extensions-except=${dist}`, `--load-extension=${dist}`] : [],
+  });
+  await ctx.route(/^https:\/\/(www\.youtube\.com|plain\.example)\//, (r) => r.fulfill({ contentType: "text/html", body: PAGE }));
+  if (!withClearslip) return { ctx, dir };
+  const sw = ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent("serviceworker"));
+  await expect.poll(() => sw.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).length), { timeout: 60000 }).toBe(1);
+  return { ctx, dir, id: new URL(sw.url()).host };
+}
+
+/** Everything a page can cheaply list about itself. */
+async function look(page: Page) {
+  await page.waitForTimeout(1500); // longer than the script's one-second check of the player
+  return page.evaluate(async () => {
+    const stacks: string[] = [];
+    const keep = (f: () => unknown) => {
+      try {
+        f();
+      } catch (e) {
+        stacks.push(String((e as Error).stack));
+      }
+    };
+    // The page's own code running inside each hooked function, and errors thrown by them.
+    keep(() => JSON.parse("{"));
+    keep(() => JSON.parse('{"a":1}', () => { throw new Error("inside"); }));
+    keep(() => JSON.stringify({ toJSON() { throw new Error("inside"); } }));
+    keep(() => Object.defineProperty(1 as never, "a", {}));
+    keep(() => Function.prototype.toString.call(1));
+    await new Promise<void>((done) => setTimeout(() => { stacks.push(String(new Error("timer").stack)); done(); }, 1));
+    return {
+      globals: Object.getOwnPropertyNames(window).sort(),
+      docKeys: Object.getOwnPropertyNames(document).sort(),
+      html: document.documentElement.outerHTML,
+      sheets: document.styleSheets.length + document.adoptedStyleSheets.length,
+      heard: (window as unknown as { heard: string[] }).heard,
+      stacks,
+    };
+  });
+}
+
+test("a page sees nothing of Clearslip's own", async () => {
+  const plain = await open(false);
+  const ours = await open(true);
+  try {
+    for (const url of SITES) {
+      const a = await plain.ctx.newPage();
+      const b = await ours.ctx.newPage();
+      await a.goto(url);
+      await b.goto(url);
+      const without = await look(a);
+      const with_ = await look(b);
+      for (const k of ["globals", "docKeys", "html", "sheets", "heard"] as const) expect(with_[k], `${url} ${k}`).toEqual(without[k]);
+      expect(with_.heard).toEqual([]);
+      const all = with_.stacks.join("\n");
+      expect(all, url).not.toMatch(/clearslip|chrome-extension:/i);
+      expect(all, url).not.toContain(ours.id as string);
+      // Its files can't be fetched by name either.
+      const got = await b.evaluate(
+        (id) => Promise.all(["manifest.json", "surrogates/noop.js", "surrogates/1x1.gif", "popup.html", "build.json"].map((f) => fetch(`chrome-extension://${id}/${f}`).then((r) => r.ok, () => false))),
+        ours.id as string,
+      );
+      expect(got).toEqual([false, false, false, false, false]);
+      await a.close();
+      await b.close();
+    }
+  } finally {
+    for (const x of [plain, ours]) {
+      await x.ctx.close();
+      fs.rmSync(x.dir, { recursive: true, force: true });
+    }
+  }
+});

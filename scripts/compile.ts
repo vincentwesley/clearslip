@@ -13,7 +13,10 @@ const inputs = LIST_IDS.map((id) => ({
   id,
   text: readFileSync(new URL(`${id}.txt`, lists), "utf8"),
 }));
-const r = compile(inputs, { generatedAt: new Date().toISOString(), sources });
+const r = compile(inputs, {
+  generatedAt: sources.map((x) => x.fetchedAt).sort().at(-1) ?? "", // the lists' own date, so the same sources give the same files
+  sources,
+});
 
 for (const id of RULESET_IDS) {
   writeFileSync(new URL(`${id}.json`, out), JSON.stringify(r.rulesets[id]));

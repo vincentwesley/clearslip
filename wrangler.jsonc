@@ -1,0 +1,10 @@
+{
+  // The unlisted download place (docs/PLAN.md, "Going private"). Files only, no code. Cloudflare builds it from main:
+  // build command `npm run site`, deploy command `npx wrangler deploy`.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "clearslip-files",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": { "directory": "./site", "not_found_handling": "none" }
+}

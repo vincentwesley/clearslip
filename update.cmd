@@ -34,7 +34,8 @@ echo   %~dp0dist
 echo.
 echo First time: in Chrome open chrome://extensions, turn on Developer mode (top right),
 echo press "Load unpacked" and pick the dist folder above.
-echo After an update: on chrome://extensions press the round reload arrow on Clearslip.
+echo After an update there is nothing to do: Clearslip switches to the new build within a few minutes.
+echo In a hurry: press the round reload arrow on it in chrome://extensions.
 start "" chrome "chrome://extensions" >nul 2>nul
 pause
 exit /b 0
