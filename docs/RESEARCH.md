@@ -56,6 +56,22 @@ Sources: https://github.com/gorhill/uBlock (README, 24 Dec 2026), https://allabo
 
 Not tested: Windows, Edge, and the same on a machine where Chrome has run for days.
 
+**Second test the same day: `chrome.debugger` as a "Strong mode".** Same Chrome, with a window this time, a stand-in page of 0.9 MB with an ad list in its first inline script and in a later JSON answer. The extension attached to the tab, paused each answer (`Fetch.enable` at the response stage), cut the ad list and let it through.
+| Question | Result |
+|---|---|
+| Is the ad list gone from later JSON answers? | Yes, every time |
+| Is it gone from the page itself? | Yes after a reload, **no on the first page of a new tab**, whether it attached when the tab was made or when it started loading. The page wins that race |
+| Cost | 0.12 to 0.21 seconds per 0.9 MB answer in this cloud |
+| What the person sees | A bar on every tab: "started debugging this browser", with a Cancel button |
+| Can the bar be avoided? | Yes, when Chrome is started with `--silent-debugger-extension-api`. That hides it for every extension |
+
+Chrome's documentation adds that opening DevTools on the tab, or pressing Cancel, ends it, and that `Fetch` is one of the allowed domains (https://developer.chrome.com/docs/extensions/reference/api/debugger). Not tested: real YouTube, and what YouTube makes of the delay.
+
+### Public or private repo (GitHub, read 24 Dec)
+- On a personal account "collaborators can't have read-only access", so adding friends would let them change the code (https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/repository-access-and-collaboration/permission-levels-for-a-personal-account-repository).
+- The free plan gives private repos 2,000 minutes of checks a month in total, and no GitHub Pages (https://docs.github.com/en/get-started/learning-about-github/githubs-plans).
+- This repo on 24 Dec: public, 0 forks, 0 stars, 4 downloads of its three releases.
+
 ### Licences
 | What | Licence | Meaning for us |
 |---|---|---|
@@ -66,10 +82,7 @@ Not tested: Windows, Edge, and the same on a machine where Chrome has run for da
 | Vin's Atelier logo | All rights reserved | Check in M2 that the notice keeps the logo clearly separate from the GPL parts |
 
 ### Terms and law
-- YouTube help: "When you block YouTube ads, you violate YouTube's Terms of Service", and "we may block your video playback" (https://support.google.com/youtube/answer/14129599).
-- YouTube's terms forbid to "circumvent, disable, fraudulently engage with, or otherwise interfere with any part of the Service", and allow suspension for material or repeated breach (https://www.youtube.com/terms).
-- Germany: the top civil court sent the Axel Springer against Adblock Plus copyright case back to a lower court on 31 July 2025 (https://adguard.com/en/blog/axel-springer-adblock-plus-case-revived.html). No later ruling found.
-- Singapore: Copyright Act 2021 section 425 covers getting around access control measures (https://lawplayer.com/sg/act/CA2021/425). We found nothing that applies it to ad blockers. Not legal advice.
+Moved to [legal-notes.md](legal-notes.md).
 
 ---
 
