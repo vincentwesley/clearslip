@@ -2,3 +2,5 @@
 declare const __E2E__: boolean;
 /** Id of this build (scripts/build-id.mjs), also written to dist/build.json. */
 declare const __BUILD__: string;
+/** src/youtube.ts only: ask YouTube for a refused video again (scripts/build.mjs builds it with and without). */
+declare const __ASK__: boolean;

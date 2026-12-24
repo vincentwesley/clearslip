@@ -8,7 +8,7 @@
 // shows the Premium logo every hook hands YouTube its own data untouched.
 // Ads a creator records into the video itself, and ads YouTube stitches into the video stream, cannot be removed this way.
 //
-// Personal build: when YouTube refuses a video anyway ("Something went wrong", error 282054944), the script asks
+// Personal build, and only while "Ask YouTube again" is on (__ASK__; youtube-once.js is the same script without it): when YouTube refuses a video anyway ("Something went wrong", error 282054944), the script asks
 // YouTube for the same video again in a playback context that carries no ads (`lib/ytplay.ts`), by editing the
 // player request as YouTube serialises it, and reloads the video. See docs/YOUTUBE.md.
 import { isPremium, isYoutubeApi, isYoutubeDataApi, mightBePremium, mightHaveAds, pruneAds } from "./lib/ytads";
@@ -70,6 +70,7 @@ function reload(id: string, start: number): void {
   let n = 0;
   const t = setInterval(() => {
     try {
+      if (premium) return clearInterval(t); // YouTube names the account's plan after the first player response
       const p = playerEl();
       if (typeof p?.loadVideoById === "function") {
         clearInterval(t);
@@ -104,7 +105,7 @@ function onResponse(v: unknown): void {
     const id = videoIdOf(v) ?? pageVideoId();
     if (state === "ok") {
       if (id) fix.played(id);
-    } else if (state === "refused" && id && onPlayerPage()) {
+    } else if (__ASK__ && state === "refused" && id && onPlayerPage()) {
       const n = sent.get(id) ?? 0;
       if (counted.get(id) === n) return; // the same refusal, read again
       counted.set(id, n);
@@ -267,7 +268,7 @@ Reflect.defineProperty = hook(Reflect.defineProperty, guard as unknown as ProxyH
 
 // The player request: once a refusal switched on a variant, YouTube's own JSON.stringify of a /youtubei/v1/player
 // request body returns the edited body (a copy is edited; the page's object is left as it was).
-JSON.stringify = hook(nativeStringify, {
+if (__ASK__) JSON.stringify = hook(nativeStringify, {
   apply(target, self, args: Parameters<typeof JSON.stringify>) {
     try {
       const req = args[0];
@@ -304,7 +305,7 @@ function abnormal(f: unknown): boolean {
   }
   return v;
 }
-Promise.prototype.then = hook(Promise.prototype.then, {
+if (__ASK__) Promise.prototype.then = hook(Promise.prototype.then, {
   apply(target, self, args: unknown[]) {
     if (!premium && abnormal(args[0])) args = [noop, ...args.slice(1)];
     return Reflect.apply(target, self, args);
@@ -330,7 +331,7 @@ globalThis.setTimeout = hook(nativeSetTimeout, {
 
 // The player can also mark a video unplayable on its own, after the data arrived. Once a second, on watch and embed
 // pages, the player's current response is checked the same way as data arriving from YouTube.
-setInterval(() => {
+if (__ASK__) setInterval(() => {
   try {
     if (!premium && onPlayerPage()) onResponse(playerEl()?.getPlayerResponse?.());
   } catch {

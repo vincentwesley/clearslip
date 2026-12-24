@@ -1,7 +1,17 @@
 # Notice
 
-The code, CSS, workflows and docs in this repository are MIT licensed (see `LICENSE`).
+Clearslip is by Vincent Wesley (Vin, Vin's Atelier). It is made of parts under different licences:
 
-{{PERSONAL_CONTENT}} is the owner's own work, (c) 2026 Vincent Wesley, **all rights reserved**. It is not covered by the MIT licence.
+| Part | Licence |
+|---|---|
+| Clearslip's own code, CSS, workflows and docs (everything outside the folders below) | MIT, see `LICENSE` |
+| `vendor/ubo/` and what the build makes from it (`dist/ubo/`): uBlock Origin's YouTube rules and scriptlets, (C) Raymond Hill and the uBlock Origin contributors | GPL-3.0, see `vendor/ubo/LICENSE` |
+| `lists/easylist.txt`, `lists/easyprivacy.txt` and the rulesets made from them | CC BY-SA 3.0, see `lists/LICENSE` |
+| Fonts in `src/fonts/` | SIL Open Font License 1.1, see `src/fonts/OFL.txt` |
+| The Vin's Atelier logo (designed by Portus Workstation, @portus_workstation / @wason25_pz on Instagram) and the character art `static/creator.webp` | All rights reserved. Not covered by any licence here |
 
-The code is by Vincent Wesley (Vin's Atelier). The Vin's Atelier logo embedded in the side panel is all rights reserved by Vin's Atelier, designed by Portus Workstation (@portus_workstation / @wason25_pz on Instagram). It is not covered by the MIT licence.
+**A built Clearslip includes the uBlock Origin part, so as a whole it is under GPL-3.0:** whoever gets a copy may use, change and pass it on under that licence, and its complete source (`Clearslip-source.zip`) is offered from the same place as the download, at no charge. There is no warranty.
+
+**The logo and the character art** only decorate the credits at the bottom of the side panel. Clearslip works the same without them: `node scripts/build.mjs --no-artwork` builds a copy that has neither. Use that to pass on a changed version.
+
+uBlock Origin's authors have nothing to do with Clearslip and don't endorse it. Please don't report Clearslip's problems to them.

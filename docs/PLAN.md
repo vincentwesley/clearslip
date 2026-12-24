@@ -1,6 +1,6 @@
 # Clearslip 2: plan
 
-Written 2026-12-24, updated the same day with Vin's answers. Planning only: nothing below is built yet. Evidence and links: [RESEARCH.md](RESEARCH.md), section "2026-12-24". What the law says: [legal-notes.md](legal-notes.md). The first plan, finished with 1.3.0, is in [PLAN-1.0.md](PLAN-1.0.md).
+Written 2026-12-24, updated the same day with Vin's answers. **M1 and M2 are built** (1.5.0 and 2.0.0, waiting in one draft); the rest is still a plan. Evidence and links: [RESEARCH.md](RESEARCH.md), section "2026-12-24". What the law says: [legal-notes.md](legal-notes.md). The first plan, finished with 1.3.0, is in [PLAN-1.0.md](PLAN-1.0.md).
 
 ## In short
 Clearslip becomes a private-use ad blocker for Vin and a few friends, on Chrome and Edge on Windows, off the Chrome Web Store. It already blocks ads and trackers on ordinary sites about as well as uBlock Origin Lite in our own benchmark. What it lacks is a YouTube part that is fixed quickly every time YouTube changes, and an install and update that needs no developer tools.
@@ -71,7 +71,7 @@ A store version has to pass review, do one narrow thing, ask for few permissions
 |---|---|---|
 | Network rules | EasyList, EasyPrivacy and our Singapore list compiled into Chrome's blocking rules by our own compiler | Built. M5 adds uBlock Origin's lists |
 | Hiding rules | CSS, text-matching rules, "Hide something on this page" | Built (text matching is in PR #4). M5 adds layout repairs |
-| YouTube engine | Two engines behind one switch: `upstream` (uBlock Origin's scriptlets and YouTube rules, built from a pinned commit) and `own` (today's `src/youtube.ts`). Only one ever runs, because two would keep reloading each other's videos | `own` built, `upstream` M2 |
+| YouTube engine | Two engines behind one switch: `upstream` (uBlock Origin's scriptlets and YouTube rules, built from a pinned commit) and `own` (today's `src/youtube.ts`). Only one ever runs, because two would keep reloading each other's videos | Both built (2.0.0): uBlock Origin's by default, the switch is in the side panel |
 | Fix packs | One versioned file holding the YouTube rules, applied through `userScripts`, for YouTube addresses only. The packaged copy is the baseline when no pack is present | M3 |
 | Strong mode | Cleans YouTube's data on its way in, through `chrome.debugger`. An extra layer over either engine | Experiment in M4 |
 | Safety net | Handles an ad that gets through | M4 |
@@ -159,6 +159,7 @@ Each one ships on its own and is useful by itself.
 **M2. Upstream YouTube engine (2.0).** uBlock Origin's YouTube rules and scriptlets built in from a pinned commit; GPLv3 notices; the engine switch.
 *Done when* every stand-in page passes on both engines, and a week on Vin's PC shows no more leaks or stalls than uBlock Origin Lite.
 The switch for asking again after a refusal is part of this.
+*Built 24 Dec 2026 (2.0.0).* Both engines pass every stand-in page. The week on Vin's PC is still to do. Found while building: one of uBlock Origin's rules lists the video links that look wrong *by date* and would have blocked every video from 15 January 2027 in a copy that isn't refreshed, so it is left out, and M3's watcher has to refuse rules with a date in them too.
 
 **M3. Fix packs (2.1).** The pack format, signing, the watcher, publishing, delivery and rollback.
 *Done when* a test pack merged into `main` reaches an installed Clearslip with no restart, and a deliberately broken one is rolled back by itself. An edited pack is refused.

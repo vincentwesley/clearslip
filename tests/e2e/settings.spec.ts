@@ -67,7 +67,7 @@ test("export here, import there: paused sites and hidden items arrive and work, 
   await expect(q.locator("#s-status")).toContainText("Added 1 paused site and 1 hidden item");
   expect(await stored(to)).toEqual({ off: ["mine.example", "paused.example"], zaps: { "news.example": ["div.promo"] } });
   const rules = await (await to.sw()).evaluate(() => chrome.declarativeNetRequest.getDynamicRules());
-  expect(rules.map((r) => r.condition.requestDomains?.[0])).toEqual(["mine.example", "paused.example"]); // in force, not only saved
+  expect(rules.flatMap((r) => r.condition.requestDomains ?? [])).toEqual(["mine.example", "paused.example"]); // in force, not only saved
   await q.locator("#s-file").setInputFiles(file); // twice is harmless
   await expect(q.locator("#s-status")).toContainText("Added 0 paused sites and 0 hidden items");
   await to.ctx.close();
@@ -105,8 +105,8 @@ test("newer files in the folder: Clearslip switches over by itself, once, with t
   fs.writeFileSync(path.join(ext, "build.json"), JSON.stringify({ version: "99.0.0", build: next }));
   await expect.poll(async () => { await nudge(); return version(); }, { timeout: 30000, intervals: [1000] }).toBe("99.0.0");
   expect(await stored(r)).toEqual(before);
-  await expect.poll(async () => (await (await r.sw()).evaluate(() => chrome.scripting.getRegisteredContentScripts())).length).toBe(1);
-  expect(await (await r.sw()).evaluate(() => chrome.declarativeNetRequest.getDynamicRules())).toHaveLength(1);
+  await expect.poll(async () => (await (await r.sw()).evaluate(() => chrome.scripting.getRegisteredContentScripts())).length).toBe(2);
+  expect(await (await r.sw()).evaluate(() => chrome.declarativeNetRequest.getDynamicRules())).toHaveLength(2);
 
   // Files that claim yet another build but whose worker never changes: one try, then it stays put.
   fs.writeFileSync(path.join(ext, "build.json"), JSON.stringify({ version: "99.0.0", build: "0000deadbeef" }));

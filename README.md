@@ -4,7 +4,7 @@ Clearslip is a Chrome extension that blocks ads and trackers and shows you what 
 
 **For Vin and his friends only, and never for money.** Clearslip is coming off the Chrome Web Store (Vin's decision, 11 Dec 2026) and is loaded unpacked. Its YouTube part gets past YouTube's ad-blocker checks, which goes against YouTube's Terms of Service, so it must never be published to a store. See [docs/YOUTUBE.md](docs/YOUTUBE.md) and [docs/legal-notes.md](docs/legal-notes.md).
 
-**Live:** nowhere, on purpose: it's for Vin and friends, by a private link · **Stage:** building (1.5 is being tested)
+**Live:** nowhere, on purpose: it's for Vin and friends, by a private link · **Stage:** building (2.0 is being tested)
 
 ![The full receipt: what Clearslip blocked, by tracker and by list](docs/store/2-receipt.png)
 
@@ -22,8 +22,8 @@ Chrome ties the sites you paused and the things you hid to the folder Clearslip 
 ## Build from this folder (Windows, needs Node 24 and Git)
 Double-click `update.cmd`: it pulls the latest version, builds into `dist\`, and keeps your current copy if anything fails. The first time, load `dist` as in step 2 above. After that, Clearslip switches to the new build by itself.
 
-## What's new in 1.5.0
-Easy install, updates by itself, export and import of settings, YouTube's status in the popup. See [CHANGELOG.md](CHANGELOG.md).
+## What's new in 2.0
+YouTube's ads are now removed by uBlock Origin's own rules, kept up by the people who do this daily. Clearslip's own script is one click away in the side panel, next to a switch for asking YouTube again when it refuses a video. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Report a problem
 Click the toolbar icon, then "Report a problem". Clearslip copies a short text (version, mode, paused or not, browser, the site's host name only, blocked counts and, on YouTube, how YouTube is doing). Paste it in a message to Vin and say what went wrong. Nothing is sent or opened by itself.
@@ -37,12 +37,13 @@ Click the toolbar icon, then "Hide something on this page". Move the pointer ove
 - Stops pop-up and pop-under ad tabs: a click that opens a tab on a known ad host (EasyList `$popup` hosts) is blocked, and Chrome shows its "blocked" page in that tab instead of the ad. Only whole ad hosts, and only when another site opens them. Pop-ups built from a site's own pages are not caught.
 - Hides leftover ad boxes with CSS from the EasyList element-hiding rules (site-specific rules that match on text, such as `:has-text(...)`, are supported; rules needing scripts, `:xpath` and similar are skipped). Hidden elements are not counted in the popup.
 - When a filter list blocks an ad script that a page's video player or layout depends on (Google's ad tag and IMA video-ad SDK, a few others), Clearslip answers with its own tiny stand-in file (`static/surrogates/`, written for Clearslip) so the page keeps working without the ad. Filter-list rules that strip tracking parameters from links are supported too (the current EasyList and EasyPrivacy have none). Nothing else in a URL is rewritten.
-- Keeps YouTube videos playing when YouTube refuses them with "Something went wrong" (error 282054944): it asks YouTube for the same video in a playback context without ads and reloads it, and stops the player's own ad-blocker check. Details and limits: [docs/YOUTUBE.md](docs/YOUTUBE.md).
-- Removes YouTube's own video ads (the pre-roll and mid-roll ads with the yellow progress bar) on youtube.com (including m.youtube.com and music.youtube.com) and in youtube-nocookie.com embeds: a small script in the page deletes the ad schedule from the player's data before the player reads it. The same script drops feed, search, sidebar, Shorts and masthead ads and the YouTube Premium pop-up and banners from YouTube's page data before they are drawn, along with the "Ad blockers are not allowed" warning YouTube attaches to a video's data. It stores nothing and sends nothing. YouTube changes its ad delivery often, so ads can come back and this may break when YouTube changes; update first, and if videos still will not play, pause Clearslip on YouTube. It cannot remove sponsor segments a creator records into the video, or ads YouTube stitches into the video stream itself. Removed video ads are not counted in the popup. "Pause on this site" on YouTube turns it off there; pausing another site does not turn it off inside YouTube players embedded on that site. The popup on YouTube says how the video is doing, and offers "Pause on YouTube" when it is refused. Accounts with YouTube Premium see no ads, so there Clearslip leaves YouTube's data untouched.
+- Two scripts can remove YouTube's ads, one at a time: **uBlock Origin's rules** (the default) or **Clearslip's own**. Switch in the side panel under "YouTube" if videos stall or an ad gets through. The next two points hold for both, except where they say otherwise.
+- Keeps YouTube videos playing when YouTube refuses them with "Something went wrong" (error 282054944): it asks YouTube for the same video in a playback context without ads and reloads it, and stops the player's own ad-blocker check. This is the part YouTube's terms are clearest about, so it has its own switch ("Ask again when YouTube refuses a video"). Details and limits: [docs/YOUTUBE.md](docs/YOUTUBE.md).
+- Removes YouTube's own video ads (the pre-roll and mid-roll ads with the yellow progress bar) on youtube.com (including m.youtube.com and music.youtube.com) and in youtube-nocookie.com embeds: a small script in the page deletes the ad schedule from the player's data before the player reads it. Clearslip's own script also drops feed, search, sidebar, Shorts and masthead ads and the YouTube Premium pop-up and banners from YouTube's page data before they are drawn, along with the "Ad blockers are not allowed" warning YouTube attaches to a video's data; with uBlock Origin's rules, those boxes are hidden on the page instead. It stores nothing and sends nothing. YouTube changes its ad delivery often, so ads can come back and this may break when YouTube changes; update first, and if videos still will not play, pause Clearslip on YouTube. It cannot remove sponsor segments a creator records into the video, or ads YouTube stitches into the video stream itself. Removed video ads are not counted in the popup. "Pause on this site" on YouTube turns it off there; pausing another site does not turn it off inside YouTube players embedded on that site. The popup on YouTube says how the video is doing, and offers "Pause on YouTube" when it is refused. Accounts with YouTube Premium see no ads, so there Clearslip leaves YouTube's data untouched.
 - Filter features that declarativeNetRequest cannot express are skipped at build time; the build report lists every skip with a reason.
 
 ## Privacy
-Clearslip collects nothing and sends nothing: no analytics, no remote rules, no remote code. The extension itself makes no network calls. The Windows updater, a separate script, downloads two files from one address: a version number and `Clearslip.zip`. Filter lists are fetched only on the developer's machine when rules are rebuilt. Stored locally in `chrome.storage.local`: the list of sites you paused Clearslip on, the rules you created with "Hide something on this page", and which ruleset mode is active. The privacy receipt (blocked hosts, request types and up to five URL paths per host with query strings removed) is kept in `chrome.storage.session`: in memory only, per tab, cleared when you close the browser or the tab, never written to disk, and not recorded for paused sites or incognito. The theme choice is kept in the extension's `localStorage`.
+Clearslip collects nothing and sends nothing: no analytics, no remote rules, no remote code. The extension itself makes no network calls. The Windows updater, a separate script, downloads two files from one address: a version number and `Clearslip.zip`. Filter lists are fetched only on the developer's machine when rules are rebuilt. Stored locally in `chrome.storage.local`: the list of sites you paused Clearslip on, the rules you created with "Hide something on this page", which ruleset mode is active, and your two YouTube choices. The privacy receipt (blocked hosts, request types and up to five URL paths per host with query strings removed) is kept in `chrome.storage.session`: in memory only, per tab, cleared when you close the browser or the tab, never written to disk, and not recorded for paused sites or incognito. The theme choice is kept in the extension's `localStorage`.
 
 Full policy: [docs/PRIVACY.md](docs/PRIVACY.md). The old store listing text (history only) is in [docs/STORE-LISTING.md](docs/STORE-LISTING.md).
 
@@ -54,7 +55,7 @@ Full policy: [docs/PRIVACY.md](docs/PRIVACY.md). The old store listing text (his
 - `scripting` and access to all sites: needed to hide leftover ad boxes by adding a stylesheet to the pages you visit, and to run the YouTube video-ad script on YouTube. Clearslip sends nothing anywhere.
 - `webRequest`: to list the requests Clearslip blocked on the page; observed locally, never sent anywhere. Clearslip does not change or delay any request with it.
 
-The one content script declared in the manifest only asks the extension to add the stylesheet; it never reads or changes the page itself. On the few sites whose list rules match on text, Clearslip injects a small script (`procedural.js`) that reads element text locally and only sets `display:none` on matches. The YouTube video-ad script (`src/youtube.ts`) is registered with `scripting` on YouTube only, runs in the page's own context so it can see the player's data, and removes only ad entries from it; it never touches the page's elements. The element picker is not a content script: it is injected with `scripting` into the current tab only after you click "Hide something on this page", and needs no extra permission.
+The one content script declared in the manifest only asks the extension to add the stylesheet; it never reads or changes the page itself. On the few sites whose list rules match on text, Clearslip injects a small script (`procedural.js`) that reads element text locally and only sets `display:none` on matches. The YouTube scripts (`vendor/ubo/` or `src/youtube.ts`) are registered with `scripting` on YouTube only and run in the page's own context so they can see the player's data, and remove ad entries from it. uBlock Origin's also change one of the page's inline scripts before it runs, to ask again after a refusal. The element picker is not a content script: it is injected with `scripting` into the current tab only after you click "Hide something on this page", and needs no extra permission.
 
 ## Build by hand (any OS)
 ```bash
@@ -72,10 +73,13 @@ node scripts/render-icons.mjs   # re-render icon PNGs from static/icons/icon.svg
 ```
 
 ## Credits
-Designed and built by Vin, Vin's Atelier (https://vwesley.dev). Logo by @portus_workstation / @wason25_pz (Instagram); the logo is all rights reserved (see NOTICE.md), not covered by the MIT licence.
+Designed and built by Vin, Vin's Atelier (https://vwesley.dev). Logo by @portus_workstation / @wason25_pz (Instagram); the logo is all rights reserved (see [NOTICE.md](NOTICE.md)).
+
+YouTube rules and scriptlets: [uBlock Origin](https://github.com/gorhill/uBlock) by Raymond Hill and the uBlock Origin contributors, who have nothing to do with Clearslip and don't endorse it.
 
 ## Licences
-- Code: MIT, Copyright (c) 2026 Vincent Wesley.
+- **A built Clearslip is GPL-3.0 as a whole**, because it includes uBlock Origin's YouTube part (`vendor/ubo/`, GPL-3.0). Its source goes out with it.
+- Clearslip's own code, by itself: MIT, Copyright (c) 2026 Vincent Wesley.
 - Filter rules: EasyList and EasyPrivacy, CC BY-SA 3.0. Credit: The EasyList authors (https://easylist.to/). Compiled rulesets are derived data under the same licence as a whole. `lists/clearslip-sg.txt` (Clearslip's own Singapore list) is MIT, Copyright (c) 2026 Vincent Wesley.
 - Fonts: OFL (see `src/fonts/OFL.txt`). Character art in the credits card is all rights reserved.
 

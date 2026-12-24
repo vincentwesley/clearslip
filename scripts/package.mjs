@@ -36,7 +36,7 @@ export function installerFiles() {
   return { version: built.version, files };
 }
 
-export const credits = () => [text("LICENSE"), text("THIRD_PARTY_NOTICES.md"), text("lists/LICENSE")].join("\n\n----------------------------------------\n\n");
+export const credits = () => [text("NOTICE.md"), text("LICENSE"), text("THIRD_PARTY_NOTICES.md"), text("lists/LICENSE"), text("vendor/ubo/LICENSE")].join("\n\n----------------------------------------\n\n");
 
 if (process.argv[1]?.endsWith("package.mjs")) {
   const { version, files } = installerFiles();

@@ -4,6 +4,7 @@ import { groupMatches, type Maps } from "./lib/matched";
 import { hostFromUrl, siteIsOff } from "./lib/site";
 import { isVideoSite } from "./lib/ytads";
 import { browserName, buildDiagnostics } from "./lib/diagnostics";
+import { cleanChoice, describeChoice } from "./lib/ytchoice";
 import { readYoutube, YOUTUBE_TEXT, youtubeState, type YoutubeState } from "./lib/ytstatus";
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -27,7 +28,7 @@ async function currentTab(): Promise<{ id?: number; url?: string; windowId?: num
 async function loadMatched(tabId: number) {
   try {
     const { rulesMatchedInfo } = await chrome.declarativeNetRequest.getMatchedRules({ tabId });
-    const matches = rulesMatchedInfo.filter((m) => m.rule.rulesetId !== "_dynamic");
+    const matches = rulesMatchedInfo.filter((m) => !m.rule.rulesetId.startsWith("_"));
     return { matches, maps: await loadMaps([...new Set(matches.map((m) => m.rule.rulesetId))]) };
   } catch (e) {
     console.warn("Clearslip: could not read matched rules", e);
@@ -52,6 +53,16 @@ function renderGroups(maps: Maps, matches: chrome.declarativeNetRequest.MatchedR
   );
 }
 
+async function describeEngine(): Promise<string | undefined> {
+  try {
+    const choice = cleanChoice((await chrome.storage.local.get("youtube")).youtube);
+    const from = (await (await fetch(chrome.runtime.getURL("ubo/SOURCES.json"))).json()) as { lists?: { date?: string } }; // a packaged file
+    return describeChoice(choice, from.lists?.date);
+  } catch {
+    return undefined;
+  }
+}
+
 // ---- Report a problem. User click only: copies a short text for the person to send to Vin. Nothing is sent or opened. ----
 let youtube: YoutubeState | undefined;
 function setupReport(pageUrl: string | undefined): void {
@@ -59,6 +70,7 @@ function setupReport(pageUrl: string | undefined): void {
   const state = $("report-state");
   btn.addEventListener("click", async () => {
     const mode = ((await chrome.storage.local.get("mode").catch(() => ({}))) as { mode?: string }).mode;
+    const engine = youtube && (await describeEngine());
     const text = buildDiagnostics({
       version: chrome.runtime.getManifest().version,
       mode,
@@ -68,6 +80,7 @@ function setupReport(pageUrl: string | undefined): void {
       blocked: Number($("total").textContent) || 0,
       hosts: $("groups").children.length,
       youtube,
+      engine,
     });
     try {
       await navigator.clipboard.writeText(text);

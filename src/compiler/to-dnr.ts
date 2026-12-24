@@ -18,6 +18,8 @@ export function toRule(f: Filter): RuleBody {
   if (f.thirdParty !== null) c.domainType = f.thirdParty ? "thirdParty" : "firstParty";
   if (f.domains.length) c.initiatorDomains = f.domains;
   if (f.notDomains.length) c.excludedInitiatorDomains = f.notDomains;
+  if (f.methods?.length) c.requestMethods = f.methods;
+  if (f.notMethods?.length) c.excludedRequestMethods = f.notMethods;
   if (f.redirect) {
     const redirect = { extensionPath: `/surrogates/${f.redirect.file}` };
     return { priority: f.important ? PRIORITY.important : PRIORITY.redirect, action: { type: "redirect", redirect }, condition: c };

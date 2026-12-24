@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const INPUTS = ["src", "static", "lists", "package-lock.json", "scripts/build.mjs", "scripts/compile.ts"];
+const INPUTS = ["src", "static", "lists", "vendor", "package-lock.json", "scripts/build.mjs", "scripts/compile.ts", "scripts/ubo-build.ts", "scripts/ubo-lib.ts"];
 
 function files(path) {
   const entries = (() => {

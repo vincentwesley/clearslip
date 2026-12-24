@@ -88,8 +88,7 @@ test.describe("rules", () => {
 
     expect((await send({ type: "setSiteOff", host, off: true }))?.off).toEqual([host]);
     const page = await sw.evaluate(() => chrome.declarativeNetRequest.getDynamicRules());
-    expect(page).toHaveLength(1);
-    expect(page[0].action.type).toBe("allowAllRequests");
+    expect(page.map((r) => r.action.type).sort()).toEqual(["allow", "allowAllRequests"]);
     const top = await sw.evaluate(
       () => chrome.declarativeNetRequest.testMatchOutcome({ url: "http://127.0.0.1/", type: "main_frame" }),
     );

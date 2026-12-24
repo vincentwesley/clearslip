@@ -74,7 +74,7 @@ async function resolveLists(tabId: number, tab: TabReceipt, key: string): Promis
   lastResolve = Date.now();
   try {
     const { rulesMatchedInfo } = await chrome.declarativeNetRequest.getMatchedRules({ tabId });
-    const matches = rulesMatchedInfo.filter((m) => m.rule.rulesetId !== "_dynamic");
+    const matches = rulesMatchedInfo.filter((m) => !m.rule.rulesetId.startsWith("_"));
     index = listIndex(matches, await loadMaps([...new Set(matches.map((m) => m.rule.rulesetId))]));
   } catch {
     /* rows stay under "Other" */
@@ -147,6 +147,27 @@ async function loadZaps(tabId: number, host: string): Promise<void> {
   if (zapTarget?.host === host) renderZaps(res?.ok && Array.isArray(res.selectors) ? res.selectors : []);
 }
 $("z-clear").addEventListener("click", () => void changeZaps({ type: "clearZaps", host: zapTarget?.host }));
+
+// ---- YouTube: which engine, and whether it asks again after a refusal (lib/ytchoice.ts). ----
+import { cleanChoice, type YoutubeChoice } from "./lib/ytchoice";
+const engines = [...document.querySelectorAll<HTMLInputElement>("input[name=yt-engine]")];
+const ask = $<HTMLInputElement>("yt-ask");
+const showChoice = (c: YoutubeChoice): void => {
+  for (const r of engines) r.checked = r.value === c.engine;
+  ask.checked = c.askAgain;
+};
+async function loadChoice(): Promise<void> {
+  const res = (await chrome.runtime.sendMessage({ type: "getYoutube" }).catch(() => undefined)) as { ok?: boolean; choice?: unknown } | undefined;
+  if (res?.ok) showChoice(cleanChoice(res.choice));
+}
+async function saveChoice(): Promise<void> {
+  const choice = cleanChoice({ engine: engines.find((r) => r.checked)?.value, askAgain: ask.checked });
+  const res = (await chrome.runtime.sendMessage({ type: "setYoutube", choice }).catch(() => undefined)) as { ok?: boolean } | undefined;
+  $("yt-status").textContent = res?.ok ? "Saved. Reload any YouTube tab that is already open." : "Could not change this. Nothing was changed. Try again.";
+  if (!res?.ok) await loadChoice();
+}
+for (const i of [...engines, ask]) i.addEventListener("change", () => void saveChoice());
+void loadChoice();
 
 // ---- Export and import of the user's own settings (lib/settings.ts). The file is made and read on this PC. ----
 const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;

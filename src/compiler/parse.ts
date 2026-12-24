@@ -24,8 +24,11 @@ export const TYPE_MAP: Record<string, string> = {
 const UNSUPPORTED = new Set([
   "queryprune", "csp", "popunder", "rewrite",
   "replace", "header", "generichide", "ghide", "elemhide", "ehide", "genericblock", "denyallow",
-  "inline-script", "inline-font", "empty", "mp4", "all", "to", "method", "permissions", "urltransform",
+  "inline-script", "inline-font", "empty", "mp4", "all", "to", "permissions", "urltransform",
 ]);
+
+/** The request methods Chrome's rules know. */
+const METHODS = new Set(["connect", "delete", "get", "head", "options", "patch", "post", "put"]);
 
 const OPTIONS_RE = /^[~a-z0-9_-]+(=[^,]*)?(,[~a-z0-9_-]+(=[^,]*)?)*$/i;
 const HOST_RE = /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/;
@@ -158,6 +161,11 @@ export function parseLine(rawLine: string, list: ListId): ParseResult | null {
     } else if (key === "removeparam") {
       if (neg || exception || !/^[\w.-]+$/.test(value)) return fail("option-removeparam"); // plain names only
       f.removeParam = value;
+    } else if (key === "method") {
+      const ms = value.toLowerCase().split("|").map(splitNeg);
+      if (neg || ms.some(([, m]) => !METHODS.has(m)) || ms.some(([n]) => n !== ms[0][0])) return fail("option-method");
+      if (ms[0][0]) f.notMethods = ms.map(([, m]) => m);
+      else f.methods = ms.map(([, m]) => m);
     } else if (key in TYPE_MAP) {
       (neg ? f.notTypes : f.types).push(TYPE_MAP[key]);
     } else if (UNSUPPORTED.has(key)) return fail(`option-${key}`);

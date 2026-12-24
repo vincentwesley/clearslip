@@ -25,7 +25,7 @@ async function open(withClearslip: boolean): Promise<{ ctx: BrowserContext; dir:
   await ctx.route(/^https:\/\/(www\.youtube\.com|plain\.example)\//, (r) => r.fulfill({ contentType: "text/html", body: PAGE }));
   if (!withClearslip) return { ctx, dir };
   const sw = ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent("serviceworker"));
-  await expect.poll(() => sw.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).length), { timeout: 60000 }).toBe(1);
+  await expect.poll(() => sw.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).length), { timeout: 60000 }).toBe(2);
   return { ctx, dir, id: new URL(sw.url()).host };
 }
 
@@ -59,10 +59,14 @@ async function look(page: Page) {
   });
 }
 
-test("a page sees nothing of Clearslip's own", async () => {
+for (const engine of ["ubo", "own"]) test(`a page sees nothing of Clearslip's own (YouTube engine: ${engine})`, async () => {
   const plain = await open(false);
   const ours = await open(true);
   try {
+    const panel = await ours.ctx.newPage();
+    await panel.goto(`chrome-extension://${ours.id}/sidepanel.html`);
+    expect(await panel.evaluate((e) => chrome.runtime.sendMessage({ type: "setYoutube", choice: { engine: e } }), engine)).toMatchObject({ ok: true });
+    await panel.close();
     for (const url of SITES) {
       const a = await plain.ctx.newPage();
       const b = await ours.ctx.newPage();
@@ -70,6 +74,8 @@ test("a page sees nothing of Clearslip's own", async () => {
       await b.goto(url);
       const without = await look(a);
       const with_ = await look(b);
+      // uBlock Origin's own rule on `playerResponse` leaves that (empty) name behind on YouTube, for everyone who uses it.
+      if (engine === "ubo" && url.includes("youtube")) with_.globals = with_.globals.filter((g) => g !== "playerResponse");
       for (const k of ["globals", "docKeys", "html", "sheets", "heard"] as const) expect(with_[k], `${url} ${k}`).toEqual(without[k]);
       expect(with_.heard).toEqual([]);
       const all = with_.stacks.join("\n");
@@ -77,10 +83,10 @@ test("a page sees nothing of Clearslip's own", async () => {
       expect(all, url).not.toContain(ours.id as string);
       // Its files can't be fetched by name either.
       const got = await b.evaluate(
-        (id) => Promise.all(["manifest.json", "surrogates/noop.js", "surrogates/1x1.gif", "popup.html", "build.json"].map((f) => fetch(`chrome-extension://${id}/${f}`).then((r) => r.ok, () => false))),
+        (id) => Promise.all(["manifest.json", "surrogates/noop.js", "surrogates/1x1.gif", "popup.html", "build.json", "ubo/page.js"].map((f) => fetch(`chrome-extension://${id}/${f}`).then((r) => r.ok, () => false))),
         ours.id as string,
       );
-      expect(got).toEqual([false, false, false, false, false]);
+      expect(got).toEqual([false, false, false, false, false, false]);
       await a.close();
       await b.close();
     }

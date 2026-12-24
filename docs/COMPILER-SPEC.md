@@ -39,7 +39,7 @@ Skipped with a reason: cosmetic (`##`, `#@#`, `#?#`), `$redirect`/`$redirect-rul
 | block | 1 |
 | allow / allowAllRequests from the lists | 2 |
 | `$important` block | 3 |
-| per-site off (dynamic `allowAllRequests`, runtime) | 100 |
+| per-site off (dynamic `allowAllRequests` and `allow`, runtime) | 100 |
 
 ## Outputs (written to `dist/rulesets/`, never committed)
 The manifest always declares exactly these five rulesets, in this order:
@@ -60,7 +60,7 @@ The manifest always declares exactly these five rulesets, in this order:
 
 ## Runtime behaviour
 - On install and browser start: if `getAvailableStaticRuleCount()` allows both `detail-*` rulesets, enable them and disable `compact`; otherwise keep `compact`. If enabling fails, fall back to `compact`. Record the active mode in `chrome.storage.local` as `mode: "detail" | "compact"`.
-- Per-site off: `chrome.storage.local` key `off: string[]` (hostnames). Each host has one dynamic rule: `allowAllRequests`, priority 100, `requestDomains: [host]`, `resourceTypes: ["main_frame","sub_frame"]`. Dynamic rule ids are allocated from 1 upward and stored alongside.
+- Per-site off: `chrome.storage.local` key `off: string[]` (hostnames). Each host has one dynamic rule (and all of them share one more, below): `allowAllRequests`, priority 100, `requestDomains: [host]`, `resourceTypes: ["main_frame","sub_frame"]`. Ids are positions from 1. One extra rule (id 1001, `allow`, priority 100, `initiatorDomains`: all paused hosts, 2.0.0) covers requests a page starts before Chrome has recorded its navigation, which `allowAllRequests` misses.
 - Popup: `getMatchedRules({ tabId })` when opened, look each `{ rulesetId, ruleId }` up in the matching `map-*.json`, group by tracker host (the host of the filter pattern when it has one), show counts. In compact mode a merged rule is shown as its list plus the number of hosts it covers.
 - Badge: `setExtensionActionOptions({ displayActionCountAsBadgeText: true })`.
 
@@ -137,7 +137,9 @@ Code: `src/compiler/procedural.ts` (parser, AST), `src/lib/procedural.ts` (match
 So roughly 30-40 ms of extra style recalc per page load on a 5k-element page, above the ~15 ms threshold. Not implemented; proposal for a later release: split the sheet into (a) cheap selectors (plain `.class`/`#id`/tag) kept as is and (b) the attribute and descendant-combinator selectors, injected only on hosts the specific list or a user setting marks as heavy, or looked up by the background from the page's class/id tokens. The lookup needs a DOM read in the content script, which today never touches the DOM (CLAUDE.md), so it needs an owner decision first. Parse cost of the 522 KiB sheet is not included in the numbers.
 
 ## YouTube video ads (1.2.0, workstream B)
-Code: `src/youtube.ts` (MAIN world, registered by `syncVideoAds`), `src/lib/ytads.ts` (pure), status in the popup (`src/lib/ytstatus.ts`).
+Two engines since 2.0.0, one registered at a time (`videoAdScripts` in `src/lib/ytads.ts`, choice in `src/lib/ytchoice.ts`, saved as `youtube` = `{engine: "ubo" | "own", askAgain}`; anything unknown reads as the default, `ubo` and `true`).
+- **`ubo`** (`vendor/ubo/`, built by `scripts/ubo-build.ts` into `dist/ubo/`): `page.js` (MAIN), `dom.js` (ISOLATED), `page.css`, and `requests.json`, kept as *session* rules because Chrome forgets those by itself when the engine changes hands across versions. `ubo-lib.ts` reads the lists: `!#if` as uBlock Origin Lite's Chrome build does (an unknown name stops the build), exceptions, and which rules ask again (`asksAgain`). `*-once.js` are the same files without those. One thing is Clearslip's own: `dom.js` runs its rules once more when the text of an inline script arrives after its tag (`LATE_TEXT`). uBlock Origin's scriptlet only looks when the tag appears, and in our tests Chrome's parser paused between the two on up to half of the loads. Skipped: `replace=` (Chrome can't rewrite an answer; the scriptlets do it), `:has-text` for the TV site, `removeparam`/`urlskip` tidying, and the `videoplayback?expire=` rule, which is written against today's date and would block every video from 1800000000 (15 January 2027).
+- **`own`**: `src/youtube.ts`, built twice: `youtube.js` and `youtube-once.js` (`__ASK__` false: no reload, no edit of a request, no change to the player's own checks). Everything below is about this one. Status in the popup (`src/lib/ytstatus.ts`) serves both.
 - Registration: `*://*.youtube.com/*` and `*://*.youtube-nocookie.com/*` (bare host plus every subdomain: www, m, music), `allFrames` (embeds), `document_start`. A paused YouTube host is excluded as `*://*.<host>/*`, so pausing m.youtube.com leaves www and music running. Pausing the site that embeds a player does not reach into the player's frame.
 - Paths: `JSON.parse` (prefiltered), `Response.prototype.json` and XHR `response` with `responseType: "json"` on `/youtubei/`, XHR `response`/`responseText` with `responseType: ""`/`"text"` on `/youtubei/` (only when `readyState === DONE`; parsed with the native `JSON.parse`, pruned, re-serialised only if something was removed, cached per request; a body that does not parse is returned unchanged), and setters on `window.ytInitialPlayerResponse`/`ytInitialData`. If the page redefines either with `Object.defineProperty`/`Reflect.defineProperty` and a `value`, the value is pruned first. Not covered: a page-defined getter, or delete then assign. All wrappers are `Proxy`s, so `toString` stays native.
 - Prefilter: `mightHaveAds` is one regex built from the same lists the pruner uses (`AD_KEYS`, `AD_RENDERERS`, `AD_MARKERS` as `"key"` tokens, plus the `nforcementMessageViewModel"` suffix), so it cannot drift; a unit test runs one fixture per pruning path and requires both `pruneAds > 0` and `mightHaveAds === true`.
@@ -156,3 +158,5 @@ Code: `src/youtube.ts` (MAIN world, registered by `syncVideoAds`), `src/lib/ytad
   The 1 ms target for a full miss on 2 MB is not met: even a single `String.prototype.includes` of one needle costs ~0.8 ms on this payload, so any check of 20 tokens in JS sits above it. The prefilter is about a tenth of the `JSON.parse` it guards, stops at the first hit, and most YouTube `JSON.parse` calls are small.
 `$popup` audit (`npm run audit:popup`, developer machine only; Tranco top-1M cached in `.cache/`), 2026-11-28: 3290 main_frame block hosts, 3270 unrestricted, 20 with `$domain`. Tranco top-10k hits: 62 unrestricted (ad/popunder networks, kept blocked), 9 restricted. Allowed in `lists/clearslip-sg.txt` as popular link destinations: bit.ly, t.co, t.ly, short.bitchute.com, s.click.aliexpress.com, temu.com, binance.com. Guarded by `tests/compiler/popup-allow.test.ts`.
 
+## `$method` (2.0.0)
+`method=get|post` becomes `requestMethods`, `method=~get` becomes `excludedRequestMethods`. A mix of both, or a method Chrome doesn't know, is skipped as `option-method`.

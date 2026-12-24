@@ -12,6 +12,8 @@ export interface DiagnosticsInput {
   hosts: number;
   /** How YouTube is doing (lib/ytstatus.ts), on YouTube only. */
   youtube?: string;
+  /** Which YouTube engine runs, and how old its rules are. */
+  engine?: string;
 }
 
 export const MAX_DIAGNOSTICS = 1500;
@@ -26,6 +28,7 @@ export function buildDiagnostics(d: DiagnosticsInput): string {
     `Page host: ${host}`,
     `Blocked on this page: ${d.blocked} requests from ${d.hosts} sources`,
     ...(d.youtube ? [`YouTube: ${d.youtube}`] : []),
+    ...(d.engine ? [`YouTube engine: ${d.engine}`] : []),
   ].join("\n");
   return text.slice(0, MAX_DIAGNOSTICS);
 }

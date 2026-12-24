@@ -56,7 +56,7 @@ Sources: https://www.lubbergerlehment.com/en/werbeblocker-iv-ruling-by-the-bgh-a
 | EasyList, EasyPrivacy (GPLv3 or CC BY-SA 3.0) | Credit "The EasyList authors (https://easylist.to/)" and the licence |
 | Fonts (OFL) | Keep `OFL.txt` in the build |
 | Clearslip's own code (MIT) | Stays MIT by itself, and may be part of a GPLv3 build |
-| Vin's Atelier logo | All rights reserved, so it must be easy to separate from the GPL parts. Checked in M2 |
+| Vin's Atelier logo | All rights reserved, so it must be easy to separate from the GPL parts. Checked in 2.0: it and the character art only decorate the credits, and `node scripts/build.mjs --no-artwork` builds a copy without them (`NOTICE.md`) |
 
 Fix packs are builds too: each one names the source it was made from.
 

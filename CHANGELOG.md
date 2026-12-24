@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.0 — 2026-12-24 (private build, not on the Chrome Web Store)
+- YouTube: uBlock Origin's rules are built in and are now what removes YouTube's ads. The people behind uBlock Origin keep up with YouTube every few days, so fixes no longer wait for Clearslip to work out its own. Clearslip's own script is still there: side panel > YouTube.
+- New switch in the same place: "Ask again when YouTube refuses a video". On, as before. With it off, Clearslip only removes ads from what YouTube sends, never changes how a video is asked for, and a refused video stays refused.
+- Pausing a site now always works on the first reload. About 1 time in 13, Chrome still blocked the page's very first requests.
+- YouTube Premium: on a slow page, a refused video could be asked for again before the page said the account was Premium. No longer.
+- "Report a problem" says which of the two YouTube scripts runs and how old its rules are.
+- Filter rules with `$method` (three in EasyPrivacy) now work.
+- Licence: a built Clearslip is now GPL-3.0 as a whole, because uBlock Origin's part is. Clearslip's own code stays MIT. See `NOTICE.md`.
+
 ## 1.5.0 — 2026-12-24 (private build, not on the Chrome Web Store)
 - Installs without developer tools: `Clearslip.zip` holds three files to double-click (install, update, uninstall). No Node, Git or administrator rights. The installer says first that ad blocking breaks YouTube's terms.
 - Updates by itself, if you say yes: a daily check, for your Windows account only, downloads the newest version, checks it, and keeps the old one if anything is wrong. Clearslip notices the new files and switches to them without a click, settings kept.

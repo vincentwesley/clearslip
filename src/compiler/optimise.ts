@@ -13,7 +13,7 @@ const sorted = (a: string[]) => [...a].sort();
 export function filterKey(f: Filter): string {
   return JSON.stringify([
     f.exception, f.kind, f.pattern, sorted(f.types), sorted(f.notTypes), f.thirdParty,
-    sorted(f.domains), sorted(f.notDomains), f.matchCase, f.important, f.document, f.redirect?.file, f.redirect?.rule, f.removeParam,
+    sorted(f.domains), sorted(f.notDomains), f.matchCase, f.important, f.document, f.redirect?.file, f.redirect?.rule, f.removeParam, f.methods, f.notMethods,
   ]);
 }
 

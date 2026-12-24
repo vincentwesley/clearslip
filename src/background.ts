@@ -11,7 +11,8 @@ import { beginPage, commitsPage, pendingFromJson, pendingToJson, recordBlock, re
 import { buildIdOf, shouldReload } from "./lib/selfupdate";
 import { cleanOff, exportText, mergeSettings, readSettings } from "./lib/settings";
 import { hostFromUrl, isValidHost, siteIsOff, siteRules, withSite } from "./lib/site";
-import { VIDEO_SCRIPT_ID, videoAdScript } from "./lib/ytads";
+import { VIDEO_SCRIPT_IDS, videoAdScripts } from "./lib/ytads";
+import { cleanChoice, type YoutubeChoice } from "./lib/ytchoice";
 import { addZap, cleanZaps, narrowZaps, removeZap, validSelector, zapCss, zapsFor, type Zaps } from "./lib/zaps";
 
 const DETAIL: string[] = [...DETAIL_IDS];
@@ -69,20 +70,35 @@ const readZaps = async (): Promise<Zaps> => cleanZaps((await chrome.storage.loca
 async function reconcile(off: string[]): Promise<void> {
   const want = siteRules(off);
   const existing = await chrome.declarativeNetRequest.getDynamicRules();
-  const byId = new Map(existing.map((r) => [r.id, r]));
-  const same = byId.size === want.length && want.every((r) => byId.get(r.id)?.condition.requestDomains?.join() === r.condition.requestDomains.join());
-  if (same) return;
+  const key = (rs: { id: number; condition: chrome.declarativeNetRequest.RuleCondition }[]) =>
+    JSON.stringify(rs.map((r) => [r.id, r.condition.requestDomains, r.condition.initiatorDomains]).sort((a, b) => Number(a[0]) - Number(b[0])));
+  const wanted = want as chrome.declarativeNetRequest.Rule[];
+  if (key(existing) === key(wanted)) return;
   await chrome.declarativeNetRequest.updateDynamicRules({
     removeRuleIds: existing.map((r) => r.id),
-    addRules: want as chrome.declarativeNetRequest.Rule[],
+    addRules: wanted,
   });
 }
-// Keep the YouTube video-ad script registered everywhere except the YouTube hosts the user switched off.
-async function syncVideoAds(off: string[]): Promise<void> {
-  const want = videoAdScript(off);
-  const have = await chrome.scripting.getRegisteredContentScripts({ ids: [VIDEO_SCRIPT_ID] });
-  if (have.length) await chrome.scripting.updateContentScripts([{ excludeMatches: [], ...want }]);
-  else await chrome.scripting.registerContentScripts([want]);
+const readChoice = async (): Promise<YoutubeChoice> => cleanChoice((await chrome.storage.local.get("youtube")).youtube);
+// Keep the chosen YouTube engine registered everywhere except the YouTube hosts the user switched off.
+async function syncVideoAds(off: string[], choice?: YoutubeChoice): Promise<void> {
+  const yt = choice ?? (await readChoice());
+  const want = videoAdScripts(off, yt);
+  const have = (await chrome.scripting.getRegisteredContentScripts({ ids: [...VIDEO_SCRIPT_IDS] })).map((s) => s.id);
+  const gone = have.filter((id) => !want.some((w) => w.id === id));
+  if (gone.length) await chrome.scripting.unregisterContentScripts({ ids: gone }); // first, so two engines never run in one page
+  const [old, fresh] = [want.filter((w) => have.includes(w.id)), want.filter((w) => !have.includes(w.id))];
+  if (old.length) await chrome.scripting.updateContentScripts(old.map((w) => ({ excludeMatches: [], ...w })));
+  if (fresh.length) await chrome.scripting.registerContentScripts(fresh);
+  await syncVideoRequests(yt.engine === "ubo");
+}
+// uBlock Origin's few request rules for YouTube, as session rules (Chrome drops them when it closes; init puts them back).
+// A paused site's own rule outranks them, like every other block.
+async function syncVideoRequests(on: boolean): Promise<void> {
+  const have = await chrome.declarativeNetRequest.getSessionRules();
+  const want = on ? await loadVideoRequests() : [];
+  if (!have.length && !want.length) return;
+  await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: have.map((r) => r.id), addRules: want });
 }
 
 const all = async (steps: Promise<unknown>[]): Promise<void> => {
@@ -155,7 +171,7 @@ const lookForNewerBuild = (): void => void switchToNewerBuild().catch((e) => log
 const once = <T>(name: string) => {
   let p: Promise<T> | undefined;
   return () =>
-    (p ??= fetch(chrome.runtime.getURL(`rulesets/${name}.json`)).then(
+    (p ??= fetch(chrome.runtime.getURL(`${name}.json`)).then(
       (r) => r.json() as Promise<T>,
       (e) => {
         p = undefined;
@@ -163,9 +179,10 @@ const once = <T>(name: string) => {
       },
     ));
 };
-const loadSpecific = once<Specific>("cosmetic-specific");
-const loadProcedural = once<Procedural>("cosmetic-procedural");
-const loadGeneric = once<string[]>("cosmetic-generic"); // only needed when a frame has generic exceptions
+const loadVideoRequests = once<chrome.declarativeNetRequest.Rule[]>("ubo/requests");
+const loadSpecific = once<Specific>("rulesets/cosmetic-specific");
+const loadProcedural = once<Procedural>("rulesets/cosmetic-procedural");
+const loadGeneric = once<string[]>("rulesets/cosmetic-generic"); // only needed when a frame has generic exceptions
 const genericMinus = new Map<string, Promise<string>>(); // generic exceptions (joined) -> CSS of generic minus them
 
 // A saved zap that now matches many elements (the page changed) would hide too much: once the DOM is ready, count the
@@ -405,6 +422,28 @@ chrome.runtime.onMessage.addListener((msg: unknown, sender, sendResponse) => {
       const { mode, off } = await chrome.storage.local.get(["mode", "off"]);
       sendResponse({ ok: true, mode: mode === "detail" ? "detail" : "compact", off: cleanOff(off) });
     })().catch(() => sendResponse({ ok: false }));
+    return true;
+  }
+  if (m?.type === "getYoutube") {
+    void readChoice().then((choice) => sendResponse({ ok: true, choice }), () => sendResponse({ ok: false }));
+    return true;
+  }
+  if (m?.type === "setYoutube") {
+    const next = cleanChoice((m as { choice?: unknown }).choice);
+    void serial(async () => {
+      const [off, cur] = [await readOff(), await readChoice()];
+      try {
+        await syncVideoAds(off, next); // in force first, saved only once it took
+        await chrome.storage.local.set({ youtube: next });
+      } catch (e) {
+        await syncVideoAds(off, cur).catch((e2) => logDebug("restore the YouTube choice", e2));
+        throw e;
+      }
+      sendResponse({ ok: true, choice: next });
+    }).catch((e) => {
+      logDebug("setYoutube", e);
+      sendResponse({ ok: false });
+    });
     return true;
   }
   if (m?.type === "exportSettings") {

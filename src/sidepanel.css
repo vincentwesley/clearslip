@@ -40,3 +40,9 @@ h3 { font: 400 0.75rem var(--font-label); letter-spacing: 0.06em; text-transform
 }
 .row-btns { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.75rem 0; }
 .row-btns .hs-btn { min-height: 48px; }
+.yt-engine { margin: 0; padding: 0; border: 0; min-width: 0; }
+.yt-engine legend { padding: 0; margin-bottom: 0.25rem; }
+.yt-engine label, .check { display: grid; grid-template-columns: auto 1fr; gap: 0.75rem; align-items: start; min-height: 48px; padding: 0.5rem 0; cursor: pointer; }
+.yt-engine b, .check b { font-weight: 600; }
+.yt-engine .hint, .check .hint { display: block; }
+.yt-engine input, .check input { width: 20px; height: 20px; margin: 0.1rem 0 0; accent-color: var(--accent); }

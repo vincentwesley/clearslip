@@ -36,6 +36,16 @@
       <button id="z-clear" class="hs-btn" type="button">Show all again</button>
       <p id="z-status" class="hint" role="status"></p>
     </section>
+    <section class="hs-card" aria-labelledby="h-yt">
+      <h2 id="h-yt">YouTube</h2>
+      <fieldset class="yt-engine">
+        <legend>How Clearslip removes YouTube's ads</legend>
+        <label><input type="radio" name="yt-engine" value="ubo" checked> <span><b>uBlock Origin's rules</b> <span class="hint">Kept up by the people who do this daily.</span></span></label>
+        <label><input type="radio" name="yt-engine" value="own"> <span><b>Clearslip's own script</b> <span class="hint">Try this when videos stall or an ad gets through.</span></span></label>
+      </fieldset>
+      <label class="check"><input id="yt-ask" type="checkbox" checked> <span><b>Ask again when YouTube refuses a video</b> <span class="hint">Asks for the same video in a form without ads. YouTube's terms don't allow it. With this off, a refused video stays refused until you pause Clearslip on YouTube.</span></span></label>
+      <p id="yt-status" class="hint" role="status"></p>
+    </section>
     <section class="hs-card" aria-labelledby="h-keep">
       <h2 id="h-keep">Your settings</h2>
       <p class="hint">Sites you paused and things you hid. Export them before you move Clearslip to another folder, PC or Chrome profile, then import the file there. Import only adds; it never removes anything.</p>
@@ -50,6 +60,7 @@
       <h2 id="h-about">About Clearslip</h2>
       <p>Clearslip blocks ads and trackers using the EasyList and EasyPrivacy filter lists plus Clearslip's own small Singapore list, removes YouTube's own ads, and shows what it blocked on each page. It collects nothing and sends nothing. If you said yes to the daily check when you installed it, Windows looks once a day for a newer version; that only downloads.</p>
       <p>Filter rules: The EasyList authors (<a href="https://easylist.to/" target="_blank" rel="noopener">easylist.to</a>), CC BY-SA 3.0, for EasyList and EasyPrivacy. The Singapore list is by Vincent Wesley, MIT.</p>
+      <p>YouTube rules and the code that runs them: <a href="https://github.com/gorhill/uBlock" target="_blank" rel="noopener">uBlock Origin</a> by Raymond Hill and the uBlock Origin contributors, GPLv3 (<a href="ubo/LICENSE" target="_blank">licence</a>). That makes this copy of Clearslip GPLv3 as a whole: you may pass it on, with its source, which is offered beside every download. Clearslip's own code by itself is MIT. The Vin's Atelier logo and the character art are not part of either licence.</p>
     </section>
   </main>
   <footer>
@@ -76,9 +87,11 @@
         <i></i>
         <b class="spark"></b><b class="spark"></b><b class="spark spark--sm"></b><b class="spark spark--sm"></b>
       </div>
+      <!-- artwork: all rights reserved, see NOTICE.md -->
       <div class="creator__art" aria-hidden="true">
         <img src="creator.webp" alt="" width="456" height="613" loading="lazy" decoding="async">
       </div>
+      <!-- /artwork -->
       <div class="creator__text">
         <p class="creator__eyebrow">Made by</p>
         <p class="creator__name"><span>Vin</span></p>
@@ -99,6 +112,7 @@
   </div>
 </section>
   <div class="studio-signoff">
+    <!-- artwork: all rights reserved, see NOTICE.md -->
     <a href="https://vwesley.dev" class="brand" data-logo-link title="Drag sideways to resize" target="_blank" rel="noopener">
       <svg class="brand-logo" role="img" aria-label="Vin's Atelier" viewBox="0 324 1707.4 432" preserveAspectRatio="xMinYMin slice" focusable="false">
         <defs>
@@ -128,7 +142,9 @@
         </g></g>
       </svg>
     </a>
+    <!-- /artwork -->
     <p><span>Copyright 2026 Vin's Atelier.</span> <span>Designed and built by Vin.</span></p>
+    <!-- artwork: all rights reserved, see NOTICE.md -->
     <p>Logo by <a href="https://www.instagram.com/portus_workstation/" target="_blank" rel="noopener noreferrer">@portus_workstation</a>
       / <a href="https://www.instagram.com/wason25_pz/" target="_blank" rel="noopener noreferrer">@wason25_pz</a></p>
     <p class="logo-label" id="logo-size-h">Logo</p>
@@ -137,6 +153,7 @@
       <label><input type="radio" name="logo-form" value="middle" checked data-logo-form /><span>Middle</span></label>
       <label><input type="radio" name="logo-form" value="long" data-logo-form /><span>Long</span></label>
     </div>
+    <!-- /artwork -->
   </div>
   </footer>
   <script src="sidepanel.js"></script>

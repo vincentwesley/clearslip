@@ -1,4 +1,5 @@
 // Pure helpers for YouTube video ads. No chrome.* or DOM here so they are unit-testable.
+import type { YoutubeChoice } from "./ytchoice";
 
 /** Keys YouTube uses for a video's ad schedule (pre-roll, mid-roll, the ad slots and their tracking). */
 export const AD_KEYS: readonly string[] = ["adPlacements", "adSlots", "playerAds", "adBreakHeartbeatParams"];
@@ -15,7 +16,10 @@ const isAdKey = (k: string): boolean => KEY_SET.has(k) || k.endsWith(ENFORCEMENT
 /** Sites where the video-ad script runs. `*://*.site/*` covers the bare host and every subdomain (www, m, music). */
 const VIDEO_SITES: readonly string[] = ["youtube.com", "youtube-nocookie.com"];
 
+/** Clearslip's own YouTube script. The id is the one every version has used, so an update never leaves a second copy. */
 export const VIDEO_SCRIPT_ID = "clearslip-video-ads";
+/** uBlock Origin's YouTube rules (dist/ubo/): one part in the page's own world, one beside it. */
+export const VIDEO_SCRIPT_IDS: readonly string[] = [VIDEO_SCRIPT_ID, "clearslip-video-page", "clearslip-video-dom"];
 
 /**
  * Renderers YouTube uses for ads and its own promotions in page data: feed, search and sidebar ads,
@@ -169,18 +173,25 @@ export function isYoutubeDataApi(url: unknown): boolean {
 /** youtube.com (www, m, music, ...) and youtube-nocookie.com, with subdomains. */
 export const isVideoSite = (host: string): boolean => VIDEO_SITES.some((s) => host === s || host.endsWith(`.${s}`));
 
-/** Registration for the video-ad script. Hosts the user switched off are excluded (with their subdomains, like the off switch). */
-export function videoAdScript(off: readonly string[]) {
+/**
+ * Registrations for the chosen YouTube engine. Hosts the user switched off are excluded (with their subdomains, like the off
+ * switch). Only one engine ever runs: two would keep reloading each other's videos.
+ */
+export function videoAdScripts(off: readonly string[], yt: YoutubeChoice) {
   const exclude = off.filter(isVideoSite).map((h) => `*://*.${h}/*`);
-  return {
-    id: VIDEO_SCRIPT_ID,
-    js: ["youtube.js"],
+  const once = yt.askAgain ? "" : "-once";
+  const common = {
     matches: VIDEO_SITES.map((s) => `*://*.${s}/*`),
     ...(exclude.length ? { excludeMatches: exclude } : {}),
     runAt: "document_start" as const,
-    world: "MAIN" as const,
     allFrames: true,
     matchOriginAsFallback: true, // about:blank / srcdoc / blob frames of YouTube get the hooks too (Chrome 119+; manifest minimum is 121)
     persistAcrossSessions: true,
   };
+  const [own, page, dom] = VIDEO_SCRIPT_IDS;
+  if (yt.engine === "own") return [{ ...common, id: own, js: [`youtube${once}.js`], world: "MAIN" as const }];
+  return [
+    { ...common, id: page, js: [`ubo/page${once}.js`], css: ["ubo/page.css"], world: "MAIN" as const },
+    { ...common, id: dom, js: [`ubo/dom${once}.js`], world: "ISOLATED" as const },
+  ];
 }

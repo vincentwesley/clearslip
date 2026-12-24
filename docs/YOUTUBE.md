@@ -4,7 +4,28 @@ Clearslip is for Vin's own use and is coming off the Chrome Web Store (Vin's dec
 ad-blocker checks goes against YouTube's Terms of Service, so this part stays out of any store build, and using it
 carries a small risk to the Google account you watch with. Pause Clearslip on YouTube (popup switch) to turn it all off.
 
-## What it does
+## Two scripts, one at a time (2.0.0)
+| | uBlock Origin's rules (the default) | Clearslip's own |
+|---|---|---|
+| Where | `vendor/ubo/`, built into `dist/ubo/` (GPL-3.0) | `src/youtube.ts` (MIT) |
+| Who fixes it | The uBlock Origin volunteers, on 33 different days in the last 7 months. `npm run ubo:update` brings their newest rules in | We do |
+| Ads in the feed, search, sidebar | Hidden on the page, by EasyList's rules | Deleted from YouTube's data, then hidden as well |
+| When YouTube refuses a video | Asks again as the web player's "channel" page or with other player settings, by changing one of YouTube's own inline scripts before it runs | Asks again the same ways, by changing the request as it is sent |
+
+The side panel has the choice under "YouTube", with **"Ask again when YouTube refuses a video"**. With that off, both only take ads out of what YouTube sends; neither ever changes a request. Premium accounts are left alone: Clearslip's own script stops altogether, and uBlock Origin's looks for the Premium logo before it asks again and otherwise only deletes ad entries, which Premium pages don't have.
+
+They never run together: each would reload the other's videos.
+
+### Bringing in newer rules
+```
+git clone --depth 1 https://github.com/gorhill/uBlock
+git clone --depth 1 https://github.com/uBlockOrigin/uAssets
+npm run ubo:update -- uBlock uAssets
+npm run check && npm run test:e2e
+```
+It prints every rule that came and went. Read them. The build stops when a rule uses a scriptlet or a list condition it doesn't know. **Never bring in a rule with a date in it** (see `requests()` in `scripts/ubo-build.ts`): uBlock Origin updates itself daily, this copy doesn't.
+
+## What Clearslip's own script does
 All of it is in `src/youtube.ts` (runs inside YouTube's own pages) with pure helpers in `src/lib/ytads.ts` and
 `src/lib/ytplay.ts`. It stores nothing and sends nothing.
 
@@ -30,11 +51,12 @@ YouTube gets its data unchanged.
 
 ## Where the techniques come from
 Watching how maintained, public filter lists handle YouTube (uBlock Origin's "Quick fixes" list, read 2026-12-11).
-Only the ideas and YouTube's own API values were used. uBlock Origin's code is GPL and is never copied here; every
-line in `src/` is Clearslip's own MIT code. Keep it that way (CLAUDE.md).
+Only the ideas and YouTube's own API values were used for `src/youtube.ts`. uBlock Origin's code is GPL and stays in
+`vendor/ubo/`; every line in `src/` is Clearslip's own MIT code. Keep it that way (CLAUDE.md).
 
 ## When YouTube breaks it again
 YouTube changes this every few weeks. In order:
+0. Try the other script (side panel, "YouTube"), then `npm run ubo:update` as above.
 1. Update: double-click `update.cmd`, then press the reload arrow on Clearslip in `chrome://extensions`.
 2. Check on real YouTube from your PC: `npm run test:yt` (headless; skips if YouTube shows a captcha).
 3. If a new refusal shape appears, compare it with `playability()` in `src/lib/ytplay.ts`; if a new no-ads request
@@ -43,7 +65,7 @@ YouTube changes this every few weeks. In order:
 4. Meanwhile, "Pause on YouTube" in the popup gets videos playing (with ads).
 
 ## Known limits
-- Not yet confirmed on real YouTube (1.4.0 was built in a cloud session that cannot open YouTube). First check: Vin's
+- Neither script is confirmed on real YouTube yet (both were built in a cloud session that cannot open YouTube). First check: Vin's
   Chrome, a few videos, a reload, a Short.
 - Reloading drops a playlist's side panel position in some cases; the video itself plays.
 - Ads YouTube stitches into the video stream (SSAP) and sponsor segments a creator records can't be removed.

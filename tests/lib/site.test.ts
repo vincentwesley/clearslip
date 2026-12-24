@@ -41,7 +41,11 @@ describe("rules", () => {
     });
   });
   it("numbers rules from 1 and is deterministic", () => {
-    expect(siteRules(["a.com", "b.com"]).map((r) => r.id)).toEqual([1, 2]);
+    expect(siteRules(["a.com", "b.com"]).map((r) => r.id)).toEqual([1, 2, 1001]);
+    expect(siteRules([])).toEqual([]);
+  });
+  it("also allows what a paused page asks for before Chrome counts the page as loaded", () => {
+    expect(siteRules(["a.com", "b.com"]).at(-1)).toEqual({ id: 1001, priority: 100, action: { type: "allow" }, condition: { initiatorDomains: ["a.com", "b.com"] } });
   });
   it("withSite adds, removes, dedupes, sorts and drops invalid entries", () => {
     expect(withSite(["b.com", "bad host"], "a.com", true).off).toEqual(["a.com", "b.com"]);

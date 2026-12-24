@@ -20,7 +20,7 @@ if (!url) {
   const { version, files } = installerFiles();
   const data = zip(files);
   // Everything needed to build the same Clearslip, as the lists' and (from 2.0) uBlock Origin's licences ask.
-  const tracked = execFileSync("git", ["ls-files", "-z", "--", "src", "static", "lists", "scripts", "installer", "tests", "*.json", "*.jsonc", "*.ts", "*.js", ".nvmrc", "LICENSE", "THIRD_PARTY_NOTICES.md", "README.md", "docs/PRIVACY.md"], { encoding: "utf8", maxBuffer: 1e8 });
+  const tracked = execFileSync("git", ["ls-files", "-z", "--", "src", "static", "lists", "vendor", "scripts", "installer", "tests", "*.json", "*.jsonc", "*.ts", "*.js", ".nvmrc", "LICENSE", "NOTICE.md", "THIRD_PARTY_NOTICES.md", "README.md", "docs/PRIVACY.md"], { encoding: "utf8", maxBuffer: 1e8 });
   const source = Object.fromEntries(tracked.split("\0").filter(Boolean).map((f) => [`clearslip-${version}/${f}`, readFileSync(f)]));
   const dir = `site/${folder}`;
   mkdirSync(dir);

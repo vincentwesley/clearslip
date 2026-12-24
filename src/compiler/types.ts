@@ -32,6 +32,8 @@ export interface DnrCondition {
   domainType?: "firstParty" | "thirdParty";
   initiatorDomains?: string[];
   excludedInitiatorDomains?: string[];
+  requestMethods?: string[];
+  excludedRequestMethods?: string[];
   requestDomains?: string[];
 }
 
@@ -59,6 +61,8 @@ export interface Filter {
   badfilter: boolean;
   document: boolean; // exception with $document -> allowAllRequests
   redirect?: { file: string; rule: boolean }; // `$redirect` / `$redirect-rule`: our surrogate (static/surrogates/<file>)
+  methods?: string[]; // `$method=get|post`
+  notMethods?: string[];
   removeParam?: string; // `$removeparam=name`
 }
 

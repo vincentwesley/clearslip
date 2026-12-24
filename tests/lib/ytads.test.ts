@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AD_KEYS, AD_RENDERERS, isAdItem, isVideoSite, isYoutubeDataApi, isYoutubeApi, isPremium, mightBePremium, mightHaveAds, pruneAds, videoAdScript } from "../../src/lib/ytads";
+import { AD_KEYS, AD_RENDERERS, isAdItem, isVideoSite, isYoutubeDataApi, isYoutubeApi, isPremium, mightBePremium, mightHaveAds, pruneAds, videoAdScripts } from "../../src/lib/ytads";
 
 describe("pruneAds", () => {
   it("removes the ad schedule at the top level and keeps the video", () => {
@@ -180,9 +180,11 @@ describe("pruneAds fails open", () => {
   });
 });
 
-describe("videoAdScript", () => {
-  it("runs early in the page's own world on YouTube", () => {
-    expect(videoAdScript([])).toEqual({
+describe("videoAdScripts", () => {
+  const own = { engine: "own", askAgain: true } as const;
+  const ubo = { engine: "ubo", askAgain: true } as const;
+  it("runs Clearslip's own script early in the page's own world on YouTube", () => {
+    expect(videoAdScripts([], own)).toEqual([{
       id: "clearslip-video-ads",
       js: ["youtube.js"],
       matches: ["*://*.youtube.com/*", "*://*.youtube-nocookie.com/*"],
@@ -191,15 +193,20 @@ describe("videoAdScript", () => {
       allFrames: true,
       matchOriginAsFallback: true,
       persistAcrossSessions: true,
-    });
+    }]);
   });
-  it("excludes YouTube hosts the user switched off, with subdomains, and ignores other sites", () => {
-    expect(videoAdScript(["example.com", "youtube.com", "m.youtube.com", "music.youtube.com", "www.youtube-nocookie.com", "notyoutube.com"]).excludeMatches).toEqual([
-      "*://*.youtube.com/*",
-      "*://*.m.youtube.com/*",
-      "*://*.music.youtube.com/*",
-      "*://*.www.youtube-nocookie.com/*",
-    ]);
+  it("runs uBlock Origin's rules in the page and beside it, and never both engines", () => {
+    const got = videoAdScripts([], ubo);
+    expect(got.map((s) => [s.world, ...s.js])).toEqual([["MAIN", "ubo/page.js"], ["ISOLATED", "ubo/dom.js"]]);
+    expect(got.some((s) => s.id === "clearslip-video-ads")).toBe(false);
+  });
+  it("uses the files that never ask again when that is switched off", () => {
+    expect(videoAdScripts([], { ...own, askAgain: false }).flatMap((s) => s.js)).toEqual(["youtube-once.js"]);
+    expect(videoAdScripts([], { ...ubo, askAgain: false }).flatMap((s) => s.js)).toEqual(["ubo/page-once.js", "ubo/dom-once.js"]);
+  });
+  it.each([own, ubo])("excludes YouTube hosts the user switched off, with subdomains, and ignores other sites ($engine)", (yt) => {
+    for (const s of videoAdScripts(["example.com", "youtube.com", "m.youtube.com", "music.youtube.com", "www.youtube-nocookie.com", "notyoutube.com"], yt))
+      expect(s.excludeMatches).toEqual(["*://*.youtube.com/*", "*://*.m.youtube.com/*", "*://*.music.youtube.com/*", "*://*.www.youtube-nocookie.com/*"]);
   });
 });
 
