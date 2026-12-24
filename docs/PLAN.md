@@ -1,13 +1,15 @@
 # Clearslip 2: plan
 
-Written 2026-12-24. Planning only: nothing below is built yet. Evidence and links: [RESEARCH.md](RESEARCH.md), section "2026-12-24". The first plan, finished with 1.3.0, is in [PLAN-1.0.md](PLAN-1.0.md).
+Written 2026-12-24, updated the same day with Vin's answers. Planning only: nothing below is built yet. Evidence and links: [RESEARCH.md](RESEARCH.md), section "2026-12-24". What the law says: [legal-notes.md](legal-notes.md). The first plan, finished with 1.3.0, is in [PLAN-1.0.md](PLAN-1.0.md).
 
 ## In short
 Clearslip becomes a private-use ad blocker for Vin and a few friends, on Chrome and Edge on Windows, off the Chrome Web Store. It already blocks ads and trackers on ordinary sites about as well as uBlock Origin Lite in our own benchmark. What it lacks is a YouTube part that is fixed quickly every time YouTube changes, and an install and update that needs no developer tools.
 
+**What comes first:** how well it works for Vin and his friends. It is never published in a store, never promoted, and there is no public case study (Vin, 24 Dec). Nothing in the plan is shaped by how it would look in public.
+
 Three changes do most of the work:
-1. **Use the YouTube rules that uBlock Origin's volunteers maintain**, instead of rewriting each fix ourselves. This needs Clearslip's builds to be GPLv3 (decision 1).
-2. **Deliver YouTube fixes on their own**, as a small file the extension picks up by itself, separate from full versions (decision 2).
+1. **Use the YouTube rules that uBlock Origin's volunteers maintain**, instead of rewriting each fix ourselves. This makes Clearslip's builds GPLv3 (decision 1: yes).
+2. **Deliver YouTube fixes on their own**, as a small file the extension picks up by itself, separate from full versions (decision 2: yes).
 3. **Install once from a zip**, with no Node or Git, then update without anyone doing anything.
 
 ## Goals
@@ -20,11 +22,13 @@ Three changes do most of the work:
 ## Not in this plan
 - **A promise that YouTube never notices.** Nobody can make it; see "How well this can hold".
 - **Faking ad views or clicks.** That would be ad fraud. Clearslip only removes or skips ads.
-- Getting past captchas, sign-in, age checks, private videos, copy protection, or Premium features such as downloads and background play.
+- Getting past captchas, sign-in, age checks, paywalls, private videos, copy protection, or Premium features such as downloads and background play. These are the clearest legal lines ([legal-notes.md](legal-notes.md)), so no list or rule that does any of this is ever added.
+- **Rewriting YouTube's own program files.** AdGuard's desktop apps do it and "Strong mode" below could, but changing a site's program code is what the German ad blocker case is about. Clearslip changes the data that lists the ads, never the player's code.
+- A public case study, a store page or a project page.
 - Sponsor segments that creators read out themselves (SponsorBlock does this well).
 - The YouTube phone and TV apps: a browser extension can't reach them.
 - A Firefox version. uBlock Origin already works at its best there, so Clearslip would only be a weaker copy.
-- Any extension store, advertising the project, or making money from it.
+- Any extension store, advertising the project, or taking money for it in any form, donations included.
 
 ## How well this can hold
 What the sources show:
@@ -40,14 +44,27 @@ What we infer from that:
 
 Backup for a bad week: Firefox with uBlock Origin.
 
-## What leaving the store changes
-| Now possible | Still not possible |
-|---|---|
-| YouTube fixes go out in minutes, with no review | Chrome still only allows Manifest V3, so requests can't be rewritten in flight, only blocked, redirected or patched inside the page |
-| Chrome's `userScripts` API can run a fix that arrived after install | Each person must turn on Developer mode, and "Allow User Scripts" for those fast fixes |
-| The receipt can use Chrome's debug-only rule matching for exact results | Chrome doesn't update unpacked extensions by itself; we have to |
-| | One-click install from a website: on Windows, off-store installs need a company-managed PC |
-| | YouTube's terms still apply, store or not |
+## Using the freedom of not publishing
+A store version has to pass review, do one narrow thing, ask for few permissions and carry all its code inside the package. None of that applies here. This is what we take from it, best value first:
+
+| What we can do now | What it gives | What it costs in safety, and what we do about it | When |
+|---|---|---|---|
+| Run a YouTube fix that arrived after install (`userScripts`) | A fix in hours, with no review and no reinstall | Downloaded code runs inside YouTube pages. Only for YouTube addresses, only from our own address, signed, merged by Vin, undone by itself if it breaks videos | M3 |
+| Full YouTube scriptlets that change how a video is asked for | The part that ends "Something went wrong" and the fake buffering | Breaks YouTube's terms, and is the one legally unsettled part. Own switch in settings | M2 |
+| **Strong mode:** clean YouTube's answers before the page receives them (`chrome.debugger`) | Nothing changed inside the page, so there is nothing there for YouTube's scripts to find (its servers still see that no ad played). The nearest thing left to what the old uBlock Origin could do. **Tried on Chrome 159: works**, see below | A very powerful permission, which can read everything in a tab it is attached to. Only ever attached to YouTube tabs, off by default, tried on Vin's PC first | M4, kept only if it beats the normal mode |
+| Refresh the ordinary ad lists daily | Other sites stay fixed between versions. Today a list is as old as the last build | Rules only, no code. A broken list is refused and the old one stays | M5 |
+| Several jobs in one extension: ads, cookie notices, empty boxes, YouTube clutter such as Premium pop-ups and the Shorts shelf | One install instead of four | None of note. Each is a switch; ads on, the rest off | M5 |
+| Exact receipt through Chrome's debug-only rule matching | Right counts per rule instead of our own reconstruction | None: works only for unpacked extensions, which this is | M5 |
+| No shared fingerprint: each install gets its own random names for anything a page could look for | A site can't test for "Clearslip" | None | M1 |
+
+**Strong mode, what our test showed** (24 Dec, Chrome 159 on Linux, a stand-in page, not real YouTube): the ad list was gone from the page and from later data before the page's own code saw either. Three limits: the *first* page in a new tab loads before Clearslip can attach, so the normal mode still has to handle that one; it added about 0.13 seconds to a 0.9 MB answer; and Chrome shows a "started debugging this browser" bar on every tab unless Chrome is started from a shortcut with a special switch. The installer can make that shortcut, but the bar also warns about *other* extensions using the same power, so hiding it is each person's choice.
+
+**Looked at and turned down**
+- *Managing friends' browsers with company policies.* It would bring silent installs and updates, and request blocking as in the old uBlock Origin. Google says it needs a PC joined to a company domain, and it would give Vin control over his friends' browsers.
+- *Taking uBlock Origin's lists straight from its servers, as uBlock Origin does.* Faster still, and Vin wouldn't need to tap anything. It would run changes nobody here has seen, against decision 4. Worth another look if the taps become a chore.
+- *A Chrome of our own.* A browser needs security fixes every week; no hobby project should take that on.
+
+**Still not possible, store or not:** Chrome only allows Manifest V3; each person must turn on Developer mode, and "Allow User Scripts" for fast fixes; Chrome never updates such an extension by itself, so we do; and YouTube's terms still apply.
 
 ## Architecture
 | Part | What it is | State |
@@ -56,9 +73,10 @@ Backup for a bad week: Firefox with uBlock Origin.
 | Hiding rules | CSS, text-matching rules, "Hide something on this page" | Built (text matching is in PR #4). M5 adds layout repairs |
 | YouTube engine | Two engines behind one switch: `upstream` (uBlock Origin's scriptlets and YouTube rules, built from a pinned commit) and `own` (today's `src/youtube.ts`). Only one ever runs, because two would keep reloading each other's videos | `own` built, `upstream` M2 |
 | Fix packs | One versioned file holding the YouTube rules, applied through `userScripts`, for YouTube addresses only. The packaged copy is the baseline when no pack is present | M3 |
+| Strong mode | Cleans YouTube's data on its way in, through `chrome.debugger`. An extra layer over either engine | Experiment in M4 |
 | Safety net | Handles an ad that gets through | M4 |
 | Health | Knows whether YouTube is fine, slow, leaking ads or refusing, and shows it in the popup | Basic version M1, full M4 |
-| Installer and updater | A zip with two double-click files | M1 |
+| Installer and updater | A zip with three double-click files | M1 |
 | Popup, receipt, pause | As today | Built |
 
 GPL code lives in `vendor/ubo/` with its own notices, and is not mixed into `src/`. Clearslip's own code stays MIT; a built Clearslip that includes the vendor folder is GPLv3 as a whole.
@@ -66,7 +84,7 @@ GPL code lives in `vendor/ubo/` with its own notices, and is not mixed into `src
 ## YouTube: the approach and its fallbacks
 Each step runs only when the one above it failed.
 1. **No ads scheduled.** The ad list is removed from YouTube's data before the player reads it, and the video is requested in a form that carries no ads.
-2. **Refused or stuck.** On "Something went wrong" or a fake-buffering stall, the same video is reloaded at the same second with the next known request form. At most a few tries, never a loop. Playlists keep their place. A captcha is left for the person.
+2. **Refused or stuck.** On "Something went wrong" or a fake-buffering stall, the same video is reloaded at the same second with the next known request form. At most a few tries, never a loop. Playlists keep their place. A captcha is left for the person. This is the legally unsettled part, so it has its own switch; with it off, step 3 takes over.
 3. **An ad plays anyway.** Mute it, cover it with a plain "Skipping an ad" panel, and jump to its end or press YouTube's own Skip button.
 4. **An ad stitched into the video.** Where YouTube's own player labels it as an ad, jump past it (uBlock Origin does this today). Where it isn't labelled, it plays, and the popup says so.
 5. **Nothing works.** The popup says "YouTube is blocking playback", offers "Pause on YouTube", and looks for a fix pack right away.
@@ -79,7 +97,7 @@ Rules that keep it hard to notice and safe:
 - Clearslip and another ad blocker shouldn't both run on YouTube. The popup warns if a second one seems to be active.
 
 ## Noticing a break and fixing it fast
-1. **Upstream watcher.** A scheduled GitHub job checks uBlock Origin's YouTube rules every 6 hours. On a change it builds a new fix pack, runs the tests, and opens one pull request that shows the difference in plain text. Free on a public repo. It commits under the vincentwesley identity, like every commit here. A scheduled job needs Vin's OK, and a yes to decision 4 is that OK.
+1. **Upstream watcher.** A scheduled GitHub job checks uBlock Origin's YouTube rules every 6 hours. On a change it builds a new fix pack, runs the tests, and opens one pull request that shows the difference in plain text. It costs a minute or so of GitHub's free time per check, on a public or a private repo. It commits under the vincentwesley identity, like every commit here. A scheduled job needs Vin's OK, and his yes to decision 4 is that OK.
 2. **Release.** Vin taps Merge, and the pack is published (decision 4). A bad pack is undone by reverting that merge.
 3. **Delivery.** Clearslip checks for a new pack every 6 hours, and at once (at most every 15 minutes) when YouTube fails. It applies without a restart.
 4. **Rollback on the PC.** The last pack that worked is kept. If a new one makes videos fail that played before, Clearslip goes back to it and says so.
@@ -87,7 +105,7 @@ Rules that keep it hard to notice and safe:
 
 uBlock Origin Lite packages its YouTube fixes a median of 2.7 days (up to 7.6) after they're written, before store review. A same-day tap beats that.
 
-A pack can only run on YouTube addresses, has a size limit and a minimum engine version, and comes over HTTPS from this repo only. It still runs code inside YouTube pages, so whoever controls the GitHub account controls it: two-step sign-in on that account is a must, and only merged, reviewed packs are published.
+A pack can only run on YouTube addresses, has a size limit and a minimum engine version, is signed so that a swapped or edited file is refused, and comes over HTTPS from one address only (decision 3). It still runs code inside YouTube pages, so whoever controls the GitHub account and the signing key controls it: two-step sign-in on that account is a must, the key is stored only as a secret (one step for Vin in M3), and only merged, reviewed packs are published.
 
 ## Other sites
 - Add uBlock Origin's own filter lists and scriptlets, which cover most "please turn off your ad blocker" walls that EasyList alone misses.
@@ -97,16 +115,19 @@ A pack can only run on YouTube addresses, has a size limit and a minimum engine 
 
 ## Privacy
 - Clearslip sends nothing about the person: no history, no addresses, no identifier, no counts.
-- With decision 2 it makes one kind of request: downloading the fix pack from GitHub, with no cookies and nothing added to the address. GitHub sees an IP address, as with any download. A switch turns it off.
-- The updater downloads releases from GitHub in the same way.
+- It makes one kind of request: downloading fix packs, and later list updates, with no cookies and nothing about the person in the address. The host sees an IP address, as with any download. A switch turns it off.
+- The updater downloads new versions in the same way.
+- No log of who downloads what is kept on purpose. If friends get a shared code for the download, it is the same code for everyone, so it identifies nobody.
 - `docs/PRIVACY.md` changes in the same pull request that adds the first request, not after.
 
 ## Install and update on Windows
 **Install, once (about 4 steps):**
-1. Download `Clearslip.zip` from the latest GitHub release and unzip it.
+1. Download `Clearslip.zip` from the link Vin sends and unzip it.
 2. Double-click `Install Clearslip.cmd`. It copies Clearslip to a fixed folder in the user's own profile (no admin rights), copies that path, and opens the extensions page.
 3. Turn on Developer mode, press Load unpacked, paste the path.
 4. On Clearslip's details page, turn on "Allow User Scripts" (from M3).
+
+The installer first says, in two sentences, that this breaks YouTube's terms and that YouTube may act on the account used.
 
 Windows may warn about the unsigned file. Removing that warning needs a paid certificate, so we don't.
 
@@ -130,45 +151,70 @@ Vin's part is a 5-minute checklist per full version: five videos, one playlist, 
 ## Milestones
 Each one ships on its own and is useful by itself.
 
-**M1. Works today, installs easily (1.5).** The YouTube fix from PR #4 confirmed on real YouTube; Premium accounts left alone; YouTube status in the popup; Export and Import; the zip with install, update and uninstall; self-reload; fixed ID.
+**M1. Works today, installs easily (1.5).** The YouTube fix from PR #4 confirmed on real YouTube; Premium accounts left alone; YouTube status in the popup; Export and Import; the zip with install, update and uninstall, with the notice about YouTube's terms; self-reload; fixed ID; names no page can test for.
 *Done when* a PC with no Node or Git goes from download to an ad-free video, and moves from 1.5.0 to 1.5.1 with no click and its settings intact.
 
 **M2. Upstream YouTube engine (2.0).** uBlock Origin's YouTube rules and scriptlets built in from a pinned commit; GPLv3 notices; the engine switch.
 *Done when* every stand-in page passes on both engines, and a week on Vin's PC shows no more leaks or stalls than uBlock Origin Lite.
-*Needs decision 1.* On a no, M2 becomes bringing our own engine up to date (stall detection, embeds, playlists), and each later fix takes a coding session.
+The switch for asking again after a refusal is part of this.
 
-**M3. Fix packs (2.1).** The pack format, the watcher, publishing, delivery and rollback.
-*Done when* a test pack merged on GitHub reaches an installed Clearslip with no restart, and a deliberately broken one is rolled back by itself.
-*Needs decisions 1 to 4.* Unknown to settle first: whether every upstream YouTube rule behaves the same when run through `userScripts`; if one doesn't, it waits for a full version.
+**M3. Fix packs (2.1).** The pack format, signing, the watcher, publishing, delivery and rollback.
+*Done when* a test pack merged on GitHub reaches an installed Clearslip with no restart, and a deliberately broken one is rolled back by itself. An edited pack is refused.
+*Needs Vin's answer on public or private first.* Unknown to settle first: whether every upstream YouTube rule behaves the same when run through `userScripts`; if one doesn't, it waits for a full version.
 
-**M4. Safety net (2.2).** Steps 3 and 4 of the fallback list, full health states, a better problem report.
-*Done when* a leaked ad on a stand-in page is muted, covered and skipped within a second, and normal videos are never touched in a one-hour run.
+**M4. Safety net and Strong mode (2.2).** Steps 3 and 4 of the fallback list, full health states, a better problem report, and Strong mode as an experiment.
+*Done when* a leaked ad on a stand-in page is muted, covered and skipped within a second, and normal videos are never touched in a one-hour run. Strong mode stays only if a week on Vin's PC shows fewer stalls or leaks than without it; otherwise it is removed, permission included.
 
-**M5. Everything else on the web (2.3).** uBlock Origin's lists and scriptlets for other sites, optional annoyance lists, empty-box repairs for CNA and Mothership, frame and keyboard support in "Hide something".
+**M5. Everything else on the web (2.3).** uBlock Origin's lists and scriptlets for other sites, refreshed daily, optional annoyance and YouTube clutter lists, the exact receipt, empty-box repairs for CNA and Mothership, frame and keyboard support in "Hide something".
 *Done when* the benchmark is rerun against uBlock Origin Lite and Clearslip is level or better on blocked third parties with no broken page, and both news sites use the freed space.
 
-**M6. Finish (2.4).** Lower the page cost of the generic hiding rules (about 35 ms on a heavy page), a security review of the updater and packs, a one-page guide for friends with pictures.
+**M6. Finish (2.4).** Lower the page cost of the generic hiding rules (about 35 ms on a heavy page), a security review of the updater, packs and Strong mode, a one-page guide for friends with pictures.
 *Done when* the guide gets someone who has never installed an unpacked extension through without help.
 
 After M6: only YouTube fixes and real bugs.
 
 ## Nullroute (EXT-21)
-Fold it into Clearslip. Clearslip was built from that very idea: its first plan carried the ID EXT-21, and the list compiler, element zapper, per-site switch, transparency receipt, Singapore list and benchmark against uBlock Origin Lite and AdGuard all exist here. A second project would rebuild the same thing. One piece is new, a filter for low-quality results in Google and Bing. It doesn't help with ads, so it stays out unless Vin wants it later.
+Folded into Clearslip (decision 5: yes). Clearslip was built from that very idea: its first plan carried the ID EXT-21, and the list compiler, element zapper, per-site switch, transparency receipt, Singapore list and benchmark against uBlock Origin Lite and AdGuard all exist here. One piece is new, a filter for low-quality results in Google and Bing. It doesn't help with ads, so it stays out unless Vin wants it later. Nothing is deleted.
 
-## Decisions for Vin
-| # | Question | Recommended | Why, and the other choice |
-|---|---|---|---|
-| 1 | Use uBlock Origin's GPLv3 code and lists for YouTube and more? | **Yes** | Fixes made by people who do this daily and tested by a very large user base, instead of a coding session on each of about 33 days in 7 months. Cost: built versions become GPLv3, their source must be available to whoever gets a copy, and the YouTube part is no longer all our own work. Otherwise: stay all-MIT and slower to recover |
-| 2 | May Clearslip download its YouTube fix file? | **Yes, with an off switch** | Today it makes no requests at all. Without this, every YouTube fix waits for a full update |
-| 3 | Public or private repo? | **Keep it public, and don't promote it** | Friends and the updater can download with no account, GitHub's checks stay free, and GPL source is covered. Cost: anyone can read it, YouTube included. Private instead means adding each friend on GitHub or sending zips by hand, no automatic fixes, and limited checks. A middle way is a private repo plus a public one with only the built files and their source |
-| 4 | Who releases a YouTube fix? | **Vin, with one tap on Merge** | Nothing reaches friends' browsers unseen. Otherwise: publish by itself when the tests pass, which is faster but runs someone else's change unread |
-| 5 | Fold Nullroute into Clearslip? | **Yes** | Same idea, already built here |
+## Decisions
+Vin chose all five recommendations on 24 Dec 2026 ("Go with all five").
 
-If the answers are yes, M1 also updates `CLAUDE.md`, which today forbids GPL code and any network request, and its "Done when" line, to: *Clearslip installs from a zip on a PC with no developer tools, updates itself, plays YouTube without ads on Vin's PC for two weeks in a row with every break fixed within two days, and leaves no empty ad columns on CNA and Mothership.*
+| # | Decision | What it means |
+|---|---|---|
+| 1 | **Use uBlock Origin's GPLv3 code and lists** for YouTube and more | Fixes made by people who do this daily, instead of a coding session on each of about 33 days in 7 months. Built versions become GPLv3: whoever gets a copy gets its source too, and may pass both on. The YouTube part is no longer all our own work |
+| 2 | **Clearslip may download its fix files**, with an off switch | It makes no requests today. Without this, every YouTube fix waits for a full version |
+| 3 | **Keep the repo public, unpromoted** | **Reopened, see below** |
+| 4 | **Vin taps Merge to release each YouTube fix** | Nothing reaches friends' browsers unseen |
+| 5 | **Fold Nullroute in** | Same idea, already built here |
+
+What he added the same day: take full advantage of not publishing, break no laws, put the quality of his private use first, and make no case study if that is a grey area. A write-up of getting past YouTube's checks is a grey area, so it is out.
+
+### Decision 3 again: public or private?
+We now recommend **private**. Until Vin answers, the repo stays as it is.
+
+| | Public, unpromoted (his first choice) | Private, with an unlisted download link (recommended now) |
+|---|---|---|
+| Fits "we are not publishing it" | No. A public repo with downloads is published | Yes |
+| Law | The tool is on offer to everyone, which is what rules on getting around protections aim at | Handing it to friends can still count as "providing" it, so the rule isn't avoided, but far less is offered to far fewer people |
+| YouTube | Can read each fix the day it lands, and can ask GitHub to take the repo down | Can still read uBlock Origin's rules, which are public anyway |
+| Friends | Download from GitHub, no account | Open Vin's link, no account. **Same number of steps** |
+| Fixes | From GitHub | From the same link, just as fast |
+| Vin | Nothing to set up | Once: change the repo to private, and connect it to a free Cloudflare project that serves the zip, its source and the fixes |
+| GitHub's free checks | No limit | 2,000 minutes a month, shared with his other private repos |
+
+The reason to stay public was convenience for friends, and a link gives them the same. Adding friends to a private GitHub repo is not the way: on a personal account they could also change the code, and each would need an account.
+
+Before it goes private: the Chrome Web Store listing must be down, because its privacy policy link points into this repo, and the profile README links here too. "Report a problem" then copies its text to paste in a chat with Vin instead of opening a GitHub form. Copies someone already made stay out there; GitHub shows no forks.
+
+M1 can start before the answer. The download address is one setting.
+
+### What M1 also changes
+`CLAUDE.md` today forbids GPL code and any network request; both rules are rewritten to match decisions 1 and 2. Its "Done when" becomes: *Clearslip installs from a zip on a PC with no developer tools, updates itself, plays YouTube without ads on Vin's PC for two weeks in a row with every break fixed within two days, and leaves no empty ad columns on CNA and Mothership.* `STORE-LISTING.md`, `UPLOAD-GUIDE.md` and `store/` are marked as history.
 
 ## Legal and account notes
-Not legal advice.
-- YouTube's terms forbid circumventing or interfering with the service, and its help page says ad blocking breaks them. Everyone who installs Clearslip should be told that first, in the guide and in the installer.
-- Ad blockers are widely used and openly hosted, but the law isn't settled everywhere: a German case on ad blockers and copyright was reopened in 2025. Singapore's Copyright Act has rules on getting around access controls. We didn't find a ruling that applies them to ad blocking.
-- If GitHub or YouTube ever asks for the repo to come down, it comes down first and we talk after.
-- Filter lists and code keep their credits: The EasyList authors, and Raymond Hill and the uBlock Origin contributors.
+Full notes with sources: [legal-notes.md](legal-notes.md). Not legal advice. In short:
+- **Breaks YouTube's terms: yes.** The risk is to the account, up to suspension. Friends are told before they install.
+- **Against the law in Singapore: we found nothing that says so for ad blocking**, and no case that tests it. The unsettled part is asking YouTube for a video again after it refused one.
+- **Never for money.** Singapore's criminal offence here needs a commercial or financial motive, so nothing is ever charged or donated.
+- If GitHub, YouTube or anyone else asks for it to come down, it comes down first and we talk after.
+- Lists and code keep their credits: The EasyList authors, and Raymond Hill and the uBlock Origin contributors.
