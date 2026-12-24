@@ -12,7 +12,7 @@ How sure each point is: **Clear** = the text says so. **Unclear** = the text cou
 | Is using an ad blocker against the law in Singapore? | We found no law that says so and no case about it | Unclear, because untested |
 | Is asking YouTube for a video again after it refused one "getting around an access control"? | It could be argued. We found no ruling on it | **Unclear: the weakest point in the plan** |
 | Could it be a crime in Singapore? | That offence also needs "a commercial advantage or private financial gain". Clearslip must never earn or take money | Clear on the wording |
-| Does a private repo make the question go away? | No. Giving a tool to friends can count too. It makes the exposure much smaller | Clear on the wording |
+| Does a private repo make the question go away? | No. Giving a tool to friends can count too. It makes the exposure much smaller, which is why Vin chose private on 24 Dec | Clear on the wording |
 
 ## Breaking terms is not breaking the law
 YouTube's terms are a contract. They say not to "circumvent, disable, fraudulently engage with, or otherwise interfere with any part of the Service", and allow YouTube to suspend an account for material or repeated breach. Its help page says blocking ads breaks those terms. So this part is not a grey area: Clearslip on YouTube breaks the terms, and every friend is told that before installing. What usually follows is refused playback; the worst case in the terms is losing the Google account's access. We found no report of a ban for ad blocking, which proves nothing. The terms are under California law, with claims heard there.
@@ -62,7 +62,7 @@ Fix packs are builds too: each one names the source it was made from.
 
 ## Rules this sets for the build
 1. Never money: no price, donation, affiliate link or sponsor.
-2. Never promoted, no store, no project page, no case study.
+2. Private repo, unlisted download link. Never promoted, no store, no project page, no case study.
 3. Never paywalls, sign-in, age checks, Premium, copy protection or downloads.
 4. Change data that lists ads, never YouTube's program files.
 5. Never fake an ad view or click.
