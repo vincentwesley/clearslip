@@ -43,12 +43,14 @@ function Get-ClearslipVersion([string]$Folder) {
   try { return [version](Read-Json (Join-Path $Folder 'manifest.json')).version } catch { return $null }
 }
 
-# Every file below $Folder, as paths relative to it. Chrome keeps its own files in _metadata; those are not ours.
-function Get-RelativeFiles([string]$Folder) {
-  $base = (Resolve-Path -LiteralPath $Folder).ProviderPath.TrimEnd('\', '/')
-  foreach ($f in Get-ChildItem -LiteralPath $base -Recurse -File -Force) {
-    $rel = $f.FullName.Substring($base.Length + 1)
-    if ($rel -notmatch '^_metadata[\\/]') { $rel }
+# Every file below $Folder, as paths relative to it. Built up name by name: Windows can give the same folder two
+# spellings (C:\Users\ALEXAN~1 and C:\Users\Alexander), so cutting one off the front of the other goes wrong.
+# Chrome keeps its own files in _metadata; those are not ours.
+function Get-RelativeFiles([string]$Folder, [string]$Below = '') {
+  foreach ($item in Get-ChildItem -LiteralPath $Folder -Force) {
+    $rel = if ($Below) { Join-Path $Below $item.Name } else { $item.Name }
+    if (-not $item.PSIsContainer) { $rel }
+    elseif ($rel -ne '_metadata') { Get-RelativeFiles (Join-Path $Folder $item.Name) $rel }
   }
 }
 

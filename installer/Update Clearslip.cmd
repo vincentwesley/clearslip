@@ -9,5 +9,6 @@ if not exist "%CLEARSLIP%" (
 cd /d "%TEMP%"
 rem Started from PowerShell 7, Windows PowerShell would look for its own commands in the wrong place.
 set "PSModulePath="
-rem One line on purpose: Uninstall deletes the folder this file is in while it runs.
-powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%CLEARSLIP%" update %* & exit /b
+rem "(goto)" ends this file but not its last line: an update can replace this file while it runs, and Windows would
+rem carry on reading somewhere in the middle of the new one.
+(goto) 2>nul & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%CLEARSLIP%" update %*

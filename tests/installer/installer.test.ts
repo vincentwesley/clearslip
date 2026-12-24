@@ -242,6 +242,7 @@ describe.skipIf(!have)("installer", { timeout: 120_000 }, () => {
     expect(r.stdout + r.stderr).toContain("Load unpacked");
     r = cmd(path.join(root, "Update Clearslip.cmd"));
     expect(r.stdout + r.stderr).toContain("You have Clearslip 1.5.0");
+    expect(r.stderr).toBe("");
     r = cmd(path.join(root, "Uninstall Clearslip.cmd"));
     expect(r.stdout + r.stderr).toContain("Clearslip is gone from this PC.");
     expect(r.stderr).toBe("");
