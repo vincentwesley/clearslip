@@ -97,7 +97,7 @@ Rules that keep it hard to notice and safe:
 - Clearslip and another ad blocker shouldn't both run on YouTube. The popup warns if a second one seems to be active.
 
 ## Noticing a break and fixing it fast
-1. **Upstream watcher.** A scheduled GitHub job checks uBlock Origin's YouTube rules every 6 hours. On a change it builds a new fix pack, runs the tests, and opens one pull request that shows the difference in plain text. It costs a minute or so of GitHub's free time per check, on a public or a private repo. It commits under the vincentwesley identity, like every commit here. A scheduled job needs Vin's OK, and his yes to decision 4 is that OK.
+1. **Upstream watcher.** A scheduled GitHub job checks uBlock Origin's YouTube rules every 6 hours. On a change it builds a new fix pack, runs the tests, and opens one pull request that shows the difference in plain text. Each check takes about a minute, so about 120 minutes a month of the allowance his private repos share, and it can't start before 1 January. It commits under the vincentwesley identity, like every commit here. A scheduled job needs Vin's OK, and his yes to decision 4 is that OK.
 2. **Release.** Vin taps Merge, and the pack is published (decision 4). A bad pack is undone by reverting that merge.
 3. **Delivery.** Clearslip checks for a new pack every 6 hours, and at once (at most every 15 minutes) when YouTube fails. It applies without a restart.
 4. **Rollback on the PC.** The last pack that worked is kept. If a new one makes videos fail that played before, Clearslip goes back to it and says so.
@@ -143,7 +143,7 @@ Windows may warn about the unsigned file. Removing that warning needs a paid cer
 |---|---|
 | Cloud, every change | Unit tests, compiler against the Ghostery oracle, stand-in YouTube pages for each step of the fallback list, saved-data upgrades, fix pack accept, reject and roll back |
 | Cloud, real Chrome | Install, self-reload, "Allow User Scripts" on and off, script order. Works in the builder's cloud with Google Chrome 159 in a container |
-| GitHub's free Windows machines | The three `.cmd` files, folders with spaces, a second install over the first, uninstall |
+| GitHub's Windows machines, from 1 January and only when the `.cmd` files change | The three `.cmd` files, folders with spaces, a second install over the first, uninstall. A Windows minute costs more of the allowance than a Linux one ($0.010 against $0.006) |
 | Vin's PC only | Real YouTube (the cloud is refused, and automated visits get a bot check), signed-in accounts, Windows' warnings, real CNA and Mothership pages |
 
 Vin's part is a 5-minute checklist per full version: five videos, one playlist, one Short, one live stream, one embed, signed in and signed out.
@@ -151,16 +151,16 @@ Vin's part is a 5-minute checklist per full version: five videos, one playlist, 
 ## Milestones
 Each one ships on its own and is useful by itself.
 
-**M1. Works today, installs easily (1.5).** The YouTube fix from PR #4 confirmed on real YouTube; Premium accounts left alone; YouTube status in the popup; Export and Import; the zip with install, update and uninstall, with the notice about YouTube's terms; self-reload; fixed ID; names no page can test for.
-*Done when* a PC with no Node or Git goes from download to an ad-free video, and moves from 1.5.0 to 1.5.1 with no click and its settings intact.
+**M1. Works today, installs easily (1.5).** The YouTube fix from PR #4 confirmed on real YouTube; Premium accounts left alone; YouTube status in the popup; Export and Import; the zip with install, update and uninstall, with the notice about YouTube's terms; the `clearslip-files` Worker that serves it; checks that skip drafts and docs, to spare the allowance; self-reload; fixed ID; names no page can test for.
+*Done when* a PC with no Node or Git goes from the link to an ad-free video, and moves from 1.5.0 to 1.5.1 with no click and its settings intact.
 
 **M2. Upstream YouTube engine (2.0).** uBlock Origin's YouTube rules and scriptlets built in from a pinned commit; GPLv3 notices; the engine switch.
 *Done when* every stand-in page passes on both engines, and a week on Vin's PC shows no more leaks or stalls than uBlock Origin Lite.
 The switch for asking again after a refusal is part of this.
 
 **M3. Fix packs (2.1).** The pack format, signing, the watcher, publishing, delivery and rollback.
-*Done when* a test pack merged on GitHub reaches an installed Clearslip with no restart, and a deliberately broken one is rolled back by itself. An edited pack is refused.
-*Needs Vin's answer on public or private first.* Unknown to settle first: whether every upstream YouTube rule behaves the same when run through `userScripts`; if one doesn't, it waits for a full version.
+*Done when* a test pack merged into `main` reaches an installed Clearslip with no restart, and a deliberately broken one is rolled back by itself. An edited pack is refused.
+*Needs* the repo private, the Worker connected, and one secret from Vin (the signing key). Unknown to settle first: whether every upstream YouTube rule behaves the same when run through `userScripts`; if one doesn't, it waits for a full version.
 
 **M4. Safety net and Strong mode (2.2).** Steps 3 and 4 of the fallback list, full health states, a better problem report, and Strong mode as an experiment.
 *Done when* a leaked ad on a stand-in page is muted, covered and skipped within a second, and normal videos are never touched in a one-hour run. Strong mode stays only if a week on Vin's PC shows fewer stalls or leaks than without it; otherwise it is removed, permission included.
@@ -177,36 +177,47 @@ After M6: only YouTube fixes and real bugs.
 Folded into Clearslip (decision 5: yes). Clearslip was built from that very idea: its first plan carried the ID EXT-21, and the list compiler, element zapper, per-site switch, transparency receipt, Singapore list and benchmark against uBlock Origin Lite and AdGuard all exist here. One piece is new, a filter for low-quality results in Google and Bing. It doesn't help with ads, so it stays out unless Vin wants it later. Nothing is deleted.
 
 ## Decisions
-Vin chose all five recommendations on 24 Dec 2026 ("Go with all five").
+Vin chose all five recommendations on 24 Dec 2026 ("Go with all five"), then changed number 3.
 
 | # | Decision | What it means |
 |---|---|---|
 | 1 | **Use uBlock Origin's GPLv3 code and lists** for YouTube and more | Fixes made by people who do this daily, instead of a coding session on each of about 33 days in 7 months. Built versions become GPLv3: whoever gets a copy gets its source too, and may pass both on. The YouTube part is no longer all our own work |
 | 2 | **Clearslip may download its fix files**, with an off switch | It makes no requests today. Without this, every YouTube fix waits for a full version |
-| 3 | **Keep the repo public, unpromoted** | **Reopened, see below** |
+| 3 | **Private repo, and an unlisted download link for friends** | Vin first chose public, then "Go private" the same day, once he had said it isn't being published. See "Going private" |
 | 4 | **Vin taps Merge to release each YouTube fix** | Nothing reaches friends' browsers unseen |
 | 5 | **Fold Nullroute in** | Same idea, already built here |
 
 What he added the same day: take full advantage of not publishing, break no laws, put the quality of his private use first, and make no case study if that is a grey area. A write-up of getting past YouTube's checks is a grey area, so it is out.
 
-### Decision 3 again: public or private?
-We now recommend **private**. Until Vin answers, the repo stays as it is.
+### Going private
+Changing the setting is Vin's own click (Vin Steps). Until then the repo is still public, and nothing in it should assume otherwise.
 
-| | Public, unpromoted (his first choice) | Private, with an unlisted download link (recommended now) |
-|---|---|---|
-| Fits "we are not publishing it" | No. A public repo with downloads is published | Yes |
-| Law | The tool is on offer to everyone, which is what rules on getting around protections aim at | Handing it to friends can still count as "providing" it, so the rule isn't avoided, but far less is offered to far fewer people |
-| YouTube | Can read each fix the day it lands, and can ask GitHub to take the repo down | Can still read uBlock Origin's rules, which are public anyway |
-| Friends | Download from GitHub, no account | Open Vin's link, no account. **Same number of steps** |
-| Fixes | From GitHub | From the same link, just as fast |
-| Vin | Nothing to set up | Once: change the repo to private, and connect it to a free Cloudflare project that serves the zip, its source and the fixes |
-| GitHub's free checks | No limit | 2,000 minutes a month, shared with his other private repos |
+**Why:** a public repo with downloads is published. A private one offers the tool to far fewer people, and leaves nothing public to complain about. It doesn't settle the legal question by itself ([legal-notes.md](legal-notes.md)). Friends lose nothing: they open one link, with no account and the same number of steps. Adding them to the repo is not the way, because on a personal account they could also change the code.
 
-The reason to stay public was convenience for friends, and a link gives them the same. Adding friends to a private GitHub repo is not the way: on a personal account they could also change the code, and each would need an account.
+**What the change does** (GitHub's documentation, read 24 Dec 2026)
+| | After the switch |
+|---|---|
+| The three old releases (1.0.1, 1.2.0, 1.3.0) | Still there, but only people with access to the repo can open them. Nothing needs deleting. Copies people already downloaded stay out there: 4 downloads so far |
+| Forks, stars, watchers | A public fork would stay public. There are none, and no stars or watchers to lose |
+| Open pull requests (#4 to #10) and branches | Unchanged, and still mergeable |
+| GitHub's checks | No longer unlimited. Private repos share a monthly allowance ($12 of run time on the free plan, about 2,000 Linux minutes), and Vin's is used up until 1 January. Until then no check runs here, so every test runs in the builder's cloud and is written in the pull request |
+| Warnings about leaked keys in a push | These are free only for public repos. The builder runs a secret scan before every push instead |
+| Links | The profile README links here (its waiting draft #7 already takes that line out). The store listing's privacy link points here, so the listing comes down first. DevPulse shows public repos only, so Clearslip drops off it by itself |
+| "Report a problem" and `SECURITY.md` | They send people to GitHub pages that strangers and friends can't open any more. M1 changes the button to "copy this and send it to Vin" |
+| `update.cmd` on Vin's PC | Keeps working. Git may ask him once to sign in to GitHub in the browser |
 
-Before it goes private: the Chrome Web Store listing must be down, because its privacy policy link points into this repo, and the profile README links here too. "Report a problem" then copies its text to paste in a chat with Vin instead of opening a GitHub form. Copies someone already made stay out there; GitHub shows no forks.
+**Order, so nothing breaks**
+1. Take the store listing down.
+2. Make the repo private. This can happen any day after step 1. It doesn't wait for a merge, and no merge waits for it.
+3. The builder finishes M1, the download part included, and Vin merges it.
+4. Only then connect the repo to Cloudflare. Before M1 is merged there is nothing to serve, and Cloudflare would offer its own set-up changes instead.
+5. Vin sends friends the link.
 
-M1 can start before the answer. The download address is one setting.
+**The download place**
+- One small Cloudflare Worker, `clearslip-files`, on the free plan, built by Cloudflare itself whenever something is merged into `main`. The free plan has 3,000 build minutes a month and uses none of GitHub's allowance. Draft branches don't build.
+- It serves the zip, the matching source zip, the credits and, from M3, the fix packs. The code repo itself is never served.
+- The files sit under a long random folder name that is only written into the repo **after** it is private. The front page shows nothing, and search engines are told to stay out. Anyone who has the link can download, so it is unlisted, not locked. If it ever leaks, a new folder name goes into the next version, and the old one keeps working until friends have moved.
+- If the Worker is down, Clearslip keeps running on what it already has.
 
 ### What M1 also changes
 `CLAUDE.md` today forbids GPL code and any network request; both rules are rewritten to match decisions 1 and 2. Its "Done when" becomes: *Clearslip installs from a zip on a PC with no developer tools, updates itself, plays YouTube without ads on Vin's PC for two weeks in a row with every break fixed within two days, and leaves no empty ad columns on CNA and Mothership.* `STORE-LISTING.md`, `UPLOAD-GUIDE.md` and `store/` are marked as history.
@@ -216,5 +227,6 @@ Full notes with sources: [legal-notes.md](legal-notes.md). Not legal advice. In 
 - **Breaks YouTube's terms: yes.** The risk is to the account, up to suspension. Friends are told before they install.
 - **Against the law in Singapore: we found nothing that says so for ad blocking**, and no case that tests it. The unsettled part is asking YouTube for a video again after it refused one.
 - **Never for money.** Singapore's criminal offence here needs a commercial or financial motive, so nothing is ever charged or donated.
+- The repo goes private, so nothing is on offer to the public.
 - If GitHub, YouTube or anyone else asks for it to come down, it comes down first and we talk after.
 - Lists and code keep their credits: The EasyList authors, and Raymond Hill and the uBlock Origin contributors.

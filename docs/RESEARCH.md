@@ -69,7 +69,9 @@ Chrome's documentation adds that opening DevTools on the tab, or pressing Cancel
 
 ### Public or private repo (GitHub, read 24 Dec)
 - On a personal account "collaborators can't have read-only access", so adding friends would let them change the code (https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/repository-access-and-collaboration/permission-levels-for-a-personal-account-repository).
-- The free plan gives private repos 2,000 minutes of checks a month in total, and no GitHub Pages (https://docs.github.com/en/get-started/learning-about-github/githubs-plans).
+- The free plan gives private repos $12 of run time a month in total (https://docs.github.com/en/billing/managing-billing-for-your-products/managing-billing-for-github-actions/about-billing-for-github-actions). At $0.006 a Linux minute that is the 2,000 minutes its plans page names; Windows is $0.010. Public repos are free. No GitHub Pages for private repos (https://docs.github.com/en/get-started/learning-about-github/githubs-plans).
+- Going private: stars and watchers are erased, public forks stay public and are cut loose, Dependabot alerts stay (https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility). Secret scanning and push protection are listed as free for public repos only (https://docs.github.com/en/code-security/getting-started/github-security-features). That releases follow the repo's visibility isn't stated on that page; it's our reading.
+- Cloudflare's free plan: 3,000 build minutes a month, one build at a time. Connecting: Workers & Pages, Create application, GitHub, pick the repo, Save and Deploy. The name there must match the one in the repo's Wrangler file. Preview builds are switched off under Settings, Build, Branch control (https://developers.cloudflare.com/workers/ci-cd/builds/, /limits-and-pricing/ and /build-branches/).
 - This repo on 24 Dec: public, 0 forks, 0 stars, 4 downloads of its three releases.
 
 ### Licences

@@ -3,9 +3,9 @@
 ## Status
 - Status: In review
 - Updated: 2026-12-24
-- This session: planning only. `docs/PLAN.md` is the plan for Clearslip 2 (private use, off the store); Vin said yes to all five decisions on 24 Dec, then asked to use the freedom of not publishing, to stay within the law and to drop any case study. Added `docs/legal-notes.md`, a tested "Strong mode" idea (M4), and a new recommendation on decision 3: private repo. No feature code. Before it: personal build 1.4.0 on `claude/personal-youtube-fix` (PR #4).
+- This session: planning only. `docs/PLAN.md` is the plan for Clearslip 2 (private use, off the store); Vin said yes to all five decisions on 24 Dec, then asked to use the freedom of not publishing, to stay within the law and to drop any case study. Added `docs/legal-notes.md`, a tested "Strong mode" idea (M4), and the plan for a private repo with an unlisted download link (Vin: "Go private"). No feature code. Before it: personal build 1.4.0 on `claude/personal-youtube-fix` (PR #4).
 - Next step: M1 (easy install, self-update, PR #4 confirmed on real YouTube). It also rewrites the GPL and network rules and the Done when in `CLAUDE.md`.
-- Waiting on Vin: public or private repo (decision 3 in `docs/PLAN.md`; needed before M3); test on real YouTube in his Chrome (and `npm run test:e2e` + `npm run test:yt` on his PC; the cloud session had no browser); take the extension off the Chrome Web Store (his decision 2026-12-11).
+- Waiting on Vin: take the store listing down, then make this repo private (order and effects: "Going private" in `docs/PLAN.md`; the Cloudflare step comes only after M1 is merged); test on real YouTube in his Chrome (and `npm run test:e2e` + `npm run test:yt` on his PC; the cloud session had no browser).
 
 Continue work on **Clearslip** (folder `C:\Coding Projects\clearslip`; public repo github.com/vincentwesley/clearslip). **Personal build, loaded unpacked; coming off the Chrome Web Store (owner, 2026-12-11). Never publish it to a store.**
 
