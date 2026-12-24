@@ -2,10 +2,10 @@
 
 ## Status
 - Status: In review
-- Updated: 2026-12-11
-- This session: personal build 1.4.0 on branch `claude/personal-youtube-fix` (PR, not merged): YouTube "Something went wrong" (282054944) recovery, `update.cmd` one-click build, store docs marked unused, v1.4 procedural hiding included.
-- Next step: Vin loads the build unpacked and plays a few YouTube videos; then merge the PR.
-- Waiting on Vin: test on real YouTube in his Chrome (and `npm run test:e2e` + `npm run test:yt` on his PC; the cloud session had no browser); take the extension off the Chrome Web Store (his decision 2026-12-11).
+- Updated: 2026-12-24
+- This session: planning only. `docs/PLAN.md` is now the plan for Clearslip 2 (private use, off the store), with evidence in `docs/RESEARCH.md`; the 1.0 plan moved to `docs/PLAN-1.0.md`. No feature code. Before it: personal build 1.4.0 on `claude/personal-youtube-fix` (PR #4).
+- Next step: Vin answers the five decisions in `docs/PLAN.md`, then M1 (easy install, self-update, PR #4 confirmed on real YouTube).
+- Waiting on Vin: the five decisions in `docs/PLAN.md`; test on real YouTube in his Chrome (and `npm run test:e2e` + `npm run test:yt` on his PC; the cloud session had no browser); take the extension off the Chrome Web Store (his decision 2026-12-11).
 
 Continue work on **Clearslip** (folder `C:\Coding Projects\clearslip`; public repo github.com/vincentwesley/clearslip). **Personal build, loaded unpacked; coming off the Chrome Web Store (owner, 2026-12-11). Never publish it to a store.**
 
