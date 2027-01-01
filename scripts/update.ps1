@@ -23,6 +23,7 @@ $Dist = Join-Path $Repo 'dist'
 $Notes = Join-Path $Repo '.local' # not in git: what this script writes down for itself
 $LastCheck = Join-Path $Notes 'last-check.txt'
 $NoDaily = Join-Path $Notes 'no-daily-check.txt'
+$NodeFolder = Join-Path $Notes 'node-folder.txt'
 $Quiet = $Action -eq 'daily'
 $OnWindows = $env:OS -eq 'Windows_NT'
 
@@ -59,14 +60,26 @@ function Invoke-Step([string]$What, [string]$Program, [string[]]$Arguments) {
   if ($LASTEXITCODE -ne 0) { throw "$What did not finish. $(if ($Quiet) { $tail -join ' / ' })" }
 }
 
+# The number in "v24.1.0", or 0 when there is no Node.js.
+function Get-NodeMajor {
+  if (-not (Test-Command 'node')) { return 0 }
+  if ("$(Invoke-Tool 'node' @('-v'))" -match '^v(\d+)\.') { return [int]$Matches[1] }
+  return 0
+}
 function Use-Node {
   if (Test-Command 'fnm') {
     (Invoke-Tool 'fnm' @('env', '--shell', 'power-shell')) -join "`n" | Invoke-Expression
     [void](Invoke-Tool 'fnm' @('use', '--install-if-missing', '24'))
   }
-  if (-not (Test-Command 'node')) { throw 'Node.js is not installed. Install Node 24 from https://nodejs.org and double-click update.cmd again.' }
-  $version = "$(Invoke-Tool 'node' @('-v'))"
-  if ($version -notmatch '^v(\d+)\.' -or [int]$Matches[1] -lt 24) { throw "Clearslip needs Node 24 or newer, and this PC has $version. Install Node 24 from https://nodejs.org and double-click update.cmd again." }
+  # Windows starts the daily check with the account's own PATH, which can hold another Node than the window a person works in,
+  # or none. Then it takes the one that the last double-click used.
+  if ((Get-NodeMajor) -lt 24 -and (Test-Path -LiteralPath $NodeFolder)) {
+    $env:PATH = [IO.File]::ReadAllText($NodeFolder).Trim() + [IO.Path]::PathSeparator + $env:PATH
+  }
+  $major = Get-NodeMajor
+  if (-not $major) { throw 'Node.js was not found. Install Node 24 from https://nodejs.org and double-click update.cmd again.' }
+  if ($major -lt 24) { throw "Clearslip needs Node 24 or newer, and this PC has $major. Install Node 24 from https://nodejs.org and double-click update.cmd again." }
+  if (-not $Quiet) { Write-Note $NodeFolder "$(Invoke-Tool 'node' @('-p', 'path.dirname(fs.realpathSync(process.execPath))'))" }
 }
 
 # Fetches the newest files. Anything that stands in the way (no internet, changes of your own) leaves the folder as it is.

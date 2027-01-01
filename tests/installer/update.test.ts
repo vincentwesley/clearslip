@@ -50,7 +50,8 @@ writeFileSync("dist-next/manifest.json", JSON.stringify(m));
 writeFileSync("dist-next/build.json", JSON.stringify({ version: m.version, build: buildId(flagsOf({ strong })) }));
 putInPlace("dist-next", "dist");
 `;
-function run(...args: string[]): { code: number | null; out: string } {
+const run = (...args: string[]) => runWith(env, ...args);
+function runWith(env: NodeJS.ProcessEnv, ...args: string[]): { code: number | null; out: string } {
   const r = spawnSync(shell, ["-NoLogo", "-NoProfile", ...(win ? ["-ExecutionPolicy", "Bypass"] : []), "-File", path.join(pc, "scripts/update.ps1"), ...args, "-TaskName", TASK, "-Yes"], { env, encoding: "utf8" });
   return { code: r.status, out: r.stdout + r.stderr };
 }
@@ -134,6 +135,17 @@ describe.skipIf(!have)("update.cmd", { timeout: 180_000 }, () => {
     expect(r).toEqual({ code: 0, out: "" });
     expect(lastCheck()).toContain("Updated Clearslip from 2.5.0 to 2.5.1.");
     expect(run().out).toContain("Last daily check: ");
+  });
+
+  it("the daily check finds the Node of the last double-click when Windows hands it an older one", () => {
+    run();
+    const old = path.join(tmp, "old-node");
+    put(old, { "node": "#!/bin/sh\necho v22.0.0\n", "node.cmd": "@echo v22.0.0\r\n" });
+    fs.chmodSync(path.join(old, "node"), 0o755);
+    release("2.5.1");
+    const PATH = Object.keys(env).find((k) => k.toLowerCase() === "path")!;
+    runWith({ ...env, [PATH]: old + path.delimiter + env[PATH] }, "daily");
+    expect(lastCheck()).toContain("Updated Clearslip from 2.5.0 to 2.5.1.");
   });
 
   it("a build that fails leaves the working Clearslip alone, and the next one puts it right", () => {
