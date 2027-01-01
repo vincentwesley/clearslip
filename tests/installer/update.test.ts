@@ -59,7 +59,7 @@ const lastCheck = () => fs.readFileSync(path.join(pc, ".local/last-check.txt"), 
 
 describe.skipIf(!have)("update.cmd", { timeout: 180_000 }, () => {
   beforeAll(() => {
-    tmp = fs.mkdtempSync(path.join(os.tmpdir(), "clearslip-update-"));
+    tmp = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "clearslip-update-"))); // not Windows' short form (RUNNER~1)
     env.GIT_CONFIG_GLOBAL = path.join(tmp, "gitconfig"); // an empty one: git on Windows can't read NUL as a file
     fs.writeFileSync(env.GIT_CONFIG_GLOBAL, "");
   });
