@@ -8,7 +8,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 const win = process.platform === "win32";
 const shell = win ? "powershell.exe" : "pwsh";
-const env: NodeJS.ProcessEnv = { ...process.env, GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_NOSYSTEM: "1" };
+const env: NodeJS.ProcessEnv = { ...process.env, GIT_CONFIG_NOSYSTEM: "1" };
 // As update.cmd does: a PowerShell 7 around the tests would hand 5.1 its own module folders.
 if (win) for (const k of Object.keys(env)) if (k.toLowerCase() === "psmodulepath") delete env[k];
 const have = spawnSync(shell, ["-NoProfile", "-Command", "exit 0"], { timeout: 60000, env }).status === 0;
@@ -60,6 +60,8 @@ const lastCheck = () => fs.readFileSync(path.join(pc, ".local/last-check.txt"), 
 describe.skipIf(!have)("update.cmd", { timeout: 180_000 }, () => {
   beforeAll(() => {
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), "clearslip-update-"));
+    env.GIT_CONFIG_GLOBAL = path.join(tmp, "gitconfig"); // an empty one: git on Windows can't read NUL as a file
+    fs.writeFileSync(env.GIT_CONFIG_GLOBAL, "");
   });
   afterAll(() => {
     if (pc && win) run("daily-off");
