@@ -16,7 +16,10 @@ function files(path) {
   return entries === null ? [path] : entries.flatMap((e) => files(join(path, e.name)));
 }
 
-/** `flags` are the build options that change the output (the e2e hooks). */
+/** The build options that change the output, as one text. */
+export const flagsOf = ({ e2e = false, plain = false, strong = false } = {}) => (e2e ? "e2e" : "") + (plain ? "plain" : "") + (strong ? "strong" : "");
+
+/** `flags` are the build options that change the output (`flagsOf`). */
 export function buildId(flags = "") {
   const h = createHash("sha256").update(flags);
   const names = INPUTS.flatMap(files).map((f) => f.split("\\").join("/")).sort();

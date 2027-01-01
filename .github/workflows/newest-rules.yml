@@ -1,0 +1,83 @@
+name: Newest rules
+
+# YouTube changes how it shows ads every few weeks, and uBlock Origin's volunteers answer with new rules. This looks for those every
+# six hours and offers them to Vin as one pull request. His merge is the release: nothing reaches a browser without it (his decision,
+# 24 Dec 2026, docs/PLAN.md). A look takes under a minute, so a private repo spends about 120 of its monthly minutes on it.
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: newest-rules
+  cancel-in-progress: false
+
+jobs:
+  # Everything that runs code or text from elsewhere happens here, where nothing can be changed on GitHub.
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      reason: ${{ steps.look.outputs.reason }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Look for new rules
+        id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git clone --quiet --depth 1 https://github.com/uBlockOrigin/uAssets "$RUNNER_TEMP/uAssets"
+          gh api "repos/$GITHUB_REPOSITORY/contents/vendor/ubo/youtube.txt?ref=rules/newest" -H "Accept: application/vnd.github.raw" > "$RUNNER_TEMP/waiting.txt" || rm -f "$RUNNER_TEMP/waiting.txt"
+          node scripts/refresh.ts look - "$RUNNER_TEMP/uAssets" "$RUNNER_TEMP/waiting.txt"
+      - name: Build the next version with them
+        if: steps.look.outputs.reason != ''
+        run: |
+          git clone --quiet --depth 1 https://github.com/gorhill/uBlock "$RUNNER_TEMP/uBlock"
+          git clone --quiet --depth 1 https://github.com/easylist/easylist "$RUNNER_TEMP/easylist"
+          npm ci --ignore-scripts
+          node scripts/refresh.ts make "$RUNNER_TEMP/uBlock" "$RUNNER_TEMP/uAssets" "$RUNNER_TEMP/easylist"
+          npm run check
+          npm run build
+          git add -A
+          git diff --cached --binary > .cache/refresh/change.patch
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: steps.look.outputs.reason != ''
+        with:
+          name: refresh
+          path: .cache/refresh/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  # Only git and GitHub's own tool: puts the finished change on its branch and opens the pull request.
+  offer:
+    needs: look
+    if: needs.look.outputs.reason != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: refresh
+          path: ${{ runner.temp }}/refresh
+      - name: One pull request, always the newest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REFRESH: ${{ runner.temp }}/refresh
+        run: bash scripts/offer-refresh.sh "$REFRESH"

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.5.0 — 2027-01-02 (private build, for Vin's own use)
+- YouTube: uBlock Origin's rules of 1 January, with its fixes of 29 and 30 December for embedded videos and the phone site. All other lists are from 1 January too.
+- Updates come by themselves. `update.cmd` asks once whether it may look for a new version every day; Chrome switches to it within minutes. It also goes back to `main` by itself once a draft you tried is merged, and builds only when there is something new.
+- New YouTube rules come to you: every six hours a job on GitHub compares uBlock Origin's with Clearslip's, builds the next version and opens one pull request. Merging it is the release.
+- Safer updates: a build is finished somewhere else first and then put in place file by file, so Chrome never finds Clearslip's folder gone. Before, a start of Chrome in the wrong second could have dropped the extension, and its settings with it. And `update.cmd` can no longer trip over its own update.
+- The receipt no longer calls everything uBlock Origin's lists block an ad: Google Analytics, for one, isn't. They now stand under "Ads and trackers".
+- For Vin's own use only (his decision, 1 January). The zip and the download page for friends are parked; they still work.
+
 ## 2.4.0 — 2026-12-25 (private build, not on the Chrome Web Store)
 - A guide with pictures, `Guide.html`: install, update, report a problem, remove. It is in the zip, and it is the page people see when they open the download link.
 - A security review of everything (`docs/SECURITY-REVIEW.md`). What it found is fixed:

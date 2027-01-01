@@ -1,10 +1,10 @@
 name: Installer on Windows
 
-# Only when the installer changes: a Windows minute costs more of a private repo's allowance than a Linux one.
+# update.cmd and the zip's installer. Only when one of them changes: a Windows minute costs more of a private repo's allowance than a Linux one.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths: ['installer/**', 'tests/installer/**', '.github/workflows/installer.yml']
+    paths: ['installer/**', 'tests/installer/**', 'update*.cmd', 'scripts/update.ps1', 'scripts/put-in-place.mjs', 'scripts/is-current.mjs', 'scripts/build-id.mjs', '.github/workflows/installer.yml']
 
 permissions:
   contents: read

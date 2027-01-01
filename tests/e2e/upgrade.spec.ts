@@ -1,6 +1,6 @@
 // Store users auto-update from v1.0.1 to this build with their state kept. Seeds state in a v1.0.1 profile, then
 // loads this build over the SAME profile and extension path (same extension id) and checks the state is honoured.
-// Needs the 1.0.1 build: `npm run test:upgrade` makes it (scripts/build-v101.mjs); the spec skips without it.
+// Needs the 1.0.1 build: `npm run test:upgrade` makes it (scripts/build-old.mjs); the spec skips without it.
 import { test, expect, chromium, type BrowserContext, type Worker } from "@playwright/test";
 import http from "node:http";
 import fs from "node:fs";

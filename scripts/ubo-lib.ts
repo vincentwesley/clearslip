@@ -4,6 +4,7 @@
 
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 
 /** What uBlock Origin Lite's own build says about itself on Chrome (platform/mv3/make-rulesets.js). */
 const ENV: Record<string, boolean> = {
@@ -68,6 +69,20 @@ const isYoutubeRequest = (line: string): boolean => {
   if (domains.length) return domains.every((d) => isYt(d.replace(/^~/, "")));
   return /^(?:@@)?\|\|(?:[a-z0-9-]+\.)*(?:youtube\.com|youtube-nocookie\.com|googlevideo\.com)[/^]/.test(line);
 };
+
+/** The YouTube part of a uAssets checkout: the lists uBlock Origin Lite's default ruleset is made of (platform/mv3/rulesets.json), with the ones filters.txt includes. Each rule comes after a line that says where it stands. */
+export function youtubeExtract(uAssets: string): string[] {
+  const dir = join(uAssets, "filters");
+  const names = ["quick-fixes.txt", "unbreak.txt", "filters.txt", ...readdirSync(dir).filter((f) => /^filters-(?:\d{4}|general)\.txt$/.test(f)).sort(), "privacy.txt", "ubol-filters.txt"];
+  return names.flatMap((name) => youtubeLines(readFileSync(join(dir, name), "utf8")).flatMap(({ n, line }) => [`! filters/${name}:${n}`, line]));
+}
+
+/** What came and what went between two extracts, whatever moved around in between. */
+export function ruleChanges(before: string, after: string): { added: string[]; removed: string[] } {
+  const rules = (t: string) => new Set(t.split("\n").filter((l) => l && !l.startsWith("!")));
+  const [a, b] = [rules(before), rules(after)];
+  return { added: [...b].filter((l) => !a.has(l)), removed: [...a].filter((l) => !b.has(l)) };
+}
 
 export interface Rule {
   hosts: string[];

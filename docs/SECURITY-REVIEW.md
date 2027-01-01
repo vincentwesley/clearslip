@@ -9,7 +9,7 @@ A read of the whole of Clearslip: the extension, its installer and updater, the 
 | A page whose tab was broken into through a hole in Chrome | Also the small part of Clearslip inside that page | Can only ask for its own page's hiding rules |
 | Someone on the same network | The connection | Can't put another program in place of an update |
 | A list author (EasyList, uBlock Origin) | Filter text, at build time | Only filters come out of it, never code |
-| Whoever gets into Vin's GitHub or Cloudflare account | The next version | Not covered until fix packs are signed (M3): two-step sign-in on both accounts is the lock |
+| Whoever gets into Vin's GitHub or Cloudflare account | The next version | Nothing in Clearslip can stop that: two-step sign-in on both accounts is the lock |
 
 ## Found and fixed
 | # | Weight | What | Fix | Test |
@@ -35,7 +35,7 @@ A read of the whole of Clearslip: the extension, its installer and updater, the 
 - **GitHub checks:** read-only permissions, actions pinned to commits, no `pull_request_target`, installs run no scripts. `npm audit`: 0. `gitleaks`: clean.
 
 ## Known and accepted
-- **The update isn't signed.** Its SHA-256 comes from the same place as the zip. Whoever controls that place controls the next version. Signing comes with M3; until then, two-step sign-in on GitHub and Cloudflare matters most.
+- **The update isn't signed.** Its SHA-256 comes from the same place as the zip. Whoever controls that place controls the next version. That page is parked and has no address, so nobody downloads from it. Sign the download before it is ever switched on. For `update.cmd`, the lock is the GitHub account: two-step sign-in matters most.
 - The updater and the daily task run from a folder the person can write to. Another program running as that person could change them, but it could do anything that person can already.
 - Rules for a few named sites still answer with a file inside Clearslip (27 of them), because those sites may refuse a `data:` answer. Only those sites could read the id.
 - A site can tell that *some* ad blocker is there, from what doesn't load.
@@ -43,4 +43,20 @@ A read of the whole of Clearslip: the extension, its installer and updater, the 
 ## Not checked
 - Real YouTube, CNA and Mothership, and Windows' own warnings: no cloud session can open them. Vin Steps 54 has the clicks.
 - uBlock Origin's own scriptlets and parsers, beyond how Clearslip calls them: they are copied unchanged from its repository.
-- Fix packs (M3): not built yet.
+- Fix packs (M3): not built, and replaced in 2.5 by the job described above.
+
+# What 2.5 adds, reviewed 2 January 2027
+
+**`update.cmd` and its daily check** (`scripts/update.ps1`)
+- It builds what is on this repo's branch, so whoever can merge into `main` decides what runs on Vin's PC. That was already so with the old `update.cmd`; the daily check makes it happen without a double-click. Nothing merges by itself: there is no automerge here.
+- `npm ci --ignore-scripts` installs exactly what `package-lock.json` names, each package checked against its hash, and runs no script of theirs on install. The build tools themselves do run (esbuild, TypeScript), as they always did.
+- The daily check is a task of Vin's own Windows account, without administrator rights, added only after a yes, and it never opens a sign-in window. Its command line holds one path, in quotes, from the script's own place.
+- It never resets, stashes or overwrites: only a plain forward step (`--ff-only`), and it leaves a folder with changes of its own alone.
+
+**The job that looks for new rules** (`newest-rules.yml`)
+- Text and code from other people (uBlock Origin's and EasyList's repositories) is read and built only in the job with read-only rights. That job hands over one patch.
+- The job that may write runs git, gh and one script of ours from `main`. The patch may touch list files, the version numbers and the changelog; anything else stops it (tested). So a strange list can't change the workflow, the build or Clearslip's code.
+- uBlock Origin's scriptlets are code, and they do come along (`vendor/ubo/`). They run in pages, as in uBlock Origin itself. The pull request shows every YouTube rule that changed; for the rest, the trust is in uBlock Origin's maintainers, as it is for everyone who uses it.
+- No secrets beyond GitHub's own short-lived token, actions pinned to commits, no `pull_request_target`, started only by the clock or by hand.
+
+**Putting a build in place** (`scripts/put-in-place.mjs`): writes inside the repo folder only, and puts the old files back when a copy fails.

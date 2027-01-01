@@ -1,4 +1,6 @@
-# Installer, updater and download place
+# The zip for a PC without Node and Git (parked)
+
+**Parked since 1 January 2027:** Clearslip is for Vin's own use only, so nobody gets this zip and the download page isn't switched on. Vin's PC is kept up to date by `update.cmd` (see the README). All of this still works and is still tested; it is here for a PC of Vin's own that has no developer tools.
 
 ## What a person gets
 `Clearslip.zip` (`npm run zip`) unpacks to one folder:
@@ -21,7 +23,7 @@
 
 Paused sites and hidden items stay: the folder is the same, so the id and its storage are too.
 
-**What the SHA-256 is worth:** it catches a damaged or half-replaced download. It comes from the same place as the zip, so it doesn't protect against someone who controls that place; the locks there are the GitHub and Cloudflare accounts. Signing comes with the fix packs (2.1).
+**What the SHA-256 is worth:** it catches a damaged or half-replaced download. It comes from the same place as the zip, so it doesn't protect against someone who controls that place; the locks there are the GitHub and Cloudflare accounts. If the page is ever switched on, the download should be signed first.
 
 ## The download place
 A Cloudflare Worker named `clearslip-files` with files only (`wrangler.jsonc`), built by Cloudflare from `main`: build command `npm run site`, deploy command `npx wrangler deploy`. The front page is empty, `robots.txt` and an `X-Robots-Tag` keep search engines out, and everything sits in one folder with a long random name:
@@ -31,4 +33,4 @@ A Cloudflare Worker named `clearslip-files` with files only (`wrangler.jsonc`), 
 **Turning it on**, once the repo is private: put `https://clearslip-files.<account>.workers.dev/<folder>/` in `installer/setup/download.json`, with a fresh folder name from `node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"`. Never write it anywhere public. If it leaks: make a new one, and serve the old folder too until everyone has moved.
 
 ## Tests
-`tests/installer/installer.test.ts` runs the real script against a stand-in Clearslip and a server on the same PC. On Windows it uses PowerShell 5.1, the `.cmd` files and a real scheduled task (`.github/workflows/installer.yml`); elsewhere PowerShell 7 when it is there, and it is skipped when it isn't. `tests/e2e/settings.spec.ts` covers the self-reload and the settings in a real browser.
+`tests/installer/installer.test.ts` (the other two files there test `update.cmd`) runs the real script against a stand-in Clearslip and a server on the same PC. On Windows it uses PowerShell 5.1, the `.cmd` files and a real scheduled task (`.github/workflows/installer.yml`); elsewhere PowerShell 7 when it is there, and it is skipped when it isn't. `tests/e2e/settings.spec.ts` covers the self-reload and the settings in a real browser.

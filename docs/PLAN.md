@@ -1,6 +1,15 @@
 # Clearslip 2: plan
 
-Written 2026-12-24, updated the same day with Vin's answers. **M1, M2, M4, M5 and M6 are built** (1.5.0 to 2.4.0, waiting in one draft); M3 (fix packs) is still a plan. Evidence and links: [RESEARCH.md](RESEARCH.md), section "2026-12-24". What the law says: [legal-notes.md](legal-notes.md). The first plan, finished with 1.3.0, is in [PLAN-1.0.md](PLAN-1.0.md).
+Written 2026-12-24, updated the same day with Vin's answers. **M1, M2, M4, M5 and M6 are built** (1.5.0 to 2.4.0), and 2.5.0 finishes it in place of M3.
+
+> **Changed on 1 January 2027.** Vin: "personal use only, it's not going on the Chrome Web Store". With one PC and no friends to reach, three things in this plan are settled differently (2.5.0):
+> - **M3 (fix packs) is not built.** The goal stays: a YouTube fix arrives without a reinstall and without work. It is met by decision 4's watcher, which opens one pull request per fix, and by `update.cmd`, which brings the PC up to date once a day by itself. A pack would have been some hours quicker, and would have needed a download address, a signing key to keep safe, a second way to run code in YouTube's pages and the "Allow User Scripts" switch.
+> - **The download page, the zip for friends and Cloudflare are parked**, not deleted. They work and are tested.
+> - **"Refreshed daily" for the other lists** became: with every YouTube fix, and at least every 14 days.
+>
+> Everything below is the plan as written in December.
+
+ Evidence and links: [RESEARCH.md](RESEARCH.md), section "2026-12-24". What the law says: [legal-notes.md](legal-notes.md). The first plan, finished with 1.3.0, is in [PLAN-1.0.md](PLAN-1.0.md).
 
 ## In short
 Clearslip becomes a private-use ad blocker for Vin and a few friends, on Chrome and Edge on Windows, off the Chrome Web Store. It already blocks ads and trackers on ordinary sites about as well as uBlock Origin Lite in our own benchmark. What it lacks is a YouTube part that is fixed quickly every time YouTube changes, and an install and update that needs no developer tools.

@@ -28,4 +28,7 @@ qa-output/
 .bench/
 .cache/
 dist-prev/
+dist-next/
+# What update.cmd writes down for itself on this PC (last check, "no daily check")
+.local/
 site/

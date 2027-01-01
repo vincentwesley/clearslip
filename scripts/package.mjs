@@ -37,7 +37,8 @@ export function installerFiles() {
   const built = existsSync("dist/build.json") ? JSON.parse(text("dist/build.json")) : undefined;
   if (built?.build !== buildId()) throw new Error("dist/ is not a build of these files: run npm run build first");
   const files = {};
-  for (const p of walk("dist")) files[`Clearslip/extension/${p.slice(5)}`] = readFileSync(p);
+  // Chrome keeps its own files in dist/_metadata once it has loaded the folder; those are not Clearslip's.
+  for (const p of walk("dist").filter((f) => !f.startsWith("dist/_metadata/"))) files[`Clearslip/extension/${p.slice(5)}`] = readFileSync(p);
   for (const p of walk("installer")) files[`Clearslip/${p.slice(10)}`] = windows(p.endsWith("/Guide.html") ? guide(false) : text(p), p);
   files["Clearslip/PRIVACY.txt"] = windows(plain(text("docs/PRIVACY.md")), "docs/PRIVACY.md");
   files["Clearslip/LICENSES.txt"] = windows(plain(credits()), "credits");

@@ -225,4 +225,4 @@ if (!off.has(-1)) for (const i of of(on)) if (!off.has(i)) try { ${s.fn.fn.name}
   console.log(`other sites: ${index.files.length} scriptlets for ${Object.keys(index.hosts).length} hosts, ${n} calls`);
 }
 
-if (process.argv[1]?.endsWith("ubo-build.ts")) await buildUbo(new URL("../dist/ubo/", import.meta.url));
+if (process.argv[1]?.endsWith("ubo-build.ts")) await buildUbo(new URL(`../${process.env.CLEARSLIP_OUT ?? "dist"}/ubo/`, import.meta.url));

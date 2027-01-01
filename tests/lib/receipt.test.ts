@@ -95,25 +95,28 @@ describe("commitsPage", () => {
 });
 
 describe("receipt view", () => {
-  const maps = { "detail-easylist": [null, "||adnxs.com^$third-party"], "detail-easyprivacy": [null, "||tracker.example^"] };
+  const maps = { "detail-easylist": [null, "||adnxs.com^$third-party"], "detail-easyprivacy": [null, "||tracker.example^"], "detail-ublock": [null, "||google-analytics.com^"] };
   it("groups by the list whose rule blocked it", () => {
     const r: Receipts = {};
     beginPage(r, 1, "s.test", Date.UTC(2026, 10, 12));
-    for (const [u, rule] of [["https://ib.adnxs.com/a", "detail-easylist#1"], ["https://ib.adnxs.com/b", "detail-easylist#1"], ["https://tracker.example/t", "detail-easyprivacy#1"], ["https://unknown.example/u", "gone#9"]])
+    for (const [u, rule] of [["https://ib.adnxs.com/a", "detail-easylist#1"], ["https://ib.adnxs.com/b", "detail-easylist#1"], ["https://tracker.example/t", "detail-easyprivacy#1"], ["https://www.google-analytics.com/analytics.js", "detail-ublock#1"], ["https://unknown.example/u", "gone#9"]])
       recordBlock(r, 1, req(u, "script", rule), 5, false);
-    expect(rulesetsOf(r[1])).toEqual(["detail-easylist", "detail-easyprivacy", "gone"]);
+    expect(rulesetsOf(r[1])).toEqual(["detail-easylist", "detail-easyprivacy", "detail-ublock", "gone"]);
     const s = sections(r[1], maps);
     expect(s.map((x) => [x.key, x.rows.map((y) => [y.host, y.count])])).toEqual([
       ["ads", [["ib.adnxs.com", 2]]],
       ["trackers", [["tracker.example", 1]]],
+      ["ublock", [["www.google-analytics.com", 1]]],
       ["other", [["unknown.example", 1]]],
     ]);
+    expect(s[2].title).toBe("Ads and trackers"); // that list mixes the two, so Clearslip doesn't call it an ad
     expect(s[0].rows[0].info?.filter).toBe("||adnxs.com^$third-party");
     const text = receiptText(r[1], maps);
     expect(text).toContain("Site: s.test");
     expect(text).toContain("Loaded: 2026-11-12T");
-    expect(text).toContain("Requests blocked: 4");
-    expect(text).toContain("Ads (EasyList, uBlock Origin filters)\nib.adnxs.com  2");
+    expect(text).toContain("Requests blocked: 5");
+    expect(text).toContain("Ads (EasyList)\nib.adnxs.com  2");
+    expect(text).toContain("Ads and trackers (uBlock Origin filters)\nwww.google-analytics.com  1");
   });
   it("labels hits of Clearslip's own list", () => {
     const i = { "detail-clearslip-sg": [null, "||copper6.com^$third-party"] };

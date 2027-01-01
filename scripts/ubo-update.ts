@@ -9,7 +9,7 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { UBO_SURROGATES } from "../src/compiler/surrogates.ts";
 import { filesOf, UBO_LISTS } from "./ubo-lists.ts";
-import { vendorHash, youtubeLines } from "./ubo-lib.ts";
+import { ruleChanges, vendorHash, youtubeExtract } from "./ubo-lib.ts";
 
 const [code, lists] = process.argv.slice(2);
 if (!code || !lists) throw new Error("usage: node scripts/ubo-update.ts <uBlock folder> <uAssets folder>");
@@ -40,20 +40,16 @@ for (const name of Object.values(UBO_LISTS).flat()) {
   for (const f of filesOf(name, dir)) cpSync(new URL(f, dir), `${out}/lists/${f}`);
 }
 
-// The lists uBlock Origin Lite's default ruleset is made of (platform/mv3/rulesets.json), with the ones filters.txt includes.
-const names = ["quick-fixes.txt", "unbreak.txt", "filters.txt", ...readdirSync(join(lists, "filters")).filter((f) => /^filters-(?:\d{4}|general)\.txt$/.test(f)).sort(), "privacy.txt", "ubol-filters.txt"];
-const body = names.flatMap((name) => youtubeLines(readFileSync(join(lists, "filters", name), "utf8")).flatMap(({ n, line }) => [`! filters/${name}:${n}`, line]));
 const text = [
   "! uBlock Origin's filters for YouTube, by Raymond Hill and the uBlock Origin contributors. GPL-3.0, see LICENSE beside this file.",
   `! An extract made by Clearslip on ${from.lists.date.slice(0, 10)} from ${from.lists.repo} at ${from.lists.commit}:`,
   "! only lines about YouTube that apply in a Manifest V3 Chrome. The lines themselves are unchanged.",
-  ...body,
+  ...youtubeExtract(lists),
 ].join("\n");
 writeFileSync(`${out}/youtube.txt`, `${text}\n`);
 writeFileSync(`${out}/SOURCES.json`, `${JSON.stringify({ ...from, sha256: vendorHash(out) }, null, 2)}\n`);
 
-const rules = (t: string) => new Set(t.split("\n").filter((l) => l && !l.startsWith("!")));
-const [a, b] = [rules(before), rules(text)];
-for (const l of b) if (!a.has(l)) console.log(`+ ${l.slice(0, 200)}`);
-for (const l of a) if (!b.has(l)) console.log(`- ${l.slice(0, 200)}`);
-console.log(`${js.length} code files, ${b.size} YouTube rules`);
+const { added, removed } = ruleChanges(before, text);
+for (const l of added) console.log(`+ ${l.slice(0, 200)}`);
+for (const l of removed) console.log(`- ${l.slice(0, 200)}`);
+console.log(`${js.length} code files, +${added.length} -${removed.length} YouTube rules`);

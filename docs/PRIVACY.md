@@ -1,9 +1,9 @@
 # Clearslip privacy policy
 
-Date: 2026-12-25. Applies to Clearslip 2.4.0: the Chrome extension and its installer for Windows.
+Date: 2027-01-02. Applies to Clearslip 2.5.0: the Chrome extension and the updater beside it.
 
 ## Summary
-Clearslip collects no personal data and sends nothing about you: no analytics, no accounts, no identifier. The extension makes no network requests of its own. Its updater on Windows, if you use it, downloads new versions. Nothing is sold or shared.
+Clearslip collects no personal data and sends nothing about you: no analytics, no accounts, no identifier. The extension makes no network requests of its own. Its updater downloads new versions from GitHub and the tools to build them from npm. Nothing is sold or shared.
 
 ## What Clearslip stores, and where
 - **On this device, in `chrome.storage.local`:** the sites you paused Clearslip on, the "hide something" rules you created (a CSS selector per site), which ruleset mode is active, which YouTube script you chose and whether it may ask again, the two "Also hide" switches, and the id of the last build Clearslip switched to. It stays until you remove the rule or pause, or uninstall Clearslip.
@@ -23,7 +23,9 @@ The popup has a "Report a problem" button. It does something only when you click
 ## Network
 The extension makes no network requests of its own. Its filter lists (EasyList, EasyPrivacy, uBlock Origin's, a small one of Clearslip's own) are part of each version.
 
-The Windows updater makes at most two requests each time it runs, both to the one address in `setup/download.json`: a small file with the newest version number and, when that is newer than yours, `Clearslip.zip`. It sends no cookies, no version, no name and no identifier. As with any download, the host (Cloudflare) sees your IP address and the time. Vin keeps no record of who downloads what. The updater runs when you double-click `Update Clearslip.cmd` and, only if you said yes when installing, once a day. "Uninstall Clearslip.cmd" stops it, and so does saying no when you run "Install Clearslip.cmd" again.
+**`update.cmd`** asks GitHub for the newest files of Clearslip's repository (`git fetch`) and, when there is something to build, npm's registry for the build tools named in `package-lock.json`. GitHub and npm see your IP address, as with any download, and GitHub knows you are signed in once the repository is private. Nothing about your browsing is in those requests. It runs when you double-click it and, only if you said yes, once a day; `update.cmd daily-off` stops that. The result of the last daily check is written in `.local\last-check.txt` in Clearslip's folder, on your PC only.
+
+The installer from the zip (`docs/INSTALLER.md`) has an updater of its own, for a PC without developer tools. It makes at most two requests each time it runs, both to the one address in `setup/download.json`: a small file with the newest version number and, when that is newer than yours, `Clearslip.zip`. It sends no cookies, no version, no name and no identifier. As with any download, the host (Cloudflare) sees your IP address and the time. Vin keeps no record of who downloads what. That one runs when you double-click `Update Clearslip.cmd` and, only if you said yes when installing, once a day. "Uninstall Clearslip.cmd" stops it, and so does saying no when you run "Install Clearslip.cmd" again.
 
 ## Sharing
 Nothing is collected, so nothing is sold, shared, transferred or used for advertising, creditworthiness or any purpose unrelated to blocking ads and trackers.
@@ -32,4 +34,4 @@ Nothing is collected, so nothing is sold, shared, transferred or used for advert
 Removing Clearslip in Chrome deletes everything it stored there, and "Uninstall Clearslip.cmd" deletes its files from the PC. Individual hide rules can be removed in the side panel ("Hidden by you on this site").
 
 ## Contact
-Message Vin, who gave you Clearslip.
+Vin, Vin's Atelier: https://vwesley.dev

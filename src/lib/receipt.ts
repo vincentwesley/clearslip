@@ -159,16 +159,18 @@ export interface Row extends HostEntry {
   info?: ListInfo;
 }
 export interface Section {
-  key: "ads" | "trackers" | "sg" | "cookies" | "other";
+  key: "ads" | "trackers" | "ublock" | "sg" | "cookies" | "other";
   title: string;
   rows: Row[];
 }
-const TITLES = { ads: "Ads", trackers: "Trackers", sg: "Clearslip's own list", cookies: "Cookie notices", other: "Other" } as const;
+// uBlock Origin's lists mix the two, so its part says so instead of guessing (Google Analytics is not an ad).
+const TITLES = { ads: "Ads", trackers: "Trackers", ublock: "Ads and trackers", sg: "Clearslip's own list", cookies: "Cookie notices", other: "Other" } as const;
 
-const SECTION: Record<ListId, Section["key"]> = { easylist: "ads", ublock: "ads", easyprivacy: "trackers", "clearslip-sg": "sg", cookies: "cookies" };
+const SECTION: Record<ListId, Section["key"]> = { easylist: "ads", ublock: "ublock", easyprivacy: "trackers", "clearslip-sg": "sg", cookies: "cookies" };
+const LIST_OF: Partial<Record<Section["key"], ListId>> = { ads: "easylist", trackers: "easyprivacy", ublock: "ublock" };
 /** Rows grouped by the list that blocks the host, busiest first. Empty sections are omitted. */
 export function sections(tab: TabReceipt, maps: Maps): Section[] {
-  const groups: Record<Section["key"], Row[]> = { ads: [], trackers: [], sg: [], cookies: [], other: [] };
+  const groups: Record<Section["key"], Row[]> = { ads: [], trackers: [], ublock: [], sg: [], cookies: [], other: [] };
   for (const [host, e] of Object.entries(tab.hosts)) {
     const info = e.rules.map((r) => ruleInfo(r, maps)).find(Boolean);
     groups[info ? SECTION[info.list] : "other"].push({ host, ...e, info });
@@ -188,7 +190,7 @@ export function receiptText(tab: TabReceipt, maps: Maps): string {
     `Tracker hosts: ${hostCount(tab)}`,
   ];
   for (const s of sections(tab, maps)) {
-    lines.push("", s.key === "ads" ? `${s.title} (${LISTS.easylist.name}, ${LISTS.ublock.name})` : s.key === "trackers" ? `${s.title} (${LISTS.easyprivacy.name})` : s.title);
+    lines.push("", LIST_OF[s.key] ? `${s.title} (${LISTS[LIST_OF[s.key]!].name})` : s.title);
     for (const r of s.rows) lines.push(`${r.host}  ${r.count}`);
   }
   return lines.join("\n") + "\n";

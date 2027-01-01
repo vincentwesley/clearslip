@@ -1,6 +1,6 @@
 # YouTube in Clearslip (personal build)
 
-Clearslip is for Vin's own use and is coming off the Chrome Web Store (Vin's decision, 11 Dec 2026). Getting past YouTube's
+Clearslip is for Vin's own use and is in no store (Vin's decision, 11 Dec 2026 and 1 Jan 2027). Getting past YouTube's
 ad-blocker checks goes against YouTube's Terms of Service, so this part stays out of any store build, and using it
 carries a small risk to the Google account you watch with. Pause Clearslip on YouTube (popup switch) to turn it all off.
 
@@ -17,13 +17,14 @@ The side panel has the choice under "YouTube", with **"Ask again when YouTube re
 They never run together: each would reload the other's videos.
 
 ### Bringing in newer rules
+A job on GitHub does this every six hours and opens one pull request when YouTube's rules have changed (`.github/workflows/newest-rules.yml`, [RELEASING.md](RELEASING.md)). By hand:
 ```
 git clone --depth 1 https://github.com/gorhill/uBlock
 git clone --depth 1 https://github.com/uBlockOrigin/uAssets
 npm run ubo:update -- uBlock uAssets
 npm run check && npm run test:e2e
 ```
-It prints every rule that came and went. Read them. The build stops when a rule uses a scriptlet or a list condition it doesn't know. **Never bring in a rule with a date in it** (see `requests()` in `scripts/ubo-build.ts`): uBlock Origin updates itself daily, this copy doesn't.
+It prints every rule that came and went. Read them. The build stops when a rule uses a scriptlet or a list condition it doesn't know. **Never bring in a rule with a date in it** (see `requests()` in `scripts/ubo-build.ts`): uBlock Origin updates itself daily, this copy waits for a merge. The job names any new rule that looks as if it holds a date at the top of its pull request.
 
 ## When an ad gets through anyway (2.1.0)
 `src/ytnet.ts` looks at the player four times a second, with either script. While YouTube marks an ad on it:
@@ -69,8 +70,8 @@ Only the ideas and YouTube's own API values were used for `src/youtube.ts`. uBlo
 
 ## When YouTube breaks it again
 YouTube changes this every few weeks. In order:
-0. Try the other script (side panel, "YouTube"), then `npm run ubo:update` as above.
-1. Update: double-click `update.cmd`, then press the reload arrow on Clearslip in `chrome://extensions`.
+0. Try the other script (side panel, "YouTube").
+1. Look for a waiting "new YouTube rules" pull request and merge it; if there is none, start the job by hand (Actions > Newest rules > Run workflow). Then double-click `update.cmd`. Chrome switches to the new version by itself within a few minutes.
 2. Check on real YouTube from your PC: `npm run test:yt` (headless; skips if YouTube shows a captcha).
 3. If a new refusal shape appears, compare it with `playability()` in `src/lib/ytplay.ts`; if a new no-ads request
    value appears in public lists, add it to `VARIANTS`. Unit tests: `tests/lib/ytplay.test.ts`,

@@ -8,7 +8,7 @@ import { COOKIE_RULESET, RULESET_IDS, type DnrRule, type SourceInfo } from "../s
 import { mainLists, uboText } from "./ubo-lists.ts";
 
 const lists = new URL("../lists/", import.meta.url);
-const out = new URL("../dist/rulesets/", import.meta.url);
+const out = new URL(`../${process.env.CLEARSLIP_OUT ?? "dist"}/rulesets/`, import.meta.url);
 mkdirSync(out, { recursive: true });
 
 const sources: SourceInfo[] = JSON.parse(readFileSync(new URL("SOURCES.json", lists), "utf8"));

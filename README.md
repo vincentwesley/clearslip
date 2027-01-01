@@ -2,39 +2,33 @@
 
 Clearslip is a Chrome extension that blocks ads and trackers and shows you what it blocked. Click the toolbar icon to see how many requests were blocked on the current page, which tracker hosts they came from, and which list (EasyList, EasyPrivacy or uBlock Origin) blocked them. A "Pause on this site" switch pauses Clearslip (network blocking and element hiding) on the current site and its subdomains, for sites that refuse visitors with an ad blocker; the tab reloads so it applies at once.
 
-**For Vin and his friends only, and never for money.** Clearslip is coming off the Chrome Web Store (Vin's decision, 11 Dec 2026) and is loaded unpacked. Its YouTube part gets past YouTube's ad-blocker checks, which goes against YouTube's Terms of Service, so it must never be published to a store. See [docs/YOUTUBE.md](docs/YOUTUBE.md) and [docs/legal-notes.md](docs/legal-notes.md).
+**For Vin's own use only, and never for money.** It isn't going on the Chrome Web Store or any other store, and it is loaded unpacked. Its YouTube part gets past YouTube's ad-blocker checks, which goes against YouTube's Terms of Service and carries a small risk to the Google account you watch with. See [docs/YOUTUBE.md](docs/YOUTUBE.md) and [docs/legal-notes.md](docs/legal-notes.md).
 
-**Live:** nowhere, on purpose: it's for Vin and friends, by a private link · **Stage:** building (2.3 is being tested)
+**Live:** nowhere, on purpose · **Stage:** built; being tried on real YouTube · [What's new](CHANGELOG.md)
 
-![The full receipt: what Clearslip blocked, by tracker and by list](docs/store/2-receipt.png)
+| ![The popup: how many requests were blocked on this page, and by which list](docs/pictures/popup.png) | ![The receipt: every blocked host, by ads and trackers](docs/pictures/receipt.png) |
+|---|---|
 
-## Install (Windows, no developer tools)
-With pictures: open `Guide.html` from the zip ([source](installer/Guide.html)).
+*Clearslip 2.5 on a made-up news page that asks for twelve real ad and tracker scripts.*
 
-1. Right-click `Clearslip.zip`, choose **Extract All**, and double-click **Install Clearslip.cmd** in the new folder. It copies Clearslip to `%LOCALAPPDATA%\Clearslip` (no administrator rights) and shows the steps in Chrome.
-2. In `chrome://extensions`, turn on **Developer mode** and leave it on: Chrome switches unpacked extensions off without it. Press **Load unpacked** and paste the folder the installer copied.
-3. **Update:** say yes to the daily check and there is nothing to do. Otherwise double-click `Update Clearslip.cmd` in that folder. Clearslip switches to new files by itself.
-4. **Remove:** press Remove in `chrome://extensions`, then double-click `Uninstall Clearslip.cmd`.
+## Install (Windows, needs Node 24 and Git)
+```powershell
+cd "C:\Coding Projects"
+git clone https://github.com/vincentwesley/clearslip.git
+.\clearslip\update.cmd
+```
+The window builds Clearslip, opens Chrome and shows the three clicks there, which are needed once: turn on **Developer mode** (and leave it on: Chrome switches Clearslip off without it), press **Load unpacked**, choose the `dist` folder. Keep the folder where it is: Chrome ties your settings to it. Switch off other ad blockers, uBlock Origin included. Two at once get in each other's way.
 
-`npm run zip` makes the zip. What each file does: [installer/](installer/), [docs/INSTALLER.md](docs/INSTALLER.md).
+## Updates
+- **By themselves.** Say yes when `update.cmd` asks, and it looks for a new version once a day. Chrome then switches to it within a few minutes. `update.cmd daily-off` stops it.
+- **Now:** double-click `update.cmd`. If anything goes wrong, the Clearslip you have keeps working. The sites you paused and the things you hid stay either way.
+- **New YouTube rules.** YouTube changes every few weeks. Every six hours a job on GitHub looks whether uBlock Origin's volunteers have answered, and if so, opens one pull request with the finished next version. Merge it, and the PC has it within a day. Nothing reaches the browser without that merge. ([.github/workflows/newest-rules.yml](.github/workflows/newest-rules.yml))
 
 ## Move your settings
 Chrome ties the sites you paused and the things you hid to the folder Clearslip was loaded from. Before you switch to another folder, PC or Chrome profile: **Full receipt > Export settings** in the old one, **Import settings** in the new one, then remove the old one. Import only adds, so doing it twice changes nothing.
 
-## Build from this folder (Windows, needs Node 24 and Git)
-Double-click `update.cmd`: it pulls the latest version, builds into `dist\`, and keeps your current copy if anything fails. The first time, load `dist` as in step 2 above. After that, Clearslip switches to the new build by itself.
-
-## What's new in 2.3
-Empty ad boxes close and the text uses the room of an empty ad column. "Hide something" can hide a whole frame and works with the keyboard. The receipt names the exact rule behind every blocked request.
-
-## What's new in 2.2
-uBlock Origin's lists now work on every site: fewer ads, no pop-up tabs and fewer "turn off your ad blocker" walls. Two new switches in the side panel under "Also hide", both off until you want them: cookie notices, and YouTube's Shorts and Premium offers.
-
-## What's new in 2.0
-YouTube's ads are now removed by uBlock Origin's own rules, kept up by the people who do this daily. Clearslip's own script is one click away in the side panel, next to a switch for asking YouTube again when it refuses a video. See [CHANGELOG.md](CHANGELOG.md).
-
 ## Report a problem
-Click the toolbar icon, then "Report a problem". Clearslip copies a short text (version, mode, paused or not, browser, the site's host name only, blocked counts and, on YouTube, how YouTube is doing). Paste it in a message to Vin and say what went wrong. Nothing is sent or opened by itself.
+Click the toolbar icon, then "Report a problem". Clearslip copies a short text (version, mode, paused or not, browser, the site's host name only, blocked counts and, on YouTube, how YouTube is doing). Paste it in the chat where Clearslip is worked on and say what went wrong. Nothing is sent or opened by itself.
 
 ## Hide something yourself
 Click the toolbar icon, then "Hide something on this page". Move the pointer over the page and click the box you want gone, or use the arrow keys and Enter. Up and Down change its size; then press "Hide" (Esc cancels). A frame, which most ads are, goes as a whole. When you hide a column beside the text, the text uses its room. Clearslip saves a CSS rule for that exact site and hides the element at once and on every later visit. The rule is stored only on your device (`chrome.storage.local`), applies to that exact site only (not its subdomains), and stops while Clearslip is paused there. To undo: open the side panel ("Full receipt"), find "Hidden by you on this site", and press "Show again" next to a rule or "Show all again"; the tab reloads. Up to 100 rules per site and 500 sites. The picker code runs on a page only after you click that button.
@@ -57,7 +51,7 @@ Click the toolbar icon, then "Hide something on this page". Move the pointer ove
 - Filter features that declarativeNetRequest cannot express are skipped at build time; the build report lists every skip with a reason.
 
 ## Privacy
-Clearslip collects nothing and sends nothing: no analytics, no remote rules, no remote code. The extension itself makes no network calls. The Windows updater, a separate script, downloads two files from one address: a version number and `Clearslip.zip`. Filter lists are fetched only on the developer's machine when rules are rebuilt. Stored locally in `chrome.storage.local`: the list of sites you paused Clearslip on, the rules you created with "Hide something on this page", which ruleset mode is active, your two YouTube choices and the two "Also hide" switches. The privacy receipt (blocked hosts, request types and up to five URL paths per host with query strings removed) is kept in `chrome.storage.session`: in memory only, per tab, cleared when you close the browser or the tab, never written to disk, and not recorded for paused sites or incognito. The theme choice is kept in the extension's `localStorage`.
+Clearslip collects nothing and sends nothing: no analytics, no remote rules, no remote code. The extension itself makes no network calls. The updater, a separate script (`update.cmd`), asks GitHub for this repository's newest files and npm for the build tools in `package-lock.json`. Filter lists come with each version. Stored locally in `chrome.storage.local`: the list of sites you paused Clearslip on, the rules you created with "Hide something on this page", which ruleset mode is active, your two YouTube choices and the two "Also hide" switches. The privacy receipt (blocked hosts, request types and up to five URL paths per host with query strings removed) is kept in `chrome.storage.session`: in memory only, per tab, cleared when you close the browser or the tab, never written to disk, and not recorded for paused sites or incognito. The theme choice is kept in the extension's `localStorage`.
 
 Full policy: [docs/PRIVACY.md](docs/PRIVACY.md). The old store listing text (history only) is in [docs/STORE-LISTING.md](docs/STORE-LISTING.md).
 
@@ -81,7 +75,7 @@ Open `chrome://extensions`, enable Developer mode, choose "Load unpacked" and se
 ## Development
 ```bash
 npm run check      # typecheck + lint + unit tests
-npm run zip        # Clearslip.zip with the installer
+npm run zip        # Clearslip.zip with an installer, for a PC without Node and Git (docs/INSTALLER.md)
 npm run test:e2e   # builds (with the test-only popup hooks), then headless Playwright against the unpacked extension (local only)
 node scripts/render-icons.mjs   # re-render icon PNGs from static/icons/icon.svg
 ```

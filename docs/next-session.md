@@ -2,28 +2,29 @@
 
 ## Status
 - Status: In review
-- Updated: 2026-12-25
-- This session: M2, M4, M5 and M6 of `docs/PLAN.md`, in the same draft as M1 (#10). **2.0.0:** uBlock Origin's YouTube rules in `vendor/ubo/` (GPL-3.0), on by default. **2.1.0:** the safety net (`src/ytnet.ts`) and Strong mode (`src/strong.ts`, only in a `--strong` build). **2.2.0:** uBlock Origin's lists and page scripts on every site (`docs/COMPILER-SPEC.md`, last chapter), "Also hide" switches for cookie notices and YouTube's Shorts and Premium offers. **2.3.0:** empty ad boxes and columns close (`src/boxes.ts`), exact receipt, "Hide something" on frames and by keyboard, redirect-rules only where something is blocked (`src/compiler/covered.ts`), lists of 24 Dec from EasyList's own repository, level with uBlock Origin Lite in `npm run bench:rules`. **2.4.0:** security review and its nine fixes (`docs/SECURITY-REVIEW.md`), hiding rules a third cheaper, `installer/Guide.html` for friends. 457 unit and installer tests, 94 browser tests, plus the update from 1.0.1, the zip and the strong build.
-- Next step: Vin tries it on real YouTube and merges #10; then the download address (docs/INSTALLER.md, "Turning it on") once the repo is private. Then look at CNA and Mothership in a real Chrome: the empty columns should be gone; if one isn't, hide it with "Hide something" and the text takes its room. Only M3 is left (fix packs): it waits for Vin Steps 59, 60 and 1 January.
-- Waiting on Vin: Vin Steps 59 (store listing down, repo private), 54 (try it, merge #10), then 60 (connect Cloudflare).
+- Updated: 2027-01-02
+- This session: 2.5.0, one draft that holds #10 (2.4.0) and the drafts below it. YouTube rules and lists of 1 January; `update.cmd` rewritten (`scripts/update.ps1`) with a daily check of its own; builds put in place without `dist/` ever going missing; a job on GitHub that offers each new set of YouTube rules as one pull request (`newest-rules.yml`, `scripts/refresh.ts`); docs and pictures for "personal use only"; the receipt no longer calls trackers ads. Fix packs (M3) are not built, see the note at the top of `docs/PLAN.md`.
+- Next step: Vin tries it on real YouTube, CNA and Mothership, then merges this one draft ("Create a merge commit", so #4 and #6 to #10 count as merged too). Then only YouTube fixes and real bugs: two weeks of ad-free YouTube with every break fixed within two days is the last part of "Done when".
+- Waiting on Vin: his Clearslip rows in Vin Steps (try and merge; store listing down and repo private; allow GitHub Actions to open pull requests).
 
-Continue work on **Clearslip** (folder `C:\Coding Projects\clearslip`; public repo github.com/vincentwesley/clearslip). **For Vin and his friends, loaded unpacked; coming off the Chrome Web Store (owner, 2026-12-11). Never publish it to a store.**
+Continue work on **Clearslip** (folder `C:\Coding Projects\clearslip`; github.com/vincentwesley/clearslip, public until Vin makes it private). **For Vin's own use only, loaded unpacked. Never publish it to a store.**
 
 ## Before anything
-1. Read `CLAUDE.md`, `docs/PLAN.md`, `docs/COMPILER-SPEC.md`.
+1. Read `CLAUDE.md`, the note at the top of `docs/PLAN.md`, `docs/COMPILER-SPEC.md`.
 2. `npm ci --ignore-scripts`, then `npm run check && npm run build`.
-3. Shipping a new version: follow `docs/RELEASING.md`.
+3. Shipping a new version: follow `docs/RELEASING.md`. New rules alone: let the job do it.
 
 ## How to work here
-- Orchestrate; builders (`vin-workflow:builder`) implement, the main model reviews diffs.
-- Identity: `vincentwesley` noreply. No push, release or store upload without the owner's OK.
-- Owner wants no check-ins and an install-and-use blocker: no sign-in, no setup, safe, proven to work.
-- Builder prompts must say: PowerShell + `fnm env --use-on-cd | Out-String | Invoke-Expression; fnm use 24`; `git -C`; never write files with `Set-Content`/`Out-File`/`>` (adds a BOM); headless only.
-- Do not rebuild `dist/` while a benchmark or real-site run is in progress. Any Playwright run wipes `test-results/` (copy screenshots out first).
+- Identity: `vincentwesley` noreply. No release or store upload, and Vin merges.
+- Vin wants an install-and-use blocker: no sign-in, no setup, safe, proven to work.
+- Never push to `rules/newest` by hand: the job replaces it.
+- Do not rebuild `dist/` while a browser test runs. Any Playwright run wipes `test-results/` (copy screenshots out first).
+- Pictures for the README: `tests/store/shots.spec.ts`.
 
 ## Testing in a cloud session (24 Dec 2026)
 - The browser tests need full Chromium: run them in Playwright's own image (`mcr.microsoft.com/playwright:v1.65.1-noble`, `--network host --ipc=host --cap-add=SYS_ADMIN`). Google Chrome 159 for a last look: `selenium/standalone-chrome` with puppeteer-core (`pipe`, `installExtension`).
-- PowerShell for the installer tests: `mcr.microsoft.com/powershell`, wrapped as `pwsh` on the PATH.
+- PowerShell for the installer and `update.cmd` tests: `mcr.microsoft.com/powershell`, wrapped as `pwsh` on the PATH. Without it those tests are skipped. The two for Windows itself run on GitHub (`installer.yml`).
+- The whole browser suite in two halves at once (`--shard=1/2`, `--shard=2/2`, each on its own copy of the folder) takes about 10 minutes.
 - Chrome switches an unpacked extension off on a reload while Developer mode is off, so a test of the self-reload turns it on first.
 
 ## Current state
@@ -60,19 +61,11 @@ Continue work on **Clearslip** (folder `C:\Coding Projects\clearslip`; public re
 - 2026-11-28: v1.1.1 on branch `fix/yt-enforcement` (local, not pushed), for two user reports on the 1.0.1 store build. (A) YouTube ad-blocker wall (Indonesia): 1.0.1 only blocks requests, so the player still schedules ads, its ad and probe requests fail (`||static.doubleclick.net^`, `||g.doubleclick.net^`, `||youtube.com/pagead/`, `/api/stats/ads`) and YouTube flags it. Fix = ship 1.1.0's `youtube.ts`, now also removing every `*EnforcementMessageViewModel` variant (e.g. `bkaEnforcementMessageViewModel`, also inside `openPopupAction`), plus `@@||static.doubleclick.net/instream/ad_status.js` on YouTube in `lists/clearslip-sg.txt`. (B) click pop-ups: the compiler skipped all 2,977 EasyList `$popup` filters; whole-host ones now compile to third-party `main_frame` blocks and `@@...$popup` to `main_frame` allows (non-host `$popup` patterns still skipped, `popup-pattern`). CHANGELOG.md added. Green: check 145+ unit, build, e2e youtube + differential.
 
 ## Known gaps
-- Receipt undercount on very fast pages (seen in a test on a page served from the same PC, old code too): requests blocked before `tabs.onUpdated` reports the new page are counted for the old one and then dropped. M5's exact receipt replaces this path.
-0. YouTube video ads: not yet confirmed on real YouTube. Expect breakage when YouTube changes its player data; fixes need a store review.
-1. `webRequest` receipt not yet seen in the store-signed build: check once it is live.
+1. Not yet confirmed on real YouTube: cloud sessions are refused there. Expect breakage when YouTube changes its player data.
 2. Empty right-hand ad columns on CNA and Mothership: 2.3.0 closes such columns in general and widens the text, tested on stand-ins for the usual layouts. Not yet seen on the two real sites: cloud sessions can't open them.
 
 ## Later
-- 1.4: own clean-room scriptlets (set-constant, json-prune) for non-YouTube sites; procedural `:has-text`; YouTube: delete-then-assign gap, cross-realm toString of Proxies.
-- 1.3: generic cosmetic CSS costs ~35 ms style recalc on a 5k-element page (measured; split proposal in `docs/COMPILER-SPEC.md`, needs an owner decision on a DOM read).
-- Picker inside iframes and with the keyboard; per-rule "this site is broken" toggle; own cookie-notice list; i18n.
-- YouTube redefine guard does not cover a page-defined getter or delete-then-assign.
-
-## Owner steps
-1. Double-click `update.cmd` on the PR branch, load `dist/` unpacked, try YouTube. Store upload steps are retired (`docs/UPLOAD-GUIDE.md` kept for the record).
+Nothing planned: after the merge, only YouTube fixes and real bugs (CLAUDE.md, "Done when"). Dependabot's #11 and #12 fail on GitHub only because `main` still has the old identity check, which reads the whole history; this draft's check reads a pull request's own commits. Rebase them after the merge.
 
 ### Older notes
 - 2026-11-17: logo spec waits for the --logo-x transition before measuring (15s polls).
