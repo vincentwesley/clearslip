@@ -14,7 +14,7 @@ const css = (s: string) => `${s}{display:none!important}`;
 
 describe("planCosmetic", () => {
   it("uses the generic file plus specific selectors from the suffix walk", () => {
-    expect(planCosmetic("a.b.example.com", "a.b.example.com", data)).toEqual({ file: true, genericOff: [], css: [css(".b"), css(".a")].join("\n") });
+    expect(planCosmetic("a.b.example.com", "a.b.example.com", data)).toEqual({ file: true, genericOff: [], css: ".b,.a{display:none!important}" });
     expect(planCosmetic("z.com", "z.com", data)).toEqual({ file: true, genericOff: [], css: "" });
   });
   it("uses the frame host for selectors, the site host for flags", () => {

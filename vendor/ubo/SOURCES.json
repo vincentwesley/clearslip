@@ -1,0 +1,13 @@
+{
+  "code": {
+    "repo": "https://github.com/gorhill/uBlock",
+    "commit": "826b4d2b3935431b55fea4b471a0a4cfb014a952",
+    "date": "2027-01-01T12:08:22-05:00"
+  },
+  "lists": {
+    "repo": "https://github.com/uBlockOrigin/uAssets",
+    "commit": "c9d93af71057c2f697bf47ebc98a9bbae2708d79",
+    "date": "2027-01-01T17:44:12+00:00"
+  },
+  "sha256": "07b97a01658a1d04a26755c7f96b13bdfa8564c44c2283f4005cef1ef6826e60"
+}

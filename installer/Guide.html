@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Clearslip: how to install it</title>
+<!-- One file on purpose: it works from the unzipped folder and from the download page, and loads nothing. The pictures are drawn
+     here, so there is nobody else's artwork in it. Plain ASCII, like everything in this folder (scripts/package.mjs checks). -->
+<style>
+  :root { color-scheme: dark; --bg: #11150e; --card: #1a2015; --fg: #e9f0df; --muted: #aebb9f; --line: #66795a; --accent: #4fe0a0; --ink: #04140b; --peach: #e9a07f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.55 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 60rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+  h1 { font-size: 2.2rem; line-height: 1.15; margin: 0 0 .25rem; }
+  h2 { font-size: 1.35rem; margin: 0 0 .4rem; }
+  p { margin: 0 0 .7rem; }
+  a { color: var(--accent); }
+  .lead { color: var(--muted); max-width: 40rem; }
+  .note { border-left: 4px solid var(--peach); padding: .6rem 1rem; background: var(--card); margin: 1.25rem 0; max-width: 46rem; }
+  .note p:last-child { margin: 0; }
+  .get { display: inline-block; margin: .25rem 0 1rem; padding: .8rem 1.4rem; background: var(--accent); color: var(--ink); font-weight: 700; text-decoration: none; }
+  .steps { list-style: none; counter-reset: n; margin: 1.5rem 0; padding: 0; }
+  .steps > li { counter-increment: n; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 1.5rem; align-items: center; padding: 1.75rem 0; border-top: 1px solid var(--line); }
+  .steps h2::before { content: counter(n) ". "; color: var(--accent); }
+  kbd, code { font: .92em Consolas, ui-monospace, monospace; background: #0b0e09; border: 1px solid var(--line); padding: .05em .4em; overflow-wrap: anywhere; }
+  .more { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; margin: 2rem 0; }
+  .more section, details { background: var(--card); padding: 1rem 1.1rem; }
+  .more p:last-child, details p:last-child { margin: 0; }
+  details { margin: .5rem 0; }
+  summary { cursor: pointer; font-weight: 600; min-height: 2rem; }
+  summary:focus-visible, a:focus-visible { outline: 3px solid #7db4ff; outline-offset: 2px; }
+  /* the pictures */
+  figure { margin: 0; font-size: 14px; line-height: 1.4; color: #1b1b1b; background: #dfe5ec; padding: 1rem; }
+  .win { background: #fff; border-radius: 7px; box-shadow: 0 3px 12px #0005; overflow: hidden; }
+  .bar { background: #eef1f5; padding: .45rem .75rem; font-size: 12.5px; color: #333; display: flex; justify-content: space-between; }
+  .in { padding: .8rem; }
+  .menu { width: 13rem; margin: -.3rem 0 0 3rem; padding: .3rem 0; }
+  .menu span { display: block; padding: .3rem .8rem; }
+  .menu .hit { outline-offset: -3px; }
+  .btn { display: inline-block; border: 1px solid #a8c7fa; color: #0b57d0; border-radius: 99px; padding: .3rem .9rem; font-weight: 600; background: #fff; }
+  .btn.sq { border-radius: 3px; border-color: #999; color: #222; font-weight: 400; }
+  .hit { outline: 3px solid #d6336c; outline-offset: 3px; border-radius: 6px; }
+  .row { display: flex; gap: .6rem; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .on { width: 34px; height: 20px; border-radius: 10px; background: #0b57d0; position: relative; display: inline-block; vertical-align: middle; margin-left: .4rem; }
+  .on::after { content: ""; position: absolute; right: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; }
+  .blue { background: #0a64ad; color: #fff; padding: 1rem; }
+  .blue b { font-size: 18px; font-weight: 400; display: block; margin-bottom: .4rem; }
+  .blue u { display: inline-block; }
+  .blue .btn { background: #fff3; color: #fff; border: 2px solid #fff; border-radius: 0; font-weight: 400; margin-top: .7rem; }
+  .black { background: #0c0c0c; color: #ddd; font: 12.5px/1.5 Consolas, ui-monospace, monospace; padding: .8rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .black i { color: #fff; font-style: normal; background: #333; padding: 0 .3em; }
+  .field { flex: 1; min-width: 8rem; border: 1px solid #888; padding: .25rem .5rem; font: 12.5px Consolas, ui-monospace, monospace; overflow-wrap: anywhere; }
+  .icon { width: 34px; height: 34px; background: #11150e; border: 4px solid #4fe0a0; flex: none; }
+  @media (max-width: 46rem) { .steps > li { grid-template-columns: minmax(0, 1fr); gap: 1rem; } h1 { font-size: 1.8rem; } }
+  @media print { :root { color-scheme: light; --bg: #fff; --card: #f3f5ef; --fg: #111; --muted: #444; --accent: #0a6b45; } body { font-size: 11pt; } main { padding: 0; } .steps > li { break-inside: avoid; padding: .8rem 0; } .get { display: none; } figure { print-color-adjust: exact; } }
+</style>
+</head>
+<body>
+<main>
+<h1>Clearslip</h1>
+<p class="lead">An ad blocker for Chrome on Windows, made by Vin (Vin's Atelier) for himself and his friends. Free, never for sale. Installing it takes about five minutes, once. After that it can keep itself up to date.</p>
+
+<div class="note">
+  <p><strong>Before you start:</strong> Clearslip removes ads on YouTube, which YouTube's terms of service do not allow. YouTube may act on the account you watch with, up to suspending it.</p>
+</div>
+<!-- download --><p><a class="get" href="Clearslip.zip" download>Download Clearslip.zip</a></p><!-- /download -->
+
+<ol class="steps">
+  <li>
+    <div>
+      <h2>Unzip it</h2>
+      <p>Open your <strong>Downloads</strong> folder. Right-click <strong>Clearslip.zip</strong>, choose <strong>Extract All</strong>, then <strong>Extract</strong>.</p>
+      <p>Don't run anything from inside the zip.</p>
+    </div>
+    <figure aria-hidden="true"><div class="win"><div class="bar"><span>Downloads</span><span>&#8211; &#9633; &#215;</span></div><div class="in">Clearslip.zip</div></div><div class="win menu"><span>Open</span><span class="hit">Extract All...</span><span>Copy</span></div></figure>
+  </li>
+  <li>
+    <div>
+      <h2>Start the installer</h2>
+      <p>In the new folder, double-click <strong>Install Clearslip.cmd</strong> (Windows may show only "Install Clearslip").</p>
+      <p>If a blue box says Windows protected your PC, press <strong>More info</strong>, then <strong>Run anyway</strong>. Windows says that about every file without a paid certificate. If you see a small box that asks whether to run this file, press <strong>Run</strong>.</p>
+    </div>
+    <figure aria-hidden="true"><div class="win blue"><b>Windows protected your PC</b>Microsoft Defender SmartScreen prevented an unrecognized app from starting. <u class="hit">More info</u><br><span class="btn hit">Run anyway</span></div></figure>
+  </li>
+  <li>
+    <div>
+      <h2>Answer its questions</h2>
+      <p>Type <kbd>Y</kbd> and press <kbd>Enter</kbd> to install it. If it asks about looking for new versions once a day, <kbd>Y</kbd> again means that you never have to think about updates.</p>
+      <p>It then opens Chrome. Leave this window open: it copies what you need for the next steps.</p>
+    </div>
+    <figure aria-hidden="true"><div class="win"><div class="bar"><span>Install Clearslip</span><span>&#8211; &#9633; &#215;</span></div><div class="black">Install it? Type Y or N, then Enter: <i>Y</i>
+Copied to C:\Users\you\AppData\Local\Clearslip
+
+Look for a new version once a day, by itself?
+Type Y or N, then Enter: <i>Y</i></div></div></figure>
+  </li>
+  <li>
+    <div>
+      <h2>Turn on Developer mode</h2>
+      <p>In Chrome, click the address bar, press <kbd>Ctrl</kbd> + <kbd>V</kbd> and <kbd>Enter</kbd>. That opens <code>chrome://extensions</code>.</p>
+      <p>Switch on <strong>Developer mode</strong>, at the top right, and leave it on: Chrome turns Clearslip off without it. Then go back to the black window and press <kbd>Enter</kbd>.</p>
+    </div>
+    <figure aria-hidden="true"><div class="win"><div class="bar"><span>chrome://extensions</span></div><div class="in row"><strong>Extensions</strong><span class="hit">Developer mode <span class="on"></span></span></div></div></figure>
+  </li>
+  <li>
+    <div>
+      <h2>Load Clearslip</h2>
+      <p>Press <strong>Load unpacked</strong>, at the top left. In the window that opens, click the <strong>Folder</strong> box at the bottom, press <kbd>Ctrl</kbd> + <kbd>V</kbd>, then <strong>Select Folder</strong>.</p>
+      <p>The address ends in <code>\Clearslip\extension</code>.</p>
+    </div>
+    <figure aria-hidden="true"><p><span class="btn hit">Load unpacked</span> <span class="btn">Pack extension</span> <span class="btn">Update</span></p><div class="win"><div class="bar"><span>Select the extension directory.</span><span>&#215;</span></div><div class="in"><div class="row">Folder: <span class="field hit">C:\Users\you\AppData\Local\Clearslip\extension</span></div><p></p><div class="row"><span></span><span><span class="btn sq hit">Select Folder</span> <span class="btn sq">Cancel</span></span></div></div></div></figure>
+  </li>
+  <li>
+    <div>
+      <h2>Turn off other ad blockers</h2>
+      <p>Clearslip is now in the list. If there is another ad blocker, or an older Clearslip, switch it off: two at once get in each other's way.</p>
+      <p>To see Clearslip's icon, click the puzzle piece beside the address bar and press the pin next to Clearslip. Reload any page that is already open, and you're done.</p>
+    </div>
+    <figure aria-hidden="true"><div class="win in"><div class="row"><span class="icon"></span><span style="flex:1"><strong>Clearslip</strong><br>Personal build. Blocks ads, trackers and YouTube ads.</span></div><p></p><div class="row"><span><span class="btn">Details</span> <span class="btn">Remove</span></span><span class="on"></span></div></div></figure>
+  </li>
+</ol>
+
+<h2>Using it</h2>
+<div class="more">
+  <section><h2>A site doesn't work</h2><p>Click Clearslip's icon and switch it off. That pauses it on that site only.</p></section>
+  <section><h2>Something is left over</h2><p>Click the icon, press <strong>Hide something on this page</strong>, click the thing, then <strong>Hide</strong>.</p></section>
+  <section><h2>Something is wrong</h2><p>Click the icon, press <strong>Report a problem</strong>, and paste what it copied in a message to Vin, with a line about what happened. It names the website, never the page or the video.</p></section>
+  <section><h2>Updating</h2><p>If you said yes to the daily check, there is nothing to do. Otherwise press <kbd>Windows</kbd> + <kbd>R</kbd>, paste <code>%LOCALAPPDATA%\Clearslip</code>, press <kbd>Enter</kbd> and double-click <strong>Update Clearslip</strong>.</p></section>
+  <section><h2>Removing it</h2><p>Press <strong>Remove</strong> on Clearslip in <code>chrome://extensions</code>, then double-click <strong>Uninstall Clearslip</strong> in that same folder.</p></section>
+  <section><h2>What it does on your PC</h2><p>It makes one folder and, if you said yes, one daily check. No administrator rights. It downloads new versions and sends nothing about you.</p></section>
+</div>
+
+<h2>If you get stuck</h2>
+<details><summary>Chrome says "Manifest file is missing or unreadable"</summary><p>That is another folder. Press Load unpacked again and choose the one that ends in <code>\Clearslip\extension</code>. To copy it by hand: <code>%LOCALAPPDATA%\Clearslip\extension</code>.</p></details>
+<details><summary>Clearslip is grey, or the ads are back after a restart</summary><p>Open <code>chrome://extensions</code>. Developer mode has to be on, and so does the switch on Clearslip.</p></details>
+<details><summary>A video says "Something went wrong", or starts slowly</summary><p>Reload the page once. If it stays, YouTube has changed something: click the icon, press Report a problem and send it to Vin. "Pause on YouTube" lets you watch, with ads, until the fix arrives.</p></details>
+<details><summary>I use Microsoft Edge</summary><p>The same steps work. The page is <code>edge://extensions</code>, and Developer mode is on its left side.</p></details>
+<details><summary>I had an older Clearslip</summary><p>To keep the sites you paused and the things you hid: in the old one, click the icon, then Full receipt, then Export settings. In the new one, choose Import settings in the same place. Then remove the old one.</p></details>
+</main>
+</body>
+</html>

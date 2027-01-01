@@ -1,11 +1,12 @@
 // Builds tests/e2e/corpus.json: request tuples derived from the pinned lists/ snapshots.
 // Deterministic (fixed seed). Run: node tests/e2e/make-corpus.ts
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { parseLists } from "../../src/compiler/emit.ts";
 import { pureHost } from "../../src/compiler/optimise.ts";
 import { TYPE_MAP } from "../../src/compiler/parse.ts";
 import { toRule } from "../../src/compiler/to-dnr.ts";
-import { LIST_IDS, type Filter } from "../../src/compiler/types.ts";
+import { mainLists } from "../../scripts/ubo-lists.ts";
+import type { Filter } from "../../src/compiler/types.ts";
 
 export interface Tuple {
   url: string;
@@ -156,7 +157,7 @@ function tuples(f: Filter, kind: string): Tuple[] | null {
   ];
 }
 
-const inputs = LIST_IDS.map((id) => ({ id, text: readFileSync(new URL(`../../lists/${id}.txt`, import.meta.url), "utf8") }));
+const inputs = mainLists();
 const filters: Filter[] = parseLists(inputs).filters.filter((f) => !f.badfilter && !f.document);
 const buckets = new Map<string, Filter[]>();
 for (const f of filters) {

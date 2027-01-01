@@ -24,6 +24,9 @@ describe("pickMode", () => {
     expect(pickMode(c, ["compact", "transforms"], 499)).toBe("compact");
     expect(pickMode(c, ["compact", "transforms"], 500)).toBe("detail");
   });
+  it("does not credit the cookie notices, which have their own switch", () => {
+    expect(pickMode({ ...counts, cookies: 50 }, ["compact", "cookies"], 499)).toBe("compact");
+  });
   it("is compact with no data", () => {
     expect(pickMode({}, [], 1e6)).toBe("compact");
   });

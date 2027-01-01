@@ -39,9 +39,24 @@ export function siteRule(id: number, host: string): SiteRule {
   };
 }
 
-/** Dynamic rules for a list of hosts. Ids are 1-based positions, so the same list always gives the same rules. */
-export function siteRules(hosts: string[]): SiteRule[] {
-  return hosts.map((h, i) => siteRule(i + 1, h));
+/** Allows every request a paused site's own pages make. */
+export interface SiteRequestsRule {
+  id: number;
+  priority: number;
+  action: { type: "allow" };
+  condition: { initiatorDomains: string[] };
+}
+export const REQUESTS_RULE_ID = MAX_OFF_SITES + 1;
+
+/**
+ * Dynamic rules for a list of hosts: one per host (ids are 1-based positions, so the same list always gives the same
+ * rules), then one for the requests of all of them. The last one is for the first moments of a page: Chrome applies
+ * allowAllRequests to a page only once it knows the page has loaded, and a request that starts before that was still
+ * blocked (about 1 in 13 loads in our tests).
+ */
+export function siteRules(hosts: string[]): (SiteRule | SiteRequestsRule)[] {
+  if (!hosts.length) return [];
+  return [...hosts.map((h, i) => siteRule(i + 1, h)), { id: REQUESTS_RULE_ID, priority: SITE_RULE_PRIORITY, action: { type: "allow" }, condition: { initiatorDomains: hosts } }];
 }
 
 /** `a.b.example.com` -> [`a.b.example.com`, `b.example.com`, `example.com`]. Stops before the bare TLD. */

@@ -11,16 +11,18 @@ describe("manifest", () => {
       { matches: ["<all_urls>"], js: ["content.js"], run_at: "document_start", all_frames: true, match_about_blank: true },
     ]);
     expect(manifest.web_accessible_resources).toEqual([
-      { resources: ["surrogates/*"], matches: ["<all_urls>"], use_dynamic_url: true },
+      { resources: ["surrogates/*", "ubo/res/*"], matches: ["<all_urls>"], use_dynamic_url: true },
     ]);
   });
-  it("declares exactly the five rulesets in order", () => {
+  it("declares exactly the seven rulesets in order", () => {
     expect(manifest.declarative_net_request.rule_resources.map((r) => [r.id, r.enabled, r.path])).toEqual([
       ["compact", true, "rulesets/compact.json"],
       ["transforms", true, "rulesets/transforms.json"],
       ["detail-easylist", false, "rulesets/detail-easylist.json"],
       ["detail-easyprivacy", false, "rulesets/detail-easyprivacy.json"],
       ["detail-clearslip-sg", false, "rulesets/detail-clearslip-sg.json"],
+      ["detail-ublock", false, "rulesets/detail-ublock.json"],
+      ["cookies", false, "rulesets/cookies.json"],
     ]);
   });
 });

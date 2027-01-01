@@ -48,37 +48,28 @@ test.afterAll(async () => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-test("Report a problem opens a prefilled issue with version + host only (no path/query)", async () => {
+test("Report a problem copies the version and the host only, and opens and sends nothing", async () => {
   await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: `chrome-extension://${extId}` }).catch(() => {});
   const pageUrl = `http://127.0.0.1:${port}/some/path?secret=abc`;
   const p = await ctx.newPage();
   await p.goto(`chrome-extension://${extId}/popup.html?url=${encodeURIComponent(pageUrl)}`);
-  await sw.evaluate(() => {
-    globalThis.__created = [];
-    chrome.tabs.onCreated.addListener((t) => globalThis.__created.push(t.pendingUrl ?? t.url));
-  });
+  const pages = ctx.pages().length;
   await p.getByRole("button", { name: /report a problem/i }).click();
-  await expect.poll(() => sw.evaluate(() => globalThis.__created.length)).toBe(1);
-  const url: string = (await sw.evaluate(() => globalThis.__created))[0] ?? "";
-  console.log("issue url:", url);
-  expect(url.startsWith("https://github.com/vincentwesley/clearslip/issues/new")).toBe(true);
-  const q = new URL(url).searchParams;
-  const body = `${q.get("diagnostics")}\n${q.get("host")}\n${q.get("title")}`;
-  expect(body).toContain("1.3.0");
-  expect(q.get("host")).toBe("127.0.0.1");
-  for (const s of [url, body]) {
-    expect(s).not.toContain("some/path");
-    expect(s).not.toContain("some%2Fpath");
-    expect(s).not.toContain("secret");
+  await expect(p.locator("#report-state")).toContainText("Nothing was sent");
+  const box = p.locator("#report-text");
+  let text = await box.inputValue(); // shown only where the clipboard refused
+  if (!text) {
+    // Read it back the way a person would: paste.
+    await p.evaluate(() => document.body.append(Object.assign(document.createElement("textarea"), { id: "paste-here" })));
+    await p.locator("#paste-here").focus();
+    await p.keyboard.press("Control+V");
+    text = await p.locator("#paste-here").inputValue();
   }
-  await expect(p.locator("#report-state")).toContainText("Details copied");
-  const clip = await p.evaluate(() => navigator.clipboard.readText()).catch(() => null);
-  if (clip !== null) {
-    console.log("clipboard:", JSON.stringify(clip));
-    expect(clip).toContain("1.3.0");
-    expect(clip).toContain("127.0.0.1");
-    expect(clip).not.toMatch(/some\/path|secret/);
-  }
+  const { version } = JSON.parse(fs.readFileSync(path.join(root, "static/manifest.json"), "utf8"));
+  expect(text).toContain(`Clearslip: ${version}`);
+  expect(text).toContain("Page host: 127.0.0.1");
+  expect(text).not.toMatch(/some\/path|secret/);
+  expect(ctx.pages()).toHaveLength(pages);
   await p.close();
 });
 

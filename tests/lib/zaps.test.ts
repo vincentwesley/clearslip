@@ -22,7 +22,7 @@ describe("zap store", () => {
     z = (addZap(z, "site.test", "#x") as { zaps: Zaps }).zaps;
     expect(zapsFor(z, "site.test")).toEqual([".ad", "#x"]);
     expect(zapsFor(z, "www.site.test")).toEqual([]); // no inheritance
-    expect(zapCss(z, "site.test")).toBe(".ad{display:none!important}\n#x{display:none!important}");
+    expect(zapCss(z, "site.test")).toBe(".ad,#x{display:none!important}");
     z = removeZap(z, "site.test", ".ad");
     expect(zapsFor(z, "site.test")).toEqual(["#x"]);
     expect(removeZap(z, "site.test")).toEqual({});

@@ -36,10 +36,41 @@
       <button id="z-clear" class="hs-btn" type="button">Show all again</button>
       <p id="z-status" class="hint" role="status"></p>
     </section>
+    <section class="hs-card" aria-labelledby="h-yt">
+      <h2 id="h-yt">YouTube</h2>
+      <fieldset class="yt-engine">
+        <legend>How Clearslip removes YouTube's ads</legend>
+        <label><input type="radio" name="yt-engine" value="ubo" checked> <span><b>uBlock Origin's rules</b> <span class="hint">Kept up by the people who do this daily.</span></span></label>
+        <label><input type="radio" name="yt-engine" value="own"> <span><b>Clearslip's own script</b> <span class="hint">Try this when videos stall or an ad gets through.</span></span></label>
+      </fieldset>
+      <label class="check"><input id="yt-ask" type="checkbox" checked> <span><b>Ask again when YouTube refuses a video</b> <span class="hint">Asks for the same video in a form without ads. YouTube's terms don't allow it. With this off, a refused video stays refused until you pause Clearslip on YouTube.</span></span></label>
+      <!-- strong: only in builds made with --strong -->
+      <label class="check"><input id="yt-strong" type="checkbox"> <span><b>Strong mode (experiment)</b> <span class="hint">Takes the ads out before the page gets YouTube's data. Chrome shows a "started debugging this browser" bar while it is on: Cancel there switches it off. Works on YouTube tabs only, from the second page you open in a tab.</span></span></label>
+      <!-- /strong -->
+      <p id="yt-status" class="hint" role="status"></p>
+    </section>
+    <section class="hs-card" aria-labelledby="h-more">
+      <h2 id="h-more">Also hide</h2>
+      <label class="check"><input id="x-boxes" type="checkbox" checked> <span><b>Empty ad boxes</b> <span class="hint">Closes the gap a blocked ad leaves, and lets the text use the room of an empty column. Switch it off if part of a page goes missing.</span></span></label>
+      <label class="check"><input id="x-cookies" type="checkbox"> <span><b>Cookie notices</b> <span class="hint">Hides "accept cookies" boxes. Where the list knows how, it answers no for you; on some sites the list can only say yes. Pause Clearslip on a site if a page won't scroll or a button does nothing.</span></span></label>
+      <label class="check"><input id="x-clutter" type="checkbox"> <span><b>Shorts and Premium offers on YouTube</b> <span class="hint">Hides the shelves, the menu entry and the offers. A link to a Short still opens.</span></span></label>
+      <p id="x-status" class="hint" role="status"></p>
+    </section>
+    <section class="hs-card" aria-labelledby="h-keep">
+      <h2 id="h-keep">Your settings</h2>
+      <p class="hint">Sites you paused and things you hid. Export them before you move Clearslip to another folder, PC or Chrome profile, then import the file there. Import only adds; it never removes anything.</p>
+      <div class="row-btns">
+        <button id="s-export" class="hs-btn" type="button">Export settings</button>
+        <button id="s-import" class="hs-btn" type="button">Import settings</button>
+      </div>
+      <input id="s-file" type="file" accept=".json,application/json" hidden>
+      <p id="s-status" class="hint" role="status"></p>
+    </section>
     <section class="hs-card" aria-labelledby="h-about">
       <h2 id="h-about">About Clearslip</h2>
-      <p>Clearslip blocks ads and trackers using the EasyList and EasyPrivacy filter lists plus Clearslip's own small Singapore list, removes YouTube's own ads, and shows what it blocked on each page. It collects nothing and makes no network calls.</p>
-      <p>Filter rules: The EasyList authors (<a href="https://easylist.to/" target="_blank" rel="noopener">easylist.to</a>), CC BY-SA 3.0, for EasyList and EasyPrivacy. The Singapore list is by Vincent Wesley, MIT.</p>
+      <p>Clearslip blocks ads and trackers using the EasyList, EasyPrivacy and uBlock Origin filter lists plus a small list of Clearslip's own, removes YouTube's own ads, and shows what it blocked on each page. It collects nothing and sends nothing. If you said yes to the daily check when you installed it, Windows looks once a day for a newer version; that only downloads.</p>
+      <p>Filter rules: The EasyList authors (<a href="https://easylist.to/" target="_blank" rel="noopener">easylist.to</a>), CC BY-SA 3.0 or GPLv3, for EasyList, EasyPrivacy and the cookie notices. The Singapore list is by Vincent Wesley, MIT.</p>
+      <p>More filter rules, the YouTube rules and the code that runs them: <a href="https://github.com/gorhill/uBlock" target="_blank" rel="noopener">uBlock Origin</a> by Raymond Hill and the uBlock Origin contributors, GPLv3 (<a href="ubo/LICENSE" target="_blank">licence</a>). That makes this copy of Clearslip GPLv3 as a whole: you may pass it on, with its source, which is offered beside every download. Clearslip's own code by itself is MIT. The Vin's Atelier logo and the character art are not part of either licence.</p>
     </section>
   </main>
   <footer>
@@ -66,9 +97,11 @@
         <i></i>
         <b class="spark"></b><b class="spark"></b><b class="spark spark--sm"></b><b class="spark spark--sm"></b>
       </div>
+      <!-- artwork: all rights reserved, see NOTICE.md -->
       <div class="creator__art" aria-hidden="true">
         <img src="creator.webp" alt="" width="456" height="613" loading="lazy" decoding="async">
       </div>
+      <!-- /artwork -->
       <div class="creator__text">
         <p class="creator__eyebrow">Made by</p>
         <p class="creator__name"><span>Vin</span></p>
@@ -80,15 +113,16 @@
           <li><a href="https://www.instagram.com/vinnql/" target="_blank" rel="noopener">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" class="fill"/></svg>
             <span>@vinnql</span><span class="sr-only"> on Instagram</span></a></li>
-          <li><a href="https://x.com/Vin_Koe" target="_blank" rel="noopener">
+          <li><a href="https://x.com/Vinnql_" target="_blank" rel="noopener">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="fill" d="M17.8 3h3.1l-6.8 7.8L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8L17.8 3zm-1.1 16.2h1.7L7.4 4.7H5.6l11.1 14.5z"/></svg>
-            <span>@Vin_Koe</span><span class="sr-only"> on X (Twitter)</span></a></li>
+            <span>@Vinnql_</span><span class="sr-only"> on X (Twitter)</span></a></li>
         </ul>
       </div>
     </div>
   </div>
 </section>
   <div class="studio-signoff">
+    <!-- artwork: all rights reserved, see NOTICE.md -->
     <a href="https://vwesley.dev" class="brand" data-logo-link title="Drag sideways to resize" target="_blank" rel="noopener">
       <svg class="brand-logo" role="img" aria-label="Vin's Atelier" viewBox="0 324 1707.4 432" preserveAspectRatio="xMinYMin slice" focusable="false">
         <defs>
@@ -118,7 +152,9 @@
         </g></g>
       </svg>
     </a>
+    <!-- /artwork -->
     <p><span>Copyright 2026 Vin's Atelier.</span> <span>Designed and built by Vin.</span></p>
+    <!-- artwork: all rights reserved, see NOTICE.md -->
     <p>Logo by <a href="https://www.instagram.com/portus_workstation/" target="_blank" rel="noopener noreferrer">@portus_workstation</a>
       / <a href="https://www.instagram.com/wason25_pz/" target="_blank" rel="noopener noreferrer">@wason25_pz</a></p>
     <p class="logo-label" id="logo-size-h">Logo</p>
@@ -127,6 +163,7 @@
       <label><input type="radio" name="logo-form" value="middle" checked data-logo-form /><span>Middle</span></label>
       <label><input type="radio" name="logo-form" value="long" data-logo-form /><span>Long</span></label>
     </div>
+    <!-- /artwork -->
   </div>
   </footer>
   <script src="sidepanel.js"></script>

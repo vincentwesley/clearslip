@@ -35,3 +35,4 @@
   g.setAdIframeTitle = function () {};
   if (Array.isArray(queued)) g.cmd.push.apply(g.cmd, queued);
 })();
+//# sourceURL=<anonymous>

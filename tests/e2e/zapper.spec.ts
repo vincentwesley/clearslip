@@ -19,8 +19,12 @@ let page: Page;
 let tabId: number;
 
 test.beforeAll(async () => {
-  server = http.createServer((_req, res) => {
+  server = http.createServer((req, res) => {
     res.writeHead(200, { "content-type": "text/html" });
+    if (req.url === "/frame") return void res.end(`<body onclick="parent.postMessage('clicked','*')">An ad in a frame</body>`);
+    if (req.url === "/keys")
+      return void res.end(`<!doctype html><title>k</title><body style="margin:0"><h1>Top</h1><div class="story" style="height:300px">Story</div><div class="offer"><p class="in">Offer</p></div>` +
+        `<iframe class="spot" src="/frame" style="width:300px;height:100px;border:0"></iframe><p>End</p><script>addEventListener("message",()=>{document.title="frame-clicked"})</script></body>`);
     res.end(
       `<!doctype html><title>t</title><body><main><p>intro</p>` +
         `<div class="promo-box" onclick="document.title='page-clicked'">Buy now</div><p>outro</p></main></body>`,
@@ -57,6 +61,12 @@ async function ext<T>(msg: object): Promise<T> {
 }
 const startPicker = () => ext<{ ok: boolean }>({ type: "startPicker", tabId });
 const display = () => page.locator(".promo-box").evaluate((e) => getComputedStyle(e).display);
+/** Moves the real mouse there: while the picker is open its veil lies over the page. */
+async function point(sel: string, click = false): Promise<void> {
+  const b = (await page.locator(sel).boundingBox())!;
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  if (click) await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+}
 const pickerHosts = () => page.locator('div[style*="2147483647"]').count();
 
 test("escape leaves the DOM as it was and removes the listeners; starting twice injects once", async () => {
@@ -65,7 +75,7 @@ test("escape leaves the DOM as it was and removes the listeners; starting twice 
   expect((await startPicker()).ok).toBe(true);
   expect((await startPicker()).ok).toBe(true);
   await expect.poll(pickerHosts).toBe(1);
-  await page.locator(".promo-box").hover();
+  await point(".promo-box");
   await page.keyboard.press("Escape");
   await expect.poll(pickerHosts).toBe(0);
   expect(await page.evaluate(() => document.documentElement.outerHTML)).toBe(before);
@@ -76,9 +86,7 @@ test("escape leaves the DOM as it was and removes the listeners; starting twice 
 
 test("pick, hide, persist, list, show again; the page never sees the pick", async () => {
   expect((await startPicker()).ok).toBe(true);
-  const box = page.locator(".promo-box");
-  await box.hover();
-  await box.click();
+  await point(".promo-box", true);
   expect(await page.title()).toBe("t"); // the page's click handler did not run
   await page.keyboard.press("Enter"); // focus is on "Hide"
   await expect.poll(display).toBe("none");
@@ -97,10 +105,38 @@ test("pick, hide, persist, list, show again; the page never sees the pick", asyn
   await panel.close();
 });
 
+test("a whole frame can be hidden, and the frame never sees the click", async () => {
+  await page.goto(`${origin}keys`);
+  expect((await startPicker()).ok).toBe(true);
+  await expect.poll(pickerHosts).toBe(1);
+  await point("iframe.spot", true);
+  await page.keyboard.press("Enter");
+  await expect(page.locator("iframe.spot")).toBeHidden();
+  expect(await page.title()).toBe("k");
+  await expect(page.locator(".story")).toBeVisible();
+  await ext({ type: "clearZaps", host: HOST });
+});
+
+test("without a mouse: arrows move, Enter chooses, Enter hides", async () => {
+  await page.goto(`${origin}keys`);
+  expect((await startPicker()).ok).toBe(true);
+  await expect.poll(pickerHosts).toBe(1);
+  await page.mouse.move(5, 200);
+  await page.keyboard.press("ArrowRight"); // from the story to the offer
+  await page.keyboard.press("ArrowDown"); // into it
+  await page.keyboard.press("ArrowUp"); // and back out
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".offer")).toBeHidden();
+  await expect(page.locator(".story")).toBeVisible();
+  expect(await sw.evaluate(async () => (await chrome.storage.local.get("zaps")).zaps)).toEqual({ [HOST]: ["div.offer"] });
+  await ext({ type: "clearZaps", host: HOST });
+  await page.goto(origin);
+});
+
 test("pausing the site shows the hidden element again; resuming hides it", async () => {
   expect((await startPicker()).ok).toBe(true);
-  await page.locator(".promo-box").hover();
-  await page.locator(".promo-box").click();
+  await point(".promo-box", true);
   await page.keyboard.press("Enter");
   await expect.poll(display).toBe("none");
 
