@@ -2,21 +2,21 @@
   {
     "id": "easylist",
     "url": "https://github.com/easylist/easylist (easylist.template)",
-    "fetchedAt": "2026-12-24T21:01:05.231Z",
-    "sha256": "ace40906b0a6537c2dad3323bbfcedd6d41cddb65ec700c3b9aed1965dafe563",
-    "lines": 85240
+    "fetchedAt": "2027-01-01T19:56:24.351Z",
+    "sha256": "f844e9ce327e54d793ae4bb25ad90736ef0fcd33b97587a89fec8c7aa3a4a562",
+    "lines": 88279
   },
   {
     "id": "easyprivacy",
     "url": "https://github.com/easylist/easylist (easyprivacy.template)",
-    "fetchedAt": "2026-12-24T21:01:07.898Z",
-    "sha256": "26d68f948db4b4640f74b86f87db5cfae7f985c983ef507d5efa9cd233c74b4c",
-    "lines": 57968
+    "fetchedAt": "2027-01-01T19:56:27.056Z",
+    "sha256": "16b7dd1afcb0f462fe1b512fdd9b1107e501b06a814c5178260375b444521810",
+    "lines": 58125
   },
   {
     "id": "clearslip-sg",
     "url": "local: lists/clearslip-sg.txt (own list, not downloaded)",
-    "fetchedAt": "2026-12-24T21:01:07.902Z",
+    "fetchedAt": "2027-01-01T19:56:27.060Z",
     "sha256": "8037f8a3f1089ff9b447ab2106c1a32698d4fb53798c02246c721255dd41769c",
     "lines": 57
   }

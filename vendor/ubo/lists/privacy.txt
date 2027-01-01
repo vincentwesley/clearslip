@@ -3261,11 +3261,13 @@ vaughn.live##+js(no-fetch-if, method:POST body:zaraz)
 ! https://github.com/uBlockOrigin/uAssets/issues/33072#issuecomment-4937969164
 x.com##+js(no-xhr-if, viewer.json)
 x.com##+js(no-fetch-if, viewer.json)
-x.com##+js(no-xhr-if, method:/POST/i /timeline\.json|update\.json/)
-x.com##+js(no-fetch-if, method:/POST/i /timeline\.json|update\.json/)
+x.com##+js(no-xhr-if, method:/POST/i timeline.json)
+x.com##+js(no-fetch-if, method:/POST/i timeline.json)
 x.com##+js(proxy-apply-config, {"skipToString":true})
 x.com##+js(no-xhr-if, viewer_context.json)
 x.com##+js(no-fetch-if, viewer_context.json)
+x.com##+js(no-xhr-if, api.x.com/1.1/session/update.json method:/POST/i)
+x.com##+js(no-fetch-if, api.x.com/1.1/session/update.json method:/POST/i)
 ||x.com/i/api/1.1/graphql/viewer_context.json$ping
 
 ! https://github.com/uBlockOrigin/uAssets/issues/12635#issuecomment-4982050273
@@ -3453,6 +3455,16 @@ fcportables.com,filecatchers.com##+js(rmnt, script, /\\x|0X|0x|void function/)
 
 ! https://github.com/uBlockOrigin/uAssets/pull/35988
 /api/view$method=post,xhr,ping,domain=vidhigh-play.com|vidhigh-player.com|vidhigh-embed.com
+
+! https://github.com/uBlockOrigin/uAssets/issues/36045
+||exopanda.com/js/telemetry.js
+
+! https://github.com/uBlockOrigin/uAssets/issues/36166
+||vli-platform.github.io/adb-analytics/
+
+! https://github.com/uBlockOrigin/uAssets/issues/36180
+||peeplayer.com^$ping,1p
+||peeplayer.com/api/view/
 
 ! Merge in resource-abuse.txt
 !#include resource-abuse.txt

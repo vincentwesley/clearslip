@@ -1547,10 +1547,9 @@ apps2app.com##+js(nowoif, _blank)
 apps2app.com##.ads
 
 ! https://github.com/uBlockOrigin/uAssets/issues/35448
-ilforumdeibrutti.is##+js(rmnt, script, /adblock|simgad|publishertag|ad-banner|getcomputedstyle|offsetheight/i)
-||ilforumdeibrutti.is/js/site-core.js
-ilforumdeibrutti.is##style:has-text(html.sc-ok):remove()
-ilforumdeibrutti.is###sc-loading
+ilforumdeibrutti.is##+js(rmnt, script, /adblock|getBoundingClientRect|ad-banner|disattiva il blocco/i)
+ilforumdeibrutti.is##.fdb-google-rail
+ilforumdeibrutti.is##.adsbygoogle
 ||ilforumdeibrutti.is/js/fdb-ui.js
 
 ! https://github.com/uBlockOrigin/uAssets/issues/33555
@@ -1598,6 +1597,7 @@ picnob.com##.slimlay
 7daystodie-servers.com#@#.ad-slot:not(.adsbox):not(.adsbygoogle)
 
 ! https://github.com/uBlockOrigin/uAssets/issues/33716
+net11.cc##+js(rmnt, script, onerror, includes, '"error"')
 net11.cc##+js(set, HTMLImageElement.prototype.onerror, undefined)
 net11.cc##+js(set, HTMLScriptElement.prototype.onerror, undefined)
 net11.cc##+js(nowoif, _blank)
@@ -2034,6 +2034,8 @@ bhoomtv.*##+js(rmnt, script, /adblock/i)
 mangatrend.org##+js(rmnt, script, shown_at)
 
 ! https://github.com/uBlockOrigin/uAssets/issues/29467
+@@||okteve.com^$ghide
+okteve.com##.widget_block
 ||okteve.com/xplay/ad-serve.php
 ||okteve.com/xplay/ad-click.php
 
@@ -2325,6 +2327,7 @@ chaturflix.cam,striphub.cam##+js(no-fetch-if, method:HEAD, length:10001)
 
 ! https://github.com/uBlockOrigin/uAssets/issues/35214
 allpornflix.com##+js(json-prune, *.props.videoPlayerAds *.props.postButtonAds)
+allpornflix.com##.ad-thumbnail-container
 
 ! https://github.com/uBlockOrigin/uAssets/issues/35216
 ||guardiantv.live/api/vast^
@@ -2728,6 +2731,11 @@ lewdsteam.com##+js(rmnt, script, /visibility === 'hidden'|adConfig/)
 lewdsteam.com##.xpop
 lewdsteam.com###vs-floating-ad, .is-ad-loading
 lewdsteam.com##[href^="https://join.hentaisex3d.com"]
+lewdsteam.com##.ls-slider-item:has(> .appitem > a:not([class]))
+lewdsteam.com##div[data-vast-urls]:remove-attr(data-vast-urls)
+||lewdsteam.com/wp-content/themes/lewdsteam/ads.js^
+/wp-content/cache/min/1/wp-content/themes/*/assets/js/vast-player.js
+/vast/vast.php^$xhr
 ||spicybox-generations.b-cdn.net^
 
 ! https://github.com/AdguardTeam/AdguardFilters/issues/250070
@@ -2774,3 +2782,103 @@ vidhigh-play.com,vidhigh-player.com,vidhigh-embed.com,vidhigh-stream.com##+js(js
 
 ! https://github.com/uBlockOrigin/uAssets/issues/14703
 ||multiplayer.it/static/js/adblock_check.$script,1p
+
+! https://github.com/uBlockOrigin/uAssets/issues/36045
+||exopanda.com/js/antiadblock.js
+||exopanda.com/js/ads.js
+
+! https://github.com/uBlockOrigin/uAssets/issues/36043
+icy-veins.com##+js(set-local-storage-item, fs.cdi, 0)
+
+! https://github.com/uBlockOrigin/uAssets/issues/36049
+press4tv.st,push2play.st,vidsrc.mov##+js(aopw, LieDetector)
+embedbandit.com##+js(nowoif, _blank)
+player.vidmario.net,vidrock.net##+js(trusted-suppress-native-method, TextEncoder.prototype.encode, /^G2[5-7]\|\d{10}$/)
+||cozygelato.com^
+||polarjulysnow.com^
+||wallabooks.com^
+
+! https://github.com/uBlockOrigin/uAssets/issues/36075
+/kw-playroll.$script,domain=nekopoirn.com
+/kw-pv/pv$script,domain=nekopoirn.com
+/kw-pk-$script,domain=nekopoirn.com
+nekopoirn.com##.kw-halo
+
+! https://filehost.net/v/lwsWsj49uCHP - popups
+filehost.net##+js(acs, document.addEventListener, window.open)
+
+! https://github.com/uBlockOrigin/uAssets/issues/36082
+outsidergaming.com##+js(trusted-replace-argument, Promise, 0, noopFunc, condition, =>setTimeout)
+||outsidergaming.com/js/raptive-detection.js
+
+! https://seen.st/e/TlOMS3ELA6KS. - NSFW
+@@||seen.st/scripts/tr2.min.js$script,1p
+@@||seen.st/x/bait/$image,1p
+seen.st#@#.ad--p2
+seen.st#@#._ap_adrecover_ad
+seen.st##+js(acs, document.querySelectorAll, popMagic)
+seen.st##+js(aeld, , loadStartAds)
+seen.st##+js(json-prune, ads banners extra gate smartlink)
+
+! https://github.com/uBlockOrigin/uAssets/issues/36106
+traingon.org##+js(rmnt, script, .offsetWidth)
+
+! https://github.com/uBlockOrigin/uAssets/issues/36062
+bevolt.com##+js(acs, fetch, __purposefulCheck)
+
+! https://github.com/uBlockOrigin/uAssets/issues/36132
+thothd.com##+js(nostif, innerText, 2000)
+||thothd.com/cdn/ads-loader.js
+thothd.com##[href="https://theporndude.com/"]
+thothd.com##.top
+||thothd.com/ads/native/
+thothd.com##.thd-nat1
+thothd.com##.nt-ad
+
+! https://streamfiles.net/y79yq3l2xrul.html - NSFW
+*$popup,3p,domain=streamfile.cc
+*$image,redirect-rule=1x1.gif,domain=streamfile.cc
+*$xhr,redirect-rule=noop.txt,domain=streamfile.cc
+*$script,frame,3p,denyallow=cloudflare.com|google.com|gstatic.com|hcaptcha.com|recaptcha.net|streamfile.net|streamfiles.site,domain=streamfile.cc
+streamfile.cc##.rh-ad
+streamfile.*##+js(json-prune, ad_code)
+streamfile.*##+js(rmnt, script, popundersPerIP)
+streamfile.*##+js(nowoif)
+
+! https://github.com/uBlockOrigin/uAssets/issues/36137
+content.st,embedorigin.cc,framestream.cv##+js(nowoif)
+framestream.cv##+js(set, HTMLAnchorElement.prototype.click, noopFunc)
+filmizip.com##a[href^="https://brinkcommutingniece.com/"]
+||ad.flipboard.com^
+||dencheeksisfac.com
+||ser-fox-32.site^
+
+! https://github.com/uBlockOrigin/uAssets/issues/36138
+vpnjantit.com##+js(no-fetch-if, /adsbygoogle|doubleclick|fundingchoicesmessages\.google\.com|googletagservices/)
+@@||vpnjantit.com^$ghide
+vpnjantit.com##.cn-ad
+vpnjantit.com##.ad-inline
+
+! https://github.com/uBlockOrigin/uAssets/issues/36071
+myhentaicomics.com##center > div[style*="min-height:"]:has(> iframe[src="https://myhentaicomics.com/maincandy"])
+myhentaicomics.com###Sliders
+myhentaicomics.com##.comics-grid > li.image-blocks.item:has(> div.image-container > center > div > iframe[src^="https://myhentaicomics.com/"])
+||deepnudehd.com/creo/undr/banners/
+||vudofwadca.in^
+||white-wolf-media.com^
+
+! https://github.com/uBlockOrigin/uAssets/issues/36060
+||cruzswim.org^
+||fastchunk.net^
+||handwriteouchsinner.com^
+||lvrwrfsphjpew.website^
+||static-tile.com^
+
+! https://cum.st/ popunder/popup
+cum.st##+js(trusted-set-local-storage-item, popunderEpm3hTimestamp, $now$)
+
+! https://github.com/uBlockOrigin/uAssets/issues/29501
+videplay.us##+js(rmnt, script, _0x, excludes, player)
+
+! abcfiles.cam ad popups 
+abcfiles.cam##+js(nowoif, _blank)
